@@ -1,0 +1,281 @@
+'use client';
+
+/* eslint-disable @next/next/no-img-element -- la miniatura sale de una URL firmada y breve */
+
+import Link from 'next/link';
+import { useMemo, useState } from 'react';
+import { pesos } from '@/lib/inventario/formato';
+import { AYUDA_ROTACION, rotacion, type NivelRotacion } from '@/lib/inventario/rotacion';
+
+export interface PrendaVista {
+  id: string;
+  codigo: number;
+  nombre: string;
+  categoria: string;
+  talle: string;
+  color: string;
+  estado: string;
+  precio: number;
+  fecha: string;
+  varianteId: string;
+  foto: string | null;
+}
+
+const POR_PAGINA = 12;
+const pill: Record<NivelRotacion, string> = {
+  normal: 'bg-[#E7F6EE] text-[#1F7A4D]',
+  atencion: 'bg-[#FBF6EA] text-[#8A5A12]',
+  prolongada: 'bg-[#FDF2F2] text-[#9F2D2D]',
+};
+
+function estadoComercial(prendas: PrendaVista[]) {
+  const disponibles = prendas.filter((prenda) => prenda.estado === 'en_stock').length;
+  if (disponibles === prendas.length) return 'Disponible';
+  if (disponibles === 0) return 'Sin stock';
+  return 'Parcial';
+}
+
+export function InventarioVista({ prendas, umbral }: { prendas: PrendaVista[]; umbral: number }) {
+  const [modo, setModo] = useState<'fotos' | 'tabla'>('fotos');
+  const [texto, setTexto] = useState('');
+  const [categoria, setCategoria] = useState('');
+  const [talle, setTalle] = useState('');
+  const [color, setColor] = useState('');
+  const [disponibilidad, setDisponibilidad] = useState('');
+  const [antiguedad, setAntiguedad] = useState('');
+  const [minimo, setMinimo] = useState('');
+  const [maximo, setMaximo] = useState('');
+  const [orden, setOrden] = useState<'codigo' | 'nombre' | 'precio' | 'fecha'>('codigo');
+  const [direccion, setDireccion] = useState<'asc' | 'desc'>('asc');
+  const [pagina, setPagina] = useState(0);
+
+  const categorias = [...new Set(prendas.map((prenda) => prenda.categoria).filter(Boolean))];
+  const talles = [...new Set(prendas.map((prenda) => prenda.talle).filter(Boolean))];
+  const colores = [...new Set(prendas.map((prenda) => prenda.color).filter(Boolean))];
+
+  const filtradas = useMemo(() => {
+    const busqueda = texto.trim().toLowerCase();
+    const piso = minimo === '' ? null : Number(minimo);
+    const techo = maximo === '' ? null : Number(maximo);
+    return prendas.filter((prenda) => {
+      const nivel = rotacion(prenda.fecha, umbral).nivel;
+      const coincide =
+        !busqueda ||
+        prenda.nombre.toLowerCase().includes(busqueda) ||
+        String(prenda.codigo).includes(busqueda);
+      return (
+        coincide &&
+        (!categoria || prenda.categoria === categoria) &&
+        (!talle || prenda.talle === talle) &&
+        (!color || prenda.color === color) &&
+        (!disponibilidad || (disponibilidad === 'si' ? prenda.estado === 'en_stock' : prenda.estado !== 'en_stock')) &&
+        (!antiguedad || nivel === antiguedad) &&
+        (piso === null || Number.isNaN(piso) || prenda.precio >= piso) &&
+        (techo === null || Number.isNaN(techo) || prenda.precio <= techo)
+      );
+    });
+  }, [antiguedad, categoria, color, disponibilidad, maximo, minimo, prendas, talle, texto, umbral]);
+
+  const ordenadas = useMemo(() => {
+    const copia = [...filtradas];
+    copia.sort((a, b) => {
+      const base =
+        orden === 'nombre' ? a.nombre.localeCompare(b.nombre, 'es') : orden === 'precio' ? a.precio - b.precio : orden === 'fecha' ? a.fecha.localeCompare(b.fecha) : a.codigo - b.codigo;
+      return direccion === 'asc' ? base : -base;
+    });
+    return copia;
+  }, [direccion, filtradas, orden]);
+
+  const grupos = useMemo(() => {
+    const mapa = new Map<string, PrendaVista[]>();
+    for (const prenda of ordenadas) {
+      const clave = prenda.varianteId || prenda.id;
+      mapa.set(clave, [...(mapa.get(clave) ?? []), prenda]);
+    }
+    return [...mapa.values()];
+  }, [ordenadas]);
+
+  const fuente = modo === 'fotos' ? grupos : ordenadas;
+  const paginas = Math.max(1, Math.ceil(fuente.length / POR_PAGINA));
+  const paginaSegura = Math.min(pagina, paginas - 1);
+  const corte = fuente.slice(paginaSegura * POR_PAGINA, paginaSegura * POR_PAGINA + POR_PAGINA);
+
+  function cambiarFiltro(accion: () => void) {
+    accion();
+    setPagina(0);
+  }
+
+  function ordenar(columna: typeof orden) {
+    if (orden === columna) setDireccion((actual) => (actual === 'asc' ? 'desc' : 'asc'));
+    else {
+      setOrden(columna);
+      setDireccion('asc');
+    }
+  }
+
+  const campo = 'min-h-11 rounded-xl border border-[#E4DEF5] bg-white px-3 text-sm';
+
+  return (
+    <div>
+      <div className="flex flex-wrap items-center gap-2">
+        <label className="min-w-[14rem] flex-1">
+          <span className="sr-only">Buscar prendas, modelos o códigos</span>
+          <input
+            className={`${campo} w-full`}
+            placeholder="Buscar prendas, modelos o códigos"
+            value={texto}
+            onChange={(evento) => cambiarFiltro(() => setTexto(evento.target.value))}
+          />
+        </label>
+        <div className="inline-flex rounded-full bg-white p-1">
+          <button type="button" className={`min-h-10 rounded-full px-4 text-sm ${modo === 'fotos' ? 'bg-[#32275F] text-white' : ''}`} aria-pressed={modo === 'fotos'} onClick={() => { setModo('fotos'); setPagina(0); }}>
+            Fotos
+          </button>
+          <button type="button" className={`min-h-10 rounded-full px-4 text-sm ${modo === 'tabla' ? 'bg-[#32275F] text-white' : ''}`} aria-pressed={modo === 'tabla'} onClick={() => { setModo('tabla'); setPagina(0); }}>
+            Tabla
+          </button>
+        </div>
+        <Link href="/app/ingreso" className="inline-flex min-h-11 items-center rounded-full bg-[#6D5BD0] px-4 text-sm font-medium text-white">
+          Nueva prenda
+        </Link>
+      </div>
+
+      <div className="mt-3 flex gap-2 overflow-x-auto pb-1">
+        <button type="button" className={`min-h-10 shrink-0 rounded-full px-3 text-sm ${categoria === '' ? 'bg-[#32275F] text-white' : 'bg-white'}`} onClick={() => cambiarFiltro(() => setCategoria(''))}>
+          Todas
+        </button>
+        {categorias.map((item) => (
+          <button key={item} type="button" className={`min-h-10 shrink-0 rounded-full px-3 text-sm capitalize ${categoria === item ? 'bg-[#32275F] text-white' : 'bg-white'}`} onClick={() => cambiarFiltro(() => setCategoria(item))}>
+            {item}
+          </button>
+        ))}
+      </div>
+
+      <div className="mt-3 grid gap-2 sm:grid-cols-2 lg:grid-cols-5">
+        <select className={campo} value={talle} onChange={(evento) => cambiarFiltro(() => setTalle(evento.target.value))} aria-label="Talle">
+          <option value="">Talle</option>
+          {talles.map((item) => <option key={item} value={item}>{item}</option>)}
+        </select>
+        <select className={campo} value={color} onChange={(evento) => cambiarFiltro(() => setColor(evento.target.value))} aria-label="Color">
+          <option value="">Color</option>
+          {colores.map((item) => <option key={item} value={item}>{item}</option>)}
+        </select>
+        <select className={campo} value={disponibilidad} onChange={(evento) => cambiarFiltro(() => setDisponibilidad(evento.target.value))} aria-label="Disponibilidad">
+          <option value="">Disponibilidad</option>
+          <option value="si">En stock</option>
+          <option value="no">Fuera de stock</option>
+        </select>
+        <select className={campo} value={antiguedad} onChange={(evento) => cambiarFiltro(() => setAntiguedad(evento.target.value))} aria-label="Antigüedad">
+          <option value="">Antigüedad</option>
+          <option value="normal">Rotación normal</option>
+          <option value="atencion">Requiere atención</option>
+          <option value="prolongada">Permanencia prolongada</option>
+        </select>
+        <div className="grid grid-cols-2 gap-2">
+          <input className={campo} inputMode="numeric" placeholder="Precio mín." aria-label="Precio mínimo" value={minimo} onChange={(evento) => cambiarFiltro(() => setMinimo(evento.target.value))} />
+          <input className={campo} inputMode="numeric" placeholder="Precio máx." aria-label="Precio máximo" value={maximo} onChange={(evento) => cambiarFiltro(() => setMaximo(evento.target.value))} />
+        </div>
+      </div>
+      <p className="mt-2 text-xs text-muted">{AYUDA_ROTACION}</p>
+
+      {ordenadas.length === 0 ? (
+        <p className="mt-8 rounded-3xl bg-white px-6 py-16 text-center text-sm text-muted">
+          {prendas.length === 0 ? 'Todavía no hay prendas cargadas.' : 'Ninguna prenda coincide con esos filtros.'}
+        </p>
+      ) : modo === 'fotos' ? (
+        <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
+          {(corte as PrendaVista[][]).map((grupo) => {
+            const muestra = [...grupo].sort((a, b) => a.fecha.localeCompare(b.fecha) || a.codigo - b.codigo)[0];
+            const giro = rotacion(muestra.fecha, umbral);
+            const disponibles = grupo.filter((prenda) => prenda.estado === 'en_stock').length;
+            const codigos = grupo.map((prenda) => prenda.codigo).sort((a, b) => a - b);
+            const codigo = codigos.length > 1 ? `#${codigos[0]}–#${codigos[codigos.length - 1]}` : `#${codigos[0]}`;
+            return (
+              <Link key={muestra.varianteId || muestra.id} href={`/app/stock/${muestra.id}`} className="overflow-hidden rounded-3xl border border-[#E7E2F5] bg-white shadow-[0_8px_20px_rgba(50,39,95,0.04)]">
+                <div className="relative aspect-[4/5] overflow-hidden bg-[#F3F0FA]">
+                  {muestra.foto ? (
+                    <img src={muestra.foto} alt={muestra.nombre} className="absolute inset-0 h-full w-full object-cover" />
+                  ) : (
+                    <span className="absolute inset-0 grid place-items-center text-sm text-muted" role="img" aria-label={`Sin foto de ${muestra.nombre}`}>Sin foto</span>
+                  )}
+                </div>
+                <div className="space-y-1 px-4 py-3">
+                  <p className="text-xs text-muted">{codigo}</p>
+                  <p className="font-semibold">{muestra.nombre}</p>
+                  <p className="text-sm capitalize text-muted">{[muestra.color, muestra.talle].filter(Boolean).join(' · ') || 'Sin talle ni color'}</p>
+                  <p className="text-lg font-semibold">{pesos(muestra.precio)}</p>
+                  <p className="text-sm text-[#1F7A4D]">{estadoComercial(grupo)} · {disponibles} {disponibles === 1 ? 'unidad' : 'unidades'}</p>
+                  <p className={`inline-flex rounded-full px-2.5 py-1 text-xs font-medium ${pill[giro.nivel]}`}>{giro.texto} · {giro.dias} días</p>
+                </div>
+              </Link>
+            );
+          })}
+        </div>
+      ) : (
+        <div className="mt-4 overflow-hidden rounded-2xl border border-[#E7E2F5] bg-white">
+          <div className="overflow-x-auto">
+            <table className="w-full min-w-[46rem] text-left text-sm">
+              <thead className="bg-[#3A2F78] text-white">
+                <tr>
+                  <th className="px-4 py-3 font-medium">Foto</th>
+                  {([
+                    ['nombre', 'Prenda'],
+                    ['codigo', 'Código'],
+                    ['precio', 'Precio'],
+                    ['fecha', 'Ingreso'],
+                  ] as const).map(([columna, etiqueta]) => (
+                    <th key={columna} className="px-4 py-3 font-medium">
+                      <button type="button" className="min-h-10" onClick={() => ordenar(columna)}>
+                        {etiqueta}{orden === columna ? (direccion === 'asc' ? ' ↑' : ' ↓') : ''}
+                      </button>
+                    </th>
+                  ))}
+                  <th className="px-4 py-3 font-medium">Estado</th>
+                </tr>
+              </thead>
+              <tbody>
+                {(corte as PrendaVista[]).map((prenda, indice) => {
+                  const giro = rotacion(prenda.fecha, umbral);
+                  return (
+                    <tr key={prenda.id} className={indice % 2 ? 'bg-[#F7F4FC]' : 'bg-white'}>
+                      <td className="px-4 py-2">
+                        {prenda.foto ? (
+                          <img src={prenda.foto} alt="" className="h-16 w-16 rounded-xl object-cover" />
+                        ) : (
+                          <span className="grid h-16 w-16 place-items-center rounded-xl bg-[#ECE8F4] text-[10px] text-muted" role="img" aria-label={`Sin foto de ${prenda.nombre}`}>Sin foto</span>
+                        )}
+                      </td>
+                      <td className="px-4 py-2">
+                        <Link href={`/app/stock/${prenda.id}`} className="font-medium underline-offset-2 hover:underline">{prenda.nombre}</Link>
+                        <span className="block text-xs capitalize text-muted">{[prenda.color, prenda.talle].filter(Boolean).join(' · ')}</span>
+                      </td>
+                      <td className="px-4 py-2">#{prenda.codigo}</td>
+                      <td className="px-4 py-2">{pesos(prenda.precio)}</td>
+                      <td className="px-4 py-2">{prenda.fecha}</td>
+                      <td className="px-4 py-2">
+                        <span className="block">{prenda.estado === 'en_stock' ? 'Disponible' : prenda.estado === 'merma' ? 'Merma' : prenda.estado}</span>
+                        <span className={`mt-1 inline-flex rounded-full px-2 py-0.5 text-xs ${pill[giro.nivel]}`}>{giro.texto}</span>
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      )}
+
+      {paginas > 1 && (
+        <div className="mt-4 flex items-center justify-between text-sm">
+          <button type="button" className="min-h-11 rounded-full px-3 disabled:opacity-40" disabled={paginaSegura === 0} onClick={() => setPagina(paginaSegura - 1)}>
+            Anterior
+          </button>
+          <span>{paginaSegura + 1} de {paginas}</span>
+          <button type="button" className="min-h-11 rounded-full px-3 disabled:opacity-40" disabled={paginaSegura >= paginas - 1} onClick={() => setPagina(paginaSegura + 1)}>
+            Siguiente
+          </button>
+        </div>
+      )}
+    </div>
+  );
+}

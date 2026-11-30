@@ -363,13 +363,29 @@ Quedaron escritas en `PLAN.md` y no se implementan desde esta etapa.
   Portal Digital no se modifica desde este repositorio y tendrá su propio
   restyling, con referencia Sellzy Fashion Multivendor eCommerce.
 
+## Inventario
+
+La Fase 2 abre el ingreso y el inventario en `trabajo/02-inventario`. Cada unidad
+física conserva su código. El modelo comercial y la variante de talle y color se
+comparten cuando vuelve a entrar la misma prenda. Las fotos van al bucket privado
+`prendas`, con miniatura para el tablero y una imagen más grande para la ficha.
+Si no hay foto, el recuadro queda neutro.
+
+La rotación se explica por los días en la tienda. No hay ventas para calcularla
+de otra forma. La vidriera, WhatsApp y Portal Digital no se implementan. El
+modelo ya puede ocultarse, destacarse y anotar una reposición, sin publicarse.
+
+El motor visual de MiMo no se toca. `app/lib/inventario/motor.ts` queda en null
+hasta esa integración. `lib/vision.ts` no cambia.
+
+Dominio comercial elegido: `tiendas-stock.com.ar`. Falta confirmar la activación.
+No se contrató ni se apuntó.
+
 ## Próxima implementación
 
-Sigue pendiente la Fase 2. Ahí entran las fotografías reales de las prendas, con
-miniaturas más grandes y adaptación móvil. El motor visual se desarrolla después,
-en una rama independiente. La Fase 2B, con vidriera automática y WhatsApp por
-comercio, y la Fase 2C, con Portal Digital, quedan documentadas. No se fusiona
-con `main` desde esta etapa.
+Integrar el motor visual cuando MiMo entregue su rama, sin mezclarla antes.
+Después siguen la Fase 2B, con vidriera automática y WhatsApp por comercio, y la
+Fase 2C, con Portal Digital. No se fusiona con `main` desde esta etapa.
 
 ## Protocolo de sincronización
 

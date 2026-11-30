@@ -1,0 +1,12 @@
+Fotografías de prueba para el laboratorio. No son mercadería de una tienda real.
+
+remera-prueba.jpg
+Origen: Unsplash, foto 1521572163474.
+Licencia Unsplash: https://unsplash.com/license
+
+pantalon-prueba.jpg
+Origen: Unsplash, foto 1542272604.
+Licencia Unsplash: https://unsplash.com/license
+
+Se usan solo para probar la carga, la miniatura y la ficha.
+La cámara física del celular no se prueba en este entorno.

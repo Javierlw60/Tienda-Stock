@@ -163,6 +163,9 @@ Solución propuesta (híbrida, escalable):
 | ARCA | Adaptador WSAA/WSFE (pyafipws o implementación Node) | Facturación electrónica |
 | Deploy | Vercel/Railway/Fly.io + dominio por SaaS | Escalable, costos bajos al inicio |
 
+Dominio comercial elegido: `tiendas-stock.com.ar`. La activación queda pendiente
+de confirmación. Desde este repositorio no se compra ni se apunta el dominio.
+
 *Nota: la decisión final Supabase vs backend propio NestJS+Postgres se toma en la
 Fase 0 según presupuesto y necesidad de lógica fiscal compleja.*
 
@@ -187,7 +190,9 @@ Fase 0 según presupuesto y necesidad de lógica fiscal compleja.*
 - **QA:** 2 tenants de prueba no se ven entre sí; el empleado no ve datos fiscales.
 
 ### FASE 2 — Inventario inteligente
-Referencia estética: Style at Scale / Browns, de Cyberbells. Todavía no se implementa.
+Referencia estética: Style at Scale / Browns, de Cyberbells. El ingreso, el
+inventario y las fotos se construyen en `trabajo/02-inventario`. El motor visual
+sigue en la rama independiente de MiMo y todavía no se integra.
 
 - Priorizar fotografías naturales de las prendas, fichas, filtros, vista fotográfica y vista de tabla.
 - Alta de artículo: foto + nombre genérico + categoría.

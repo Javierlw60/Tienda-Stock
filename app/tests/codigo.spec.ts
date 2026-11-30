@@ -38,4 +38,5 @@ test('dos altas simultáneas reciben códigos distintos', async () => {
   expect(primera.data!.codigo).not.toBe(segunda.data!.codigo);
 
   await admin.from('piezas').delete().in('id', [primera.data!.id, segunda.data!.id]);
+  await admin.from('modelos').delete().eq('tenant_id', tienda!.id).eq('nombre', 'Prueba concurrente');
 });

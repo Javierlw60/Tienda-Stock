@@ -160,3 +160,23 @@
 4. **Matching visual:** al tomar la foto se calcula hash + embedding; se comparan
    contra `piezas` del mismo tenant; umbral alto → match directo; medio → top-3
    para confirmación humana; bajo → alta de pieza nueva.
+
+## Ampliación de inventario (Fase 2)
+
+`piezas` sigue siendo una unidad física con código propio desde 1000. El modelo
+comercial y la variante se agregan encima, sin fusionar prendas ya cargadas.
+
+- `modelos`: nombre, categoría, marca, descripción e identidad estable. También
+  guarda, sin publicar, `estado_publicacion`, `oculto`, `destacado` y
+  `reposicion_prevista` para la vidriera futura.
+- `variantes`: talle y color de un modelo. Una reposición del mismo talle y color
+  no crea otro modelo.
+- `fotografias`: rutas privadas del bucket `prendas`, separadas por tienda.
+  Hay una imagen de ficha y una miniatura. No hay URL pública permanente.
+- `movimientos_stock`: ingreso y ajuste, con motivo. El estado no se cambia por
+  fuera de ese registro, salvo la venta y la devolución que ya existían.
+- `ingresos`: clave de idempotencia para que un reintento no duplique unidades.
+
+El punto de integración del motor visual es `app/lib/inventario/motor.ts`.
+Mientras `motorVisual` sea null, el comerciante elige el modelo a mano.
+`lib/vision.ts` no se modifica desde esta etapa.

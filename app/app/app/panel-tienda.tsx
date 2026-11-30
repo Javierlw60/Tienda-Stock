@@ -21,9 +21,11 @@ export interface PartePanel {
 
 function Miniatura({ foto, nombre }: { foto: string | null; nombre: string }) {
   if (foto) {
-    return <img src={foto} alt="" className="h-14 w-14 shrink-0 rounded-xl object-cover" />;
+    // URL firmada y de corta duración. No se publica ni se manda a next/image.
+    // eslint-disable-next-line @next/next/no-img-element
+    return <img src={foto} alt="" className="h-20 w-20 shrink-0 rounded-xl object-cover" />;
   }
-  return <span className="h-14 w-14 shrink-0 rounded-xl bg-[#ECE8F4]" role="img" aria-label={`Sin foto de ${nombre}`} />;
+  return <span className="h-20 w-20 shrink-0 rounded-xl bg-[#ECE8F4]" role="img" aria-label={`Sin foto de ${nombre}`} />;
 }
 
 function Tarjeta({
@@ -185,7 +187,7 @@ export function PanelTienda({
             <p className="mt-4 text-sm text-muted">{prendas.length === 0 ? 'No hay prendas en stock.' : 'Ninguna prenda coincide con esa búsqueda.'}</p>
           ) : (
             <ul className="mt-2 divide-y divide-[#F0ECF7]">
-              {visibles.slice(0, 4).map((prenda) => (
+              {[...visibles].sort((a, b) => b.codigo - a.codigo).slice(0, 4).map((prenda) => (
                 <li key={prenda.id} className="flex items-center justify-between gap-3 py-2.5">
                   <span className="flex min-w-0 items-center gap-2.5">
                     <Miniatura foto={prenda.foto} nombre={prenda.nombre} />

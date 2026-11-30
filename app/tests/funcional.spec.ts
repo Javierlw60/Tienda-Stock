@@ -116,10 +116,12 @@ test('la sesión de Beta queda separada de la de Alfa', async ({ browser }) => {
   await beta.close();
 });
 
-test('la pantalla de stock sigue en construcción', async ({ page }) => {
+test('el inventario muestra las prendas de la tienda', async ({ page }) => {
   await ingresar(page, 'elena.alfa@tienda-stock.test');
   await page.goto('/app/stock');
-  await expect(page.getByText('Módulo en construcción')).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Inventario' })).toBeVisible();
+  await expect(page.getByText('Remera básica').first()).toBeVisible();
+  await expect(page.getByText('Vestido')).toHaveCount(0);
 });
 
 test('cerrar sesión impide volver al panel', async ({ page }) => {

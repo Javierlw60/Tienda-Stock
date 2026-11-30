@@ -164,6 +164,10 @@ no expone `TRUNCATE`. RLS sí filtra las filas de `SELECT`, `INSERT`, `UPDATE` y
 `DELETE`. Es una diferencia respecto de un grant mínimo y queda documentada,
 sin parche.
 
+`0005_inventario.sql` y `0006_proteger_pieza.sql` agregan modelos, variantes,
+fotos, movimientos e ingresos. El bucket privado `prendas` guarda solo WebP
+optimizados y exige que la carpeta sea la tienda de la sesión.
+
 ## Resultados funcionales
 
 Playwright 1.65.1, Chromium, contra `http://127.0.0.1:3000` y el laboratorio.
