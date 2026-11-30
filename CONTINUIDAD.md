@@ -321,9 +321,12 @@ build de producción se hizo en una copia aislada, contra `http://127.0.0.1:5544
 ## Diseño, PWA y código de prenda
 
 La Implementación 06 dejó un tema claro, con tipografía Geist y la percha como
-marca. El modo oscuro automático se retiró. El panel definitivo usa un menú violeta (`#32275F`), superficies blancas y
-miniaturas de color preparadas para la foto real. Los números del dashboard
-salen de las prendas y las cuentas de la tienda. No se inventan ventas.
+marca. El modo oscuro automático se retiró. El panel definitivo usa un menú violeta (`#32275F`) y superficies blancas.
+Las siluetas de prenda se retiraron. En el laboratorio no hay fotos de remera,
+pantalón ni campera, así que el panel muestra un recuadro neutro. Las fotografías
+reales se incorporan en la Fase 2, con miniaturas más grandes y adaptación móvil.
+Los números del dashboard salen de las prendas y las cuentas de la tienda. No se
+inventan ventas.
 
 La PWA tiene manifest, iconos y un service worker que solo guarda páginas
 públicas. No guarda `/app`, `/api`, `/auth`, cookies ni datos fiscales. No hay
@@ -362,9 +365,11 @@ Quedaron escritas en `PLAN.md` y no se implementan desde esta etapa.
 
 ## Próxima implementación
 
-Sigue pendiente la Fase 2. El motor visual se desarrolla después, en una rama
-independiente. La Fase 2B y la Fase 2C quedan documentadas. No se fusiona con
-`main` desde esta etapa.
+Sigue pendiente la Fase 2. Ahí entran las fotografías reales de las prendas, con
+miniaturas más grandes y adaptación móvil. El motor visual se desarrolla después,
+en una rama independiente. La Fase 2B, con vidriera automática y WhatsApp por
+comercio, y la Fase 2C, con Portal Digital, quedan documentadas. No se fusiona
+con `main` desde esta etapa.
 
 ## Protocolo de sincronización
 
