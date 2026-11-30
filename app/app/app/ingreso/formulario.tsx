@@ -18,8 +18,17 @@ export interface ModeloIngreso {
 }
 
 const campo = 'min-h-11 w-full rounded-xl border border-[#E4DEF5] bg-white px-3 text-sm outline-none focus:border-[#6D5BD0]';
-const boton = 'min-h-11 rounded-full bg-[#32275F] px-5 text-sm font-medium text-white disabled:opacity-60';
-const secundario = 'min-h-11 rounded-full border border-[#E4DEF5] bg-white px-4 text-sm';
+const boton = 'min-h-11 w-full rounded-full bg-[#32275F] px-5 text-sm font-medium text-white disabled:opacity-60 sm:w-auto';
+const secundario = 'inline-flex min-h-11 items-center gap-2 rounded-full border border-[#E4DEF5] bg-white px-4 text-sm';
+const TALLES_RAPIDOS = ['XS', 'S', 'M', 'L', 'XL', 'XXL'];
+const COLORES_RAPIDOS = [
+  { nombre: 'negro', fondo: '#1B1B1B' },
+  { nombre: 'blanco', fondo: '#F4F4F4' },
+  { nombre: 'azul', fondo: '#3D5A80' },
+  { nombre: 'verde', fondo: '#3E6B4F' },
+  { nombre: 'beige', fondo: '#C8B59A' },
+  { nombre: 'gris', fondo: '#8E8E93' },
+];
 
 export function FormularioIngreso({
   modelosIniciales,
@@ -153,34 +162,31 @@ export function FormularioIngreso({
   }
 
   return (
-    <form onSubmit={guardar} className="grid gap-4 lg:grid-cols-[minmax(16rem,22rem)_minmax(0,1fr)]">
-      <section className="rounded-3xl border border-[#E7E2F5] bg-white p-4">
-        <div className="relative aspect-[4/5] overflow-hidden rounded-2xl bg-[#F3F0FA]">
+    <form onSubmit={guardar} className="grid items-start gap-3 lg:grid-cols-[17rem_minmax(0,1fr)]">
+      <section className="rounded-3xl border border-[#E7E2F5] bg-white p-3">
+        <div className="relative h-44 overflow-hidden rounded-2xl bg-[#F3F0FA] sm:h-52">
           {vista ? (
-            <img src={vista} alt="Foto elegida, todavía sin guardar" className="absolute inset-0 h-full w-full object-cover" />
+            <img src={vista} alt="Foto elegida, todavía sin guardar" className="absolute inset-0 h-full w-full object-contain" />
           ) : (
-            <p className="absolute inset-0 grid place-items-center px-6 text-center text-sm text-muted">La foto va a verse acá antes de confirmar.</p>
+            <p className="absolute inset-0 grid place-items-center px-6 text-center text-sm text-muted">La foto va a verse acá, con su proporción.</p>
           )}
         </div>
         <div className="mt-3 flex flex-wrap gap-2">
           <label className={secundario}>
+            <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true">
+              <path d="M2.5 5.5h2l.8-1.5h5.4l.8 1.5h2a1 1 0 0 1 1 1v6a1 1 0 0 1-1 1h-11a1 1 0 0 1-1-1v-6a1 1 0 0 1 1-1Z" fill="none" stroke="currentColor" strokeWidth="1.4" />
+              <circle cx="8" cy="9" r="2" fill="none" stroke="currentColor" strokeWidth="1.4" />
+            </svg>
             Tomar foto
-            <input
-              type="file"
-              accept="image/jpeg,image/png,image/webp"
-              capture="environment"
-              className="sr-only"
-              onChange={(evento) => elegirFoto(evento.target.files?.[0] ?? null)}
-            />
+            <input type="file" accept="image/jpeg,image/png,image/webp" capture="environment" className="sr-only" onChange={(evento) => elegirFoto(evento.target.files?.[0] ?? null)} />
           </label>
           <label className={secundario}>
+            <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true">
+              <rect x="2" y="3" width="12" height="10" rx="1.5" fill="none" stroke="currentColor" strokeWidth="1.4" />
+              <path d="M2.5 11.5 6 8l2.2 2.2L10 8.5l3.5 3" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinejoin="round" />
+            </svg>
             Galería
-            <input
-              type="file"
-              accept="image/jpeg,image/png,image/webp"
-              className="sr-only"
-              onChange={(evento) => elegirFoto(evento.target.files?.[0] ?? null)}
-            />
+            <input type="file" accept="image/jpeg,image/png,image/webp" className="sr-only" onChange={(evento) => elegirFoto(evento.target.files?.[0] ?? null)} />
           </label>
           {foto && (
             <button type="button" className={secundario} onClick={() => elegirFoto(null)}>
@@ -190,7 +196,9 @@ export function FormularioIngreso({
         </div>
       </section>
 
-      <section className="rounded-3xl border border-[#E7E2F5] bg-white p-4 md:p-5">
+      <div className="grid gap-3">
+      <section className="rounded-3xl border border-[#E7E2F5] bg-white p-4">
+        <h2 className="font-semibold">Datos de la prenda</h2>
         <p className="text-sm text-muted">
           {motorVisual
             ? 'Hay sugerencias del motor visual para confirmar.'
@@ -219,6 +227,15 @@ export function FormularioIngreso({
               Categoría
               <input className={`${campo} mt-1`} value={categoria} onChange={(evento) => setCategoria(evento.target.value)} list="categorias-tienda" maxLength={40} />
             </label>
+            {categorias.length > 0 && (
+              <div className="flex flex-wrap gap-1.5 sm:col-span-2">
+                {categorias.map((item) => (
+                  <button key={item} type="button" className={`min-h-9 rounded-full px-3 text-sm capitalize ${categoria === item ? 'bg-[#32275F] text-white' : 'bg-[#F3F0FA]'}`} onClick={() => setCategoria(item)}>
+                    {item}
+                  </button>
+                ))}
+              </div>
+            )}
             <label className="text-sm">
               Marca
               <input className={`${campo} mt-1`} value={marca} onChange={(evento) => setMarca(evento.target.value)} maxLength={40} />
@@ -239,14 +256,31 @@ export function FormularioIngreso({
           </p>
         )}
 
+        </section>
+
+        <section className="rounded-3xl border border-[#E7E2F5] bg-white p-4">
+        <h2 className="font-semibold">Variantes y cantidades</h2>
+        <div className="mt-3 flex flex-wrap gap-1.5">
+          {TALLES_RAPIDOS.map((item) => (
+            <button key={item} type="button" className={`grid h-10 w-10 place-items-center rounded-full text-sm ${talle === item ? 'bg-[#32275F] text-white' : 'bg-[#F3F0FA]'}`} onClick={() => setTalle(item)}>
+              {item}
+            </button>
+          ))}
+        </div>
+        <div className="mt-3 flex flex-wrap items-center gap-2">
+          {COLORES_RAPIDOS.map((item) => (
+            <button key={item.nombre} type="button" aria-label={item.nombre} aria-pressed={color === item.nombre} className={`h-8 w-8 rounded-full border ${color === item.nombre ? 'border-[#32275F] ring-2 ring-[#32275F] ring-offset-2' : 'border-[#E4DEF5]'}`} style={{ background: item.fondo }} onClick={() => setColor(item.nombre)} />
+          ))}
+          <span className="text-sm text-muted">O escribí otro color</span>
+        </div>
         <div className="mt-3 grid gap-3 sm:grid-cols-2">
           <label className="text-sm">
             Talle
-            <input className={`${campo} mt-1`} value={talle} onChange={(evento) => setTalle(evento.target.value)} list="talles-tienda" maxLength={24} />
+            <input className={`${campo} mt-1`} value={talle} onChange={(evento) => setTalle(evento.target.value)} list="talles-tienda" maxLength={24} placeholder="Otro talle" />
           </label>
           <label className="text-sm">
             Color
-            <input className={`${campo} mt-1`} value={color} onChange={(evento) => setColor(evento.target.value)} list="colores-tienda" maxLength={40} />
+            <input className={`${campo} mt-1`} value={color} onChange={(evento) => setColor(evento.target.value)} list="colores-tienda" maxLength={40} placeholder="Otro color" />
           </label>
           <label className="text-sm">
             Cantidad
@@ -266,10 +300,11 @@ export function FormularioIngreso({
           </label>
         </div>
 
-        <p className="mt-3 text-sm">
-          Precio de venta <span className="font-semibold">{pesos(precio)}</span>
-          {coeficiente !== null && <span className="text-muted"> · Coeficiente del local {coeficiente}%</span>}
-        </p>
+        <div className="mt-3 rounded-2xl bg-[#F6F3FC] px-4 py-3">
+          <p className="text-sm text-muted">Precio de venta</p>
+          <p className="text-2xl font-semibold tracking-tight">{pesos(precio)}</p>
+          {coeficiente !== null && <p className="text-sm text-muted">Calculado con el coeficiente del local, {coeficiente}%.</p>}
+        </div>
 
         <label className="mt-3 block text-sm">
           Notas
@@ -291,7 +326,8 @@ export function FormularioIngreso({
         <button className={`${boton} mt-4`} type="submit" disabled={guardando}>
           {guardando ? 'Guardando…' : 'Guardar y cargar otra'}
         </button>
-      </section>
+        </section>
+      </div>
 
       <datalist id="categorias-tienda">
         {categorias.map((item) => (

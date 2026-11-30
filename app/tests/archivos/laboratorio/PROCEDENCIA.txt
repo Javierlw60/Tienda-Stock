@@ -1,0 +1,22 @@
+Fotografías de demostración del laboratorio. No son mercadería de una tienda real.
+Licencia: Unsplash, https://unsplash.com/license
+Se cargan con scripts/laboratorio/cargar-demostracion.mjs y quedan en el laboratorio local.
+
+remera-blanca.jpg — Unsplash 1521572163474
+remera-negra.jpg — Unsplash 1583743814966
+remera-azul.jpg — Unsplash 1523381210434
+jean-clasico.jpg — Unsplash 1542272604
+jean-negro.jpg — Unsplash 1541099649105
+campera-verde.jpg — Unsplash 1591047139829
+campera-negra.jpg — Unsplash 1551028719
+buzo-gris.jpg — Unsplash 1556821840
+camisa-lino.jpg — Unsplash 1596755094514
+camisa-celeste.jpg — Unsplash 1602810318383
+vestido-negro.jpg — Unsplash 1539008835657
+pollera-midi.jpg — Unsplash 1583496661160
+short-denim.jpg — Unsplash 1591195853828
+sweater-camel.jpg — Unsplash 1434389677669
+musculosa-blanca.jpg — Unsplash 1503342217505
+pantalon-sastrero.jpg — Unsplash 1594938298603
+campera-jean.jpg — Unsplash 1576995853123
+remera-rayada.jpg — Unsplash 1576566588028

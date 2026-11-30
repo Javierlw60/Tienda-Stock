@@ -48,6 +48,7 @@ export function InventarioVista({ prendas, umbral }: { prendas: PrendaVista[]; u
   const [orden, setOrden] = useState<'codigo' | 'nombre' | 'precio' | 'fecha'>('codigo');
   const [direccion, setDireccion] = useState<'asc' | 'desc'>('asc');
   const [pagina, setPagina] = useState(0);
+  const [filtros, setFiltros] = useState(false);
 
   const categorias = [...new Set(prendas.map((prenda) => prenda.categoria).filter(Boolean))];
   const talles = [...new Set(prendas.map((prenda) => prenda.talle).filter(Boolean))];
@@ -138,9 +139,12 @@ export function InventarioVista({ prendas, umbral }: { prendas: PrendaVista[]; u
         <Link href="/app/ingreso" className="inline-flex min-h-11 items-center rounded-full bg-[#6D5BD0] px-4 text-sm font-medium text-white">
           Nueva prenda
         </Link>
+        <button type="button" className="min-h-11 rounded-full border border-[#E4DEF5] bg-white px-4 text-sm lg:hidden" aria-expanded={filtros} onClick={() => setFiltros((valor) => !valor)}>
+          Filtros
+        </button>
       </div>
 
-      <div className="mt-3 flex gap-2 overflow-x-auto pb-1">
+      <div className="mt-3 flex flex-wrap gap-2">
         <button type="button" className={`min-h-10 shrink-0 rounded-full px-3 text-sm ${categoria === '' ? 'bg-[#32275F] text-white' : 'bg-white'}`} onClick={() => cambiarFiltro(() => setCategoria(''))}>
           Todas
         </button>
@@ -151,7 +155,7 @@ export function InventarioVista({ prendas, umbral }: { prendas: PrendaVista[]; u
         ))}
       </div>
 
-      <div className="mt-3 grid gap-2 sm:grid-cols-2 lg:grid-cols-5">
+      <div className={`${filtros ? 'grid' : 'hidden'} mt-3 gap-2 sm:grid-cols-2 lg:grid lg:grid-cols-5`}>
         <select className={campo} value={talle} onChange={(evento) => cambiarFiltro(() => setTalle(evento.target.value))} aria-label="Talle">
           <option value="">Talle</option>
           {talles.map((item) => <option key={item} value={item}>{item}</option>)}
@@ -172,8 +176,8 @@ export function InventarioVista({ prendas, umbral }: { prendas: PrendaVista[]; u
           <option value="prolongada">Permanencia prolongada</option>
         </select>
         <div className="grid grid-cols-2 gap-2">
-          <input className={campo} inputMode="numeric" placeholder="Precio mín." aria-label="Precio mínimo" value={minimo} onChange={(evento) => cambiarFiltro(() => setMinimo(evento.target.value))} />
-          <input className={campo} inputMode="numeric" placeholder="Precio máx." aria-label="Precio máximo" value={maximo} onChange={(evento) => cambiarFiltro(() => setMaximo(evento.target.value))} />
+          <input className={`${campo} min-w-0`} inputMode="numeric" placeholder="Mín." aria-label="Precio mínimo" value={minimo} onChange={(evento) => cambiarFiltro(() => setMinimo(evento.target.value))} />
+          <input className={`${campo} min-w-0`} inputMode="numeric" placeholder="Máx." aria-label="Precio máximo" value={maximo} onChange={(evento) => cambiarFiltro(() => setMaximo(evento.target.value))} />
         </div>
       </div>
       <p className="mt-2 text-xs text-muted">{AYUDA_ROTACION}</p>
@@ -183,7 +187,7 @@ export function InventarioVista({ prendas, umbral }: { prendas: PrendaVista[]; u
           {prendas.length === 0 ? 'Todavía no hay prendas cargadas.' : 'Ninguna prenda coincide con esos filtros.'}
         </p>
       ) : modo === 'fotos' ? (
-        <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
+        <div className="mt-4 grid grid-cols-2 gap-2 md:grid-cols-3 xl:grid-cols-4">
           {(corte as PrendaVista[][]).map((grupo) => {
             const muestra = [...grupo].sort((a, b) => a.fecha.localeCompare(b.fecha) || a.codigo - b.codigo)[0];
             const giro = rotacion(muestra.fecha, umbral);
@@ -191,21 +195,21 @@ export function InventarioVista({ prendas, umbral }: { prendas: PrendaVista[]; u
             const codigos = grupo.map((prenda) => prenda.codigo).sort((a, b) => a - b);
             const codigo = codigos.length > 1 ? `#${codigos[0]}–#${codigos[codigos.length - 1]}` : `#${codigos[0]}`;
             return (
-              <Link key={muestra.varianteId || muestra.id} href={`/app/stock/${muestra.id}`} className="overflow-hidden rounded-3xl border border-[#E7E2F5] bg-white shadow-[0_8px_20px_rgba(50,39,95,0.04)]">
-                <div className="relative aspect-[4/5] overflow-hidden bg-[#F3F0FA]">
+              <Link key={muestra.varianteId || muestra.id} href={`/app/stock/${muestra.id}`} className="overflow-hidden rounded-2xl border border-[#E7E2F5] bg-white">
+                <div className="relative h-36 bg-[#F3F0FA] sm:h-44">
                   {muestra.foto ? (
-                    <img src={muestra.foto} alt={muestra.nombre} className="absolute inset-0 h-full w-full object-cover" />
+                    <img src={muestra.foto} alt={muestra.nombre} className="absolute inset-0 h-full w-full object-contain" />
                   ) : (
-                    <span className="absolute inset-0 grid place-items-center text-sm text-muted" role="img" aria-label={`Sin foto de ${muestra.nombre}`}>Sin foto</span>
+                    <span className="absolute inset-0 grid place-items-center text-xs text-muted" role="img" aria-label={`Sin foto de ${muestra.nombre}`}>Sin foto</span>
                   )}
                 </div>
-                <div className="space-y-1 px-4 py-3">
+                <div className="space-y-0.5 px-3 py-2">
                   <p className="text-xs text-muted">{codigo}</p>
-                  <p className="font-semibold">{muestra.nombre}</p>
-                  <p className="text-sm capitalize text-muted">{[muestra.color, muestra.talle].filter(Boolean).join(' · ') || 'Sin talle ni color'}</p>
-                  <p className="text-lg font-semibold">{pesos(muestra.precio)}</p>
-                  <p className="text-sm text-[#1F7A4D]">{estadoComercial(grupo)} · {disponibles} {disponibles === 1 ? 'unidad' : 'unidades'}</p>
-                  <p className={`inline-flex rounded-full px-2.5 py-1 text-xs font-medium ${pill[giro.nivel]}`}>{giro.texto} · {giro.dias} días</p>
+                  <p className="truncate text-sm font-semibold">{muestra.nombre}</p>
+                  <p className="truncate text-xs capitalize text-muted">{[muestra.color, muestra.talle].filter(Boolean).join(' · ') || 'Sin talle ni color'}</p>
+                  <p className="text-base font-semibold">{pesos(muestra.precio)}</p>
+                  <p className="text-xs text-[#1F7A4D]">{estadoComercial(grupo)} · {disponibles}</p>
+                  <p className={`inline-flex rounded-full px-2 py-0.5 text-[11px] font-medium ${pill[giro.nivel]}`}>{giro.texto}</p>
                 </div>
               </Link>
             );
@@ -240,7 +244,7 @@ export function InventarioVista({ prendas, umbral }: { prendas: PrendaVista[]; u
                     <tr key={prenda.id} className={indice % 2 ? 'bg-[#F7F4FC]' : 'bg-white'}>
                       <td className="px-4 py-2">
                         {prenda.foto ? (
-                          <img src={prenda.foto} alt="" className="h-16 w-16 rounded-xl object-cover" />
+                          <img src={prenda.foto} alt="" className="h-16 w-16 rounded-xl bg-[#F3F0FA] object-contain" />
                         ) : (
                           <span className="grid h-16 w-16 place-items-center rounded-xl bg-[#ECE8F4] text-[10px] text-muted" role="img" aria-label={`Sin foto de ${prenda.nombre}`}>Sin foto</span>
                         )}

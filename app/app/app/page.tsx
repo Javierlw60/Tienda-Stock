@@ -27,7 +27,7 @@ export default async function Dashboard() {
     if (foto.pieza_id) porPieza.set(foto.pieza_id, foto.ruta_mini);
     if (!porModelo.has(foto.modelo_id) || foto.principal) porModelo.set(foto.modelo_id, foto.ruta_mini);
   }
-  const firmas = await firmarRutas(supabase, [...porModelo.values()]);
+  const firmas = await firmarRutas(supabase, [...porModelo.values(), ...porPieza.values()]);
   const consultaEquipo = await supabase.from('users').select('id', { count: 'exact', head: true }).eq('activo', true);
   const enStock = prendas?.filter((prenda) => prenda.estado === 'en_stock') ?? [];
   const fuera = prendas === null ? null : prendas.length - enStock.length;

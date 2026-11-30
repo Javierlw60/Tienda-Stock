@@ -121,7 +121,7 @@ test('el inventario muestra las prendas de la tienda', async ({ page }) => {
   await page.goto('/app/stock');
   await expect(page.getByRole('heading', { name: 'Inventario' })).toBeVisible();
   await expect(page.getByText('Remera básica').first()).toBeVisible();
-  await expect(page.getByText('Vestido')).toHaveCount(0);
+  await expect(page.getByText('Vestido', { exact: true })).toHaveCount(0);
 });
 
 test('cerrar sesión impide volver al panel', async ({ page }) => {

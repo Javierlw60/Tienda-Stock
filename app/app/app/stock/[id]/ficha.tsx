@@ -147,9 +147,9 @@ export function FichaPrenda({
   return (
     <div className="grid gap-4 lg:grid-cols-[minmax(16rem,24rem)_minmax(0,1fr)]">
       <div>
-        <div className="relative aspect-[4/5] overflow-hidden rounded-3xl bg-[#F3F0FA]">
+        <div className="relative h-64 overflow-hidden rounded-3xl bg-[#F3F0FA] sm:h-80">
           {foto ? (
-            <img src={foto} alt={nombre} className="absolute inset-0 h-full w-full object-cover" />
+            <img src={foto} alt={nombre} className="absolute inset-0 h-full w-full object-contain" />
           ) : (
             <p className="absolute inset-0 grid place-items-center text-sm text-muted" role="img" aria-label={`Sin foto de ${nombre}`}>Sin foto</p>
           )}

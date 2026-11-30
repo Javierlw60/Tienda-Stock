@@ -23,7 +23,7 @@ function Miniatura({ foto, nombre }: { foto: string | null; nombre: string }) {
   if (foto) {
     // URL firmada y de corta duración. No se publica ni se manda a next/image.
     // eslint-disable-next-line @next/next/no-img-element
-    return <img src={foto} alt="" className="h-20 w-20 shrink-0 rounded-xl object-cover" />;
+    return <img src={foto} alt={nombre} className="h-20 w-20 shrink-0 rounded-xl bg-[#F4F1FA] object-contain" />;
   }
   return <span className="h-20 w-20 shrink-0 rounded-xl bg-[#ECE8F4]" role="img" aria-label={`Sin foto de ${nombre}`} />;
 }
@@ -107,7 +107,7 @@ export function PanelTienda({
         </div>
       </div>
 
-      <section className="relative overflow-hidden rounded-3xl bg-gradient-to-r from-[#EDE7FF] via-[#F7F4FF] to-[#E7EEFF] px-6 py-6">
+      <section className="relative overflow-hidden rounded-3xl bg-gradient-to-r from-[#EDE7FF] via-[#F7F4FF] to-[#E7EEFF] px-5 py-4">
         <div className="relative z-10 max-w-md">
           <h1 className="text-3xl font-semibold tracking-tight">Hola, {saludo}</h1>
           <p className="mt-1 text-sm text-[#5C5678]">Acá está el resumen de tu tienda.</p>

@@ -17,12 +17,18 @@ async function limpiar() {
   const admin = clienteAdmin();
   const { data: tienda } = await admin.from('tenants').select('id').eq('nombre_local', 'Tienda Alfa').single();
   if (!tienda) return;
-  const { data: piezas } = await admin.from('piezas').select('id').eq('tenant_id', tienda.id).in('nombre_generico', NOMBRES);
-  if (piezas?.length) await admin.from('piezas').delete().in('id', piezas.map((pieza) => pieza.id));
+  const { data: piezas } = await admin.from('piezas').select('id, modelo_id').eq('tenant_id', tienda.id).in('nombre_generico', NOMBRES);
+  const ids = (piezas ?? []).map((pieza) => pieza.id);
+  const modelos = [...new Set((piezas ?? []).map((pieza) => pieza.modelo_id).filter(Boolean))];
+  if (ids.length || modelos.length) {
+    const { data: fotos } = await admin.from('fotografias').select('ruta, ruta_mini, modelo_id, pieza_id').eq('tenant_id', tienda.id);
+    const rutas = (fotos ?? [])
+      .filter((foto) => modelos.includes(foto.modelo_id) || (foto.pieza_id && ids.includes(foto.pieza_id)))
+      .flatMap((foto) => [foto.ruta, foto.ruta_mini]);
+    if (rutas.length) await admin.storage.from('prendas').remove(rutas);
+  }
+  if (ids.length) await admin.from('piezas').delete().in('id', ids);
   await admin.from('modelos').delete().eq('tenant_id', tienda.id).in('nombre', NOMBRES);
-  const { data: carpetas } = await admin.storage.from('prendas').list(tienda.id, { limit: 100 });
-  const rutas = (carpetas ?? []).flatMap((carpeta) => [`${tienda.id}/${carpeta.name}/ficha.webp`, `${tienda.id}/${carpeta.name}/mini.webp`]);
-  if (rutas.length) await admin.storage.from('prendas').remove(rutas);
 }
 
 test.beforeAll(limpiar);
@@ -97,6 +103,7 @@ test('el ingreso crea unidades, variantes y fotos', async ({ page }) => {
 
   await page.goto('/app/stock');
   await expect(page.getByRole('heading', { name: 'Inventario' })).toBeVisible();
+  await page.getByLabel('Buscar prendas, modelos o códigos').fill('Remera de prueba fase2');
   await expect(page.getByText('Remera de prueba fase2').first()).toBeVisible();
   await expect(page.getByRole('img', { name: 'Remera de prueba fase2' }).first()).toBeVisible();
   await capturar(page, 'inventario-fotos');
@@ -142,7 +149,7 @@ test('un empleado no ve costos ni fotos de otra tienda', async ({ page }) => {
   await page.goto('/app/ingreso');
   await expect(page.getByText('Coeficiente del local')).toHaveCount(0);
   await page.goto('/app/stock');
-  await expect(page.getByText('Vestido')).toHaveCount(0);
+  await expect(page.getByText('Vestido', { exact: true })).toHaveCount(0);
   await page.getByRole('link', { name: 'Remera básica' }).first().click();
   await expect(page.getByLabel('Costo')).toHaveCount(0);
 

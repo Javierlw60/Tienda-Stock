@@ -378,6 +378,25 @@ modelo ya puede ocultarse, destacarse y anotar una reposición, sin publicarse.
 El motor visual de MiMo no se toca. `app/lib/inventario/motor.ts` queda en null
 hasta esa integración. `lib/vision.ts` no cambia.
 
+El menú horizontal desaparece. En escritorio sigue el sidebar. Debajo de 1024 px
+el acceso es un menú hamburguesa. El ingreso muestra la foto chica, con su
+proporción, y los botones de cámara y galería sin desplazarse. En escritorio la
+foto y el formulario van en dos columnas. Hay atajos de talle y color, texto
+libre para otros valores, y las categorías ya cargadas se sugieren. El precio de
+venta se muestra calculado con el coeficiente del local. El inventario usa
+tarjetas más bajas, grilla de dos columnas en el celular y más columnas en
+escritorio. Los filtros finos quedan plegados en el móvil. La vista de tabla
+sigue. Si falta la foto, el recuadro dice «Sin foto» y no se inventa una imagen.
+
+El laboratorio local tiene 18 prendas de demostración con fotos de Unsplash
+(`https://unsplash.com/license`), documentadas en
+`app/tests/archivos/laboratorio/PROCEDENCIA.txt`. Se cargan con
+`scripts/laboratorio/cargar-demostracion.mjs`, que es idempotente y no borra
+mercadería. Si una foto de ese catálogo falta en el almacenamiento local, la
+vuelve a guardar. La prueba de inventario solo borra sus prendas de ensayo.
+Quedan en el laboratorio para revisar el tablero, el inventario y la ficha. No
+se tocó Supabase remoto ni datos reales.
+
 Dominio comercial elegido: `tiendas-stock.com.ar`. Falta confirmar la activación.
 No se contrató ni se apuntó.
 

@@ -26,8 +26,8 @@ export default async function AppLayout({
     'Mi tienda';
 
   return (
-    <div className="min-h-screen bg-shell p-2 md:p-4">
-      <div className="flex min-h-[calc(100vh-1rem)] flex-col overflow-hidden rounded-[24px] bg-surface shadow-[0_18px_50px_rgba(36,28,84,0.12)] md:min-h-[calc(100vh-2rem)] md:flex-row md:rounded-[28px]">
+    <div className="min-h-screen bg-shell p-2 lg:p-4">
+      <div className="flex min-h-[calc(100vh-1rem)] flex-col overflow-hidden rounded-[24px] bg-surface shadow-[0_18px_50px_rgba(36,28,84,0.12)] lg:min-h-[calc(100vh-2rem)] lg:flex-row lg:rounded-[28px]">
         <Sidebar
           nombreLocal={nombreLocal}
           saludo={perfil.nombre}
