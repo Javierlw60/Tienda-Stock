@@ -2,7 +2,7 @@
 // No borra prendas. No toca otro proyecto ni Supabase remoto.
 
 import { createRequire } from 'node:module';
-import { randomUUID } from 'node:crypto';
+import { createHash, randomUUID } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { appDir, leerEntornoLab } from './entorno.mjs';
@@ -47,13 +47,20 @@ async function cargar() {
 
   let nuevas = 0;
   let listas = 0;
-  let restauradas = 0;
+  let alineadas = 0;
+  let fotos = 0;
   for (const prenda of DEMOSTRACION) {
-    const { data: previa } = await supabase.from('ingresos').select('clave, modelo_id, piezas').eq('clave', prenda.clave).maybeSingle();
+    const { data: previa } = await supabase
+      .from('ingresos')
+      .select('clave, modelo_id, variante_id, piezas')
+      .eq('clave', prenda.clave)
+      .maybeSingle();
     if (previa) {
-      const reparada = await restaurarFoto(previa, prenda, perfil.tenant_id);
-      if (reparada) restauradas += 1;
-      else listas += 1;
+      const datos = await alinearDatos(previa, prenda);
+      const foto = await sincronizarFoto(previa, prenda, perfil.tenant_id);
+      if (datos) alineadas += 1;
+      if (foto) fotos += 1;
+      if (!datos && !foto) listas += 1;
       continue;
     }
 
@@ -94,22 +101,50 @@ async function cargar() {
     nuevas += 1;
   }
 
-  console.log(`Demostración lista: ${nuevas} ingresos nuevos, ${listas} ya estaban, ${restauradas} fotos restauradas. No se borró mercadería.`);
+  console.log(`Demostración lista: ${nuevas} ingresos nuevos, ${listas} sin cambios, ${alineadas} datos alineados, ${fotos} fotos actualizadas. No se borró mercadería.`);
 }
 
-async function restaurarFoto(ingreso, prenda, tenantId) {
+async function alinearDatos(ingreso, prenda) {
+  const { data: modelo } = await admin.from('modelos').select('nombre, categoria').eq('id', ingreso.modelo_id).maybeSingle();
+  const { data: variante } = await admin.from('variantes').select('color').eq('id', ingreso.variante_id).maybeSingle();
+  const { data: piezas } = await admin.from('piezas').select('nombre_generico, categoria, color').in('id', ingreso.piezas ?? []);
+  const modeloDistinto = !modelo || modelo.nombre !== prenda.nombre || modelo.categoria !== prenda.categoria;
+  const colorDistinto = !variante || variante.color !== prenda.color;
+  const piezasDistintas = (piezas ?? []).some(
+    (pieza) => pieza.nombre_generico !== prenda.nombre || pieza.categoria !== prenda.categoria || pieza.color !== prenda.color,
+  );
+  if (!modeloDistinto && !colorDistinto && !piezasDistintas) return false;
+
+  const modeloNuevo = await admin.from('modelos').update({ nombre: prenda.nombre, categoria: prenda.categoria }).eq('id', ingreso.modelo_id);
+  if (modeloNuevo.error) fallar(`No se pudo alinear el modelo de ${prenda.nombre}.`);
+  const varianteNueva = await admin.from('variantes').update({ color: prenda.color }).eq('id', ingreso.variante_id);
+  if (varianteNueva.error) fallar(`No se pudo alinear el color de ${prenda.nombre}.`);
+  const piezasNuevas = await admin
+    .from('piezas')
+    .update({ nombre_generico: prenda.nombre, categoria: prenda.categoria, color: prenda.color })
+    .in('id', ingreso.piezas ?? []);
+  if (piezasNuevas.error) fallar(`No se pudo alinear las unidades de ${prenda.nombre}.`);
+  return true;
+}
+
+function huella(buffer) {
+  return createHash('sha256').update(buffer).digest('hex');
+}
+
+async function sincronizarFoto(ingreso, prenda, tenantId) {
+  const imagen = await optimizar(prenda.archivo);
   const { data: foto } = await supabase
     .from('fotografias')
-    .select('id, ruta_mini')
+    .select('id, ruta, ruta_mini')
     .eq('modelo_id', ingreso.modelo_id)
     .eq('principal', true)
     .maybeSingle();
   if (foto) {
-    const existente = await admin.storage.from('prendas').download(foto.ruta_mini);
-    if (!existente.error) return false;
+    const existente = await admin.storage.from('prendas').download(foto.ruta);
+    const actual = existente.data ? Buffer.from(await existente.data.arrayBuffer()) : null;
+    if (actual && huella(actual) === huella(imagen.ficha)) return false;
   }
 
-  const imagen = await optimizar(prenda.archivo);
   const fotoId = randomUUID();
   const ruta = `${tenantId}/${fotoId}/ficha.webp`;
   const rutaMini = `${tenantId}/${fotoId}/mini.webp`;
@@ -141,6 +176,7 @@ async function restaurarFoto(ingreso, prenda, tenantId) {
     await supabase.storage.from('prendas').remove([ruta, rutaMini]);
     fallar(`No se pudo asociar la foto de ${prenda.nombre}.`);
   }
+  if (foto?.ruta && foto.ruta !== ruta) await admin.storage.from('prendas').remove([foto.ruta, foto.ruta_mini]);
   return true;
 }
 

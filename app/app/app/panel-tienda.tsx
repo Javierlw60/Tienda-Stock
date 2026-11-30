@@ -1,6 +1,8 @@
 'use client';
 
-import { useMemo, useState } from 'react';
+import Link from 'next/link';
+import { useMemo, useState, type ReactNode } from 'react';
+import { FotoAmpliable } from '@/components/visor-foto';
 
 export interface PrendaPanel {
   id: string;
@@ -11,6 +13,7 @@ export interface PrendaPanel {
   talle: string | null;
   precio: string;
   foto: string | null;
+  fotoFicha: string | null;
 }
 
 export interface PartePanel {
@@ -19,36 +22,55 @@ export interface PartePanel {
   color: string;
 }
 
-function Miniatura({ foto, nombre }: { foto: string | null; nombre: string }) {
+function Miniatura({ foto, amplia, nombre }: { foto: string | null; amplia: string | null; nombre: string }) {
   if (foto) {
-    // URL firmada y de corta duración. No se publica ni se manda a next/image.
-    // eslint-disable-next-line @next/next/no-img-element
-    return <img src={foto} alt={nombre} className="h-20 w-20 shrink-0 rounded-xl bg-[#F4F1FA] object-contain" />;
+    return (
+      <FotoAmpliable
+        src={foto}
+        amplia={amplia}
+        alt={nombre}
+        className="h-20 w-20 rounded-xl bg-[#F4F1FA] object-contain"
+        marcoClassName="relative h-20 w-20 shrink-0"
+      />
+    );
   }
   return <span className="h-20 w-20 shrink-0 rounded-xl bg-[#ECE8F4]" role="img" aria-label={`Sin foto de ${nombre}`} />;
 }
 
 function Tarjeta({
   fondo,
-  marca,
+  tinta,
   etiqueta,
   valor,
+  aclaracion,
+  icono,
 }: {
   fondo: string;
-  marca: string;
+  tinta: string;
   etiqueta: string;
   valor: string;
+  aclaracion?: string;
+  icono: ReactNode;
 }) {
   return (
-    <article className="flex items-center gap-3 rounded-2xl border border-[#E7E2F5] bg-white px-4 py-3 shadow-[0_8px_20px_rgba(50,39,95,0.04)]">
-      <span className="grid h-11 w-11 place-items-center rounded-full" style={{ background: fondo }} aria-hidden="true">
-        <span className="h-4 w-4 rounded-md" style={{ background: marca }} />
+    <article className="flex items-center gap-3 rounded-2xl border border-[#E7E2F5] bg-white px-4 py-3 shadow-[0_8px_20px_rgba(50,39,95,0.04)]" title={aclaracion}>
+      <span className="grid h-11 w-11 place-items-center rounded-full" style={{ background: fondo, color: tinta }} aria-hidden="true">
+        {icono}
       </span>
       <span>
         <span className="block text-xs text-muted">{etiqueta}</span>
         <span className="block text-2xl font-semibold tracking-tight">{valor}</span>
+        {aclaracion && <span className="block text-[11px] leading-4 text-muted">{aclaracion}</span>}
       </span>
     </article>
+  );
+}
+
+function Trazo({ d }: { d: string }) {
+  return (
+    <svg width="20" height="20" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+      <path d={d} stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
   );
 }
 
@@ -62,6 +84,7 @@ export function PanelTienda({
   partes,
   aviso,
   prendas,
+  aclaracionRango,
 }: {
   saludo: string;
   detalle: string;
@@ -72,6 +95,7 @@ export function PanelTienda({
   partes: PartePanel[];
   aviso: string | null;
   prendas: PrendaPanel[];
+  aclaracionRango?: string;
 }) {
   const [consulta, setConsulta] = useState('');
   const texto = consulta.trim().toLowerCase();
@@ -121,10 +145,10 @@ export function PanelTienda({
       </section>
 
       <section className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-        <Tarjeta fondo="#F1E9FF" marca="#7A5BD0" etiqueta="Prendas en stock" valor={enStock === null ? '—' : String(enStock)} />
-        <Tarjeta fondo="#E7F0FF" marca="#4C78D0" etiqueta="Personas con acceso" valor={equipo === null ? '—' : String(equipo)} />
-        <Tarjeta fondo="#FFF4D8" marca="#E0A23A" etiqueta="Categorías" valor={categorias === null ? '—' : String(categorias)} />
-        <Tarjeta fondo="#FDE8F0" marca="#D45B8A" etiqueta="Códigos en uso" valor={rango ?? '—'} />
+        <Tarjeta fondo="#F1E9FF" tinta="#7A5BD0" etiqueta="Prendas en stock" valor={enStock === null ? '—' : String(enStock)} icono={<Trazo d="M6 8.5h8M7 8.5V7a3 3 0 0 1 6 0v1.5M5.5 8.5h9l-.6 8.2a1 1 0 0 1-1 .8H7.1a1 1 0 0 1-1-.8L5.5 8.5Z" />} />
+        <Tarjeta fondo="#E7F0FF" tinta="#4C78D0" etiqueta="Personas con acceso" valor={equipo === null ? '—' : String(equipo)} icono={<Trazo d="M10 10.2a2.4 2.4 0 1 0 0-4.8 2.4 2.4 0 0 0 0 4.8ZM5.2 15.2c.6-1.8 2.4-2.8 4.8-2.8s4.2 1 4.8 2.8" />} />
+        <Tarjeta fondo="#FFF4D8" tinta="#E0A23A" etiqueta="Categorías" valor={categorias === null ? '—' : String(categorias)} icono={<Trazo d="M4.5 5.5h4v4h-4v-4ZM11.5 5.5h4v4h-4v-4ZM4.5 12.5h4v4h-4v-4ZM11.5 12.5h4v4h-4v-4Z" />} />
+        <Tarjeta fondo="#FDE8F0" tinta="#D45B8A" etiqueta="Rango de códigos" valor={rango ?? '—'} aclaracion={aclaracionRango} icono={<Trazo d="M7 6.5 4.5 10 7 13.5M13 6.5 15.5 10 13 13.5" />} />
       </section>
 
       {aviso && <p className="rounded-2xl bg-[#F7F4FC] px-4 py-3 text-sm text-[#5C5678]">{aviso}</p>}
@@ -190,9 +214,9 @@ export function PanelTienda({
               {[...visibles].sort((a, b) => b.codigo - a.codigo).slice(0, 4).map((prenda) => (
                 <li key={prenda.id} className="flex items-center justify-between gap-3 py-2.5">
                   <span className="flex min-w-0 items-center gap-2.5">
-                    <Miniatura foto={prenda.foto} nombre={prenda.nombre} />
+                    <Miniatura foto={prenda.foto} amplia={prenda.fotoFicha} nombre={prenda.nombre} />
                     <span className="min-w-0">
-                      <span className="block truncate text-sm font-medium">{prenda.nombre}</span>
+                      <Link href={`/app/stock/${prenda.id}`} className="block truncate text-sm font-medium hover:underline">{prenda.nombre}</Link>
                       <span className="block text-xs text-muted">#{prenda.codigo}</span>
                     </span>
                   </span>
@@ -205,8 +229,9 @@ export function PanelTienda({
       </section>
 
       <section className="overflow-hidden rounded-2xl border border-[#E7E2F5] bg-white shadow-[0_8px_20px_rgba(50,39,95,0.04)]">
-        <div className="px-5 py-4">
+        <div className="flex items-center justify-between gap-3 px-5 py-4">
           <h2 className="font-semibold">Prendas en stock</h2>
+          <Link href="/app/stock" className="text-sm font-medium text-[#32275F] hover:underline">Ver todo el inventario</Link>
         </div>
         <div className="overflow-x-auto">
           <table className="w-full min-w-[40rem] text-left text-sm">
@@ -227,12 +252,12 @@ export function PanelTienda({
                   </td>
                 </tr>
               )}
-              {visibles.map((prenda, indice) => (
+              {[...visibles].sort((a, b) => b.codigo - a.codigo).slice(0, 6).map((prenda, indice) => (
                 <tr key={prenda.id} className={indice % 2 === 1 ? 'bg-[#F7F4FC]' : 'bg-white'}>
                   <td className="px-5 py-2.5">
                     <span className="inline-flex items-center gap-3">
-                      <Miniatura foto={prenda.foto} nombre={prenda.nombre} />
-                      <span className="font-medium">{prenda.nombre}</span>
+                      <Miniatura foto={prenda.foto} amplia={prenda.fotoFicha} nombre={prenda.nombre} />
+                      <Link href={`/app/stock/${prenda.id}`} className="font-medium hover:underline">{prenda.nombre}</Link>
                     </span>
                   </td>
                   <td className="px-5 py-2.5 text-muted">#{prenda.codigo}</td>

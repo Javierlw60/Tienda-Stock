@@ -1,3 +1,4 @@
+import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { createClient } from '@/lib/supabase/server';
 import { firmarRutas } from '@/lib/inventario/fotos';
@@ -63,6 +64,9 @@ export default async function Pagina({ params }: { params: Promise<{ id: string 
 
   return (
     <section>
+      <Link href="/app/stock" className="inline-flex min-h-11 items-center text-sm font-medium text-[#32275F]">
+        Volver al inventario
+      </Link>
       <h1 className="text-3xl font-semibold tracking-tight">{modelo?.nombre ?? pieza.nombre_generico}</h1>
       <div className="mt-5">
         <FichaPrenda

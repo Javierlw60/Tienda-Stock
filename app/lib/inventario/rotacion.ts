@@ -8,9 +8,9 @@ export function rotacion(fecha: string, umbral: number, hoy = new Date()) {
   const limite = Math.max(umbral, 1);
   const nivel: NivelRotacion = dias >= limite * 2 ? 'prolongada' : dias >= limite ? 'atencion' : 'normal';
   const texto =
-    nivel === 'prolongada' ? 'Permanencia prolongada' : nivel === 'atencion' ? 'Requiere atención' : 'Rotación normal';
+    nivel === 'prolongada' ? 'Antigüedad prolongada' : nivel === 'atencion' ? 'Antigüedad en observación' : 'Antigüedad breve';
   return { dias, nivel, texto };
 }
 
 export const AYUDA_ROTACION =
-  'Se mira por los días que la prenda lleva en la tienda. Todavía no hay ventas para medir la rotación real.';
+  'Cuenta los días desde el ingreso. Todavía no hay ventas, así que esto no mide una rotación real.';

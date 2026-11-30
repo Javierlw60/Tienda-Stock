@@ -1,9 +1,8 @@
 'use client';
 
-/* eslint-disable @next/next/no-img-element -- la miniatura sale de una URL firmada y breve */
-
 import Link from 'next/link';
 import { useMemo, useState } from 'react';
+import { FotoAmpliable } from '@/components/visor-foto';
 import { pesos } from '@/lib/inventario/formato';
 import { AYUDA_ROTACION, rotacion, type NivelRotacion } from '@/lib/inventario/rotacion';
 
@@ -19,6 +18,7 @@ export interface PrendaVista {
   fecha: string;
   varianteId: string;
   foto: string | null;
+  fotoFicha: string | null;
 }
 
 const POR_PAGINA = 12;
@@ -171,9 +171,9 @@ export function InventarioVista({ prendas, umbral }: { prendas: PrendaVista[]; u
         </select>
         <select className={campo} value={antiguedad} onChange={(evento) => cambiarFiltro(() => setAntiguedad(evento.target.value))} aria-label="Antigüedad">
           <option value="">Antigüedad</option>
-          <option value="normal">Rotación normal</option>
-          <option value="atencion">Requiere atención</option>
-          <option value="prolongada">Permanencia prolongada</option>
+          <option value="normal">Antigüedad breve</option>
+          <option value="atencion">Antigüedad en observación</option>
+          <option value="prolongada">Antigüedad prolongada</option>
         </select>
         <div className="grid grid-cols-2 gap-2">
           <input className={`${campo} min-w-0`} inputMode="numeric" placeholder="Mín." aria-label="Precio mínimo" value={minimo} onChange={(evento) => cambiarFiltro(() => setMinimo(evento.target.value))} />
@@ -195,23 +195,23 @@ export function InventarioVista({ prendas, umbral }: { prendas: PrendaVista[]; u
             const codigos = grupo.map((prenda) => prenda.codigo).sort((a, b) => a - b);
             const codigo = codigos.length > 1 ? `#${codigos[0]}–#${codigos[codigos.length - 1]}` : `#${codigos[0]}`;
             return (
-              <Link key={muestra.varianteId || muestra.id} href={`/app/stock/${muestra.id}`} className="overflow-hidden rounded-2xl border border-[#E7E2F5] bg-white">
+              <article key={muestra.varianteId || muestra.id} className="overflow-hidden rounded-2xl border border-[#E7E2F5] bg-white">
                 <div className="relative h-36 bg-[#F3F0FA] sm:h-44">
                   {muestra.foto ? (
-                    <img src={muestra.foto} alt={muestra.nombre} className="absolute inset-0 h-full w-full object-contain" />
+                    <FotoAmpliable src={muestra.foto} amplia={muestra.fotoFicha} alt={muestra.nombre} className="absolute inset-0 h-full w-full object-contain" marcoClassName="absolute inset-0" />
                   ) : (
                     <span className="absolute inset-0 grid place-items-center text-xs text-muted" role="img" aria-label={`Sin foto de ${muestra.nombre}`}>Sin foto</span>
                   )}
                 </div>
-                <div className="space-y-0.5 px-3 py-2">
+                <Link href={`/app/stock/${muestra.id}`} className="block space-y-0.5 px-3 py-2">
                   <p className="text-xs text-muted">{codigo}</p>
                   <p className="truncate text-sm font-semibold">{muestra.nombre}</p>
                   <p className="truncate text-xs capitalize text-muted">{[muestra.color, muestra.talle].filter(Boolean).join(' · ') || 'Sin talle ni color'}</p>
                   <p className="text-base font-semibold">{pesos(muestra.precio)}</p>
                   <p className="text-xs text-[#1F7A4D]">{estadoComercial(grupo)} · {disponibles}</p>
                   <p className={`inline-flex rounded-full px-2 py-0.5 text-[11px] font-medium ${pill[giro.nivel]}`}>{giro.texto}</p>
-                </div>
-              </Link>
+                </Link>
+              </article>
             );
           })}
         </div>
@@ -244,7 +244,7 @@ export function InventarioVista({ prendas, umbral }: { prendas: PrendaVista[]; u
                     <tr key={prenda.id} className={indice % 2 ? 'bg-[#F7F4FC]' : 'bg-white'}>
                       <td className="px-4 py-2">
                         {prenda.foto ? (
-                          <img src={prenda.foto} alt="" className="h-16 w-16 rounded-xl bg-[#F3F0FA] object-contain" />
+                          <FotoAmpliable src={prenda.foto} amplia={prenda.fotoFicha} alt={prenda.nombre} className="h-16 w-16 rounded-xl bg-[#F3F0FA] object-contain" marcoClassName="relative h-16 w-16" />
                         ) : (
                           <span className="grid h-16 w-16 place-items-center rounded-xl bg-[#ECE8F4] text-[10px] text-muted" role="img" aria-label={`Sin foto de ${prenda.nombre}`}>Sin foto</span>
                         )}

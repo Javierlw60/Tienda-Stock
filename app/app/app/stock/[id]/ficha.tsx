@@ -1,10 +1,9 @@
 'use client';
 
-/* eslint-disable @next/next/no-img-element -- la ficha usa una URL firmada y breve */
-
 import Link from 'next/link';
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
+import { FotoAmpliable } from '@/components/visor-foto';
 import { fechaCorta, pesos } from '@/lib/inventario/formato';
 import { AYUDA_ROTACION, rotacion } from '@/lib/inventario/rotacion';
 
@@ -149,7 +148,7 @@ export function FichaPrenda({
       <div>
         <div className="relative h-64 overflow-hidden rounded-3xl bg-[#F3F0FA] sm:h-80">
           {foto ? (
-            <img src={foto} alt={nombre} className="absolute inset-0 h-full w-full object-contain" />
+            <FotoAmpliable src={foto} amplia={foto} alt={nombre} className="absolute inset-0 h-full w-full object-contain" marcoClassName="absolute inset-0" />
           ) : (
             <p className="absolute inset-0 grid place-items-center text-sm text-muted" role="img" aria-label={`Sin foto de ${nombre}`}>Sin foto</p>
           )}

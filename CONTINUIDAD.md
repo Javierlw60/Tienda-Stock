@@ -371,8 +371,9 @@ comparten cuando vuelve a entrar la misma prenda. Las fotos van al bucket privad
 `prendas`, con miniatura para el tablero y una imagen más grande para la ficha.
 Si no hay foto, el recuadro queda neutro.
 
-La rotación se explica por los días en la tienda. No hay ventas para calcularla
-de otra forma. La vidriera, WhatsApp y Portal Digital no se implementan. El
+La antigüedad se explica por los días en la tienda. No hay ventas, así que no
+se presenta como rotación real. La vidriera, WhatsApp y Portal Digital no se
+implementan. El visor de fotos queda listo para reutilizarse en la vidriera. El
 modelo ya puede ocultarse, destacarse y anotar una reposición, sin publicarse.
 
 El motor visual de MiMo no se toca. `app/lib/inventario/motor.ts` queda en null
@@ -388,14 +389,32 @@ tarjetas más bajas, grilla de dos columnas en el celular y más columnas en
 escritorio. Los filtros finos quedan plegados en el móvil. La vista de tabla
 sigue. Si falta la foto, el recuadro dice «Sin foto» y no se inventa una imagen.
 
-El laboratorio local tiene 18 prendas de demostración con fotos de Unsplash
-(`https://unsplash.com/license`), documentadas en
+El laboratorio local tiene 18 prendas de demostración con fotos de Unsplash y
+Pexels, documentadas en
 `app/tests/archivos/laboratorio/PROCEDENCIA.txt`. Se cargan con
 `scripts/laboratorio/cargar-demostracion.mjs`, que es idempotente y no borra
 mercadería. Si una foto de ese catálogo falta en el almacenamiento local, la
 vuelve a guardar. La prueba de inventario solo borra sus prendas de ensayo.
 Quedan en el laboratorio para revisar el tablero, el inventario y la ficha. No
 se tocó Supabase remoto ni datos reales.
+
+Los nombres del catálogo describen la fotografía visible. Si una foto muestra
+varias prendas distintas, se reemplaza. Si el nombre no coincide con lo que se
+ve, se corrigen el nombre, la categoría y el color sin cambiar códigos,
+cantidades, precios ni el historial. La carga vuelve a alinear esos datos y
+solo reescribe la foto cuando el archivo cambió.
+
+## Evidencias
+
+Cada intervención nueva guarda sus capturas en una carpeta propia, sin pisar
+las anteriores:
+
+`evidencias/laboratorio/capturas/NNN_AAAA-MM-DD_HH-mm/`
+
+La hora es la de Argentina. La primera carpeta es `001`. Adentro van
+`00_RESUMEN.md` y las capturas de esa pasada. El resumen indica rama, commit,
+fecha, cambios y pruebas. Esta convención vale para las intervenciones que
+sigan.
 
 Dominio comercial elegido: `tiendas-stock.com.ar`. Falta confirmar la activación.
 No se contrató ni se apuntó.

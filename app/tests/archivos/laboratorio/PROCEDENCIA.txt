@@ -1,22 +1,27 @@
 Fotografías de demostración del laboratorio. No son mercadería de una tienda real.
-Licencia: Unsplash, https://unsplash.com/license
-Se cargan con scripts/laboratorio/cargar-demostracion.mjs y quedan en el laboratorio local.
+El nombre del archivo es la clave del catálogo. El nombre comercial describe lo que se ve.
 
-remera-blanca.jpg — Unsplash 1521572163474
-remera-negra.jpg — Unsplash 1583743814966
-remera-azul.jpg — Unsplash 1523381210434
-jean-clasico.jpg — Unsplash 1542272604
-jean-negro.jpg — Unsplash 1541099649105
-campera-verde.jpg — Unsplash 1591047139829
-campera-negra.jpg — Unsplash 1551028719
-buzo-gris.jpg — Unsplash 1556821840
-camisa-lino.jpg — Unsplash 1596755094514
-camisa-celeste.jpg — Unsplash 1602810318383
-vestido-negro.jpg — Unsplash 1539008835657
-pollera-midi.jpg — Unsplash 1583496661160
-short-denim.jpg — Unsplash 1591195853828
-sweater-camel.jpg — Unsplash 1434389677669
-musculosa-blanca.jpg — Unsplash 1503342217505
-pantalon-sastrero.jpg — Unsplash 1594938298603
-campera-jean.jpg — Unsplash 1576995853123
-remera-rayada.jpg — Unsplash 1576566588028
+Unsplash, https://unsplash.com/license
+remera-blanca.jpg — 1521572163474 — remera blanca
+remera-negra.jpg — 1583743814966 — remera negra
+remera-verde.jpg — 1523381210434 — remera verde
+jean-parches.jpg — 1541099649105 — jean azul con parches
+campera-terracota.jpg — 1591047139829 — campera terracota
+campera-negra.jpg — 1551028719 — campera negra
+buzo-gris.jpg — 1556821840 — buzo gris
+camisa-azul.jpg — 1596755094514 — camisa azul con detalles blancos
+vestido-celeste.jpg — 1539008835657 — vestido celeste
+pollera-negra.jpg — 1583496661160 — pollera negra
+short-azul.jpg — 1591195853828 — short azul
+poncho-crudo.jpg — 1434389677669 — poncho crudo
+remera-estampada.jpg — 1503342217505 — remera negra estampada
+traje-azul.jpg — 1594938298603 — traje azul
+remera-beige.jpg — 1576566588028 — remera beige estampada
+
+Pexels, https://www.pexels.com/license/
+jean-clasico.jpg — 24513278 — un jean azul
+camisa-celeste.jpg — 1043474 — camisa celeste
+campera-jean.jpg — 13662420 — campera de jean azul
+
+Se reemplazaron solo las fotos que mostraban varias prendas distintas y no permitían identificar un producto.
+El resto conservó la imagen y se corrigió el nombre, la categoría y el color.

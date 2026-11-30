@@ -1,9 +1,8 @@
 'use client';
 
-/* eslint-disable @next/next/no-img-element -- la vista previa es un archivo local, no una imagen pública */
-
 import Link from 'next/link';
 import { useMemo, useState } from 'react';
+import { FotoAmpliable } from '@/components/visor-foto';
 import { createClient } from '@/lib/supabase/client';
 import { pesos } from '@/lib/inventario/formato';
 import { motorVisual } from '@/lib/inventario/motor';
@@ -166,7 +165,7 @@ export function FormularioIngreso({
       <section className="rounded-3xl border border-[#E7E2F5] bg-white p-3">
         <div className="relative h-44 overflow-hidden rounded-2xl bg-[#F3F0FA] sm:h-52">
           {vista ? (
-            <img src={vista} alt="Foto elegida, todavía sin guardar" className="absolute inset-0 h-full w-full object-contain" />
+            <FotoAmpliable src={vista} alt="Foto elegida, todavía sin guardar" className="absolute inset-0 h-full w-full object-contain" marcoClassName="absolute inset-0" />
           ) : (
             <p className="absolute inset-0 grid place-items-center px-6 text-center text-sm text-muted">La foto va a verse acá, con su proporción.</p>
           )}
