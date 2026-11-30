@@ -289,14 +289,28 @@ sin vínculo con el proyecto remoto. El detalle de puertos, comandos, datos
 ficticios y resultados está en `LABORATORIO.md`.
 
 `0001_init.sql` se aplicó tal cual. C1, C2, C3 y A6 se reprodujeron con Auth
-real y siguen abiertos. Las pruebas que describen el comportamiento corregido
-fallan a propósito y quedan listas para la Implementación 03.
+real en el laboratorio y quedaron corregidos en la Implementación 03.
+
+## Seguridad de roles
+
+La Implementación 03 corrigió C1, C2, C3 y A6 en
+`app/supabase/migrations/0002_seguridad_roles.sql`, sin tocar `0001_init.sql`.
+Los datos fiscales y del local pasaron a `tenant_privado`, visible y editable
+solo por el dueño. Las políticas `FOR ALL` se reemplazaron por operación y rol.
+Las seis funciones `SECURITY DEFINER` quedaron con `search_path` fijo y las
+operaciones cruzadas rechazan prendas de otra tienda. `anon` y `authenticated`
+ya no tienen `TRUNCATE`.
+
+El intento de limitar por firewall los puertos 55441–55447 a la red local fue
+rechazado con «Acceso denegado». Hace falta una autorización administrativa y
+no se cambió la configuración general. El CLI sigue publicando esos puertos en
+`0.0.0.0`.
 
 ## Próxima implementación
 
-La Implementación 03 puede corregir C1, C2, C3 y A6 en migraciones nuevas,
-después de una aprobación. No se inicia desde este laboratorio. La confirmación
-real por correo, el cierre de sesión y el menú por roles siguen pendientes.
+Siguen pendientes la confirmación real por correo, el cierre de sesión, el menú
+por roles y la atomicidad del registro. No se implementa la Fase 2 ni se fusiona
+con `main` desde esta etapa.
 
 ## Protocolo de sincronización
 

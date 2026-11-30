@@ -21,6 +21,7 @@ export default function OnboardingPage() {
   const [perfil, setPerfil] = useState<Perfil | null>(null);
   const [guardando, setGuardando] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [denegado, setDenegado] = useState(false);
 
   useEffect(() => {
     const supabase = createClient();
@@ -32,25 +33,34 @@ export default function OnboardingPage() {
 
       const { data: usuario } = await supabase
         .from('users')
-        .select('tenant_id, nombre, apellido')
+        .select('tenant_id, nombre, apellido, rol')
         .eq('id', user.id)
         .single();
+      if (!usuario || usuario.rol !== 'dueno') {
+        setDenegado(true);
+        return;
+      }
       const { data: tenant } = await supabase
         .from('tenants')
-        .select('nombre_local, direccion, localidad, cuit, telefono, condicion_fiscal')
-        .eq('id', usuario!.tenant_id)
+        .select('nombre_local')
+        .eq('id', usuario.tenant_id)
+        .single();
+      const { data: privado } = await supabase
+        .from('tenant_privado')
+        .select('direccion, localidad, cuit, telefono, condicion_fiscal')
+        .eq('tenant_id', usuario.tenant_id)
         .single();
 
       setPerfil({
-        tenantId: usuario!.tenant_id,
-        nombre: usuario!.nombre,
-        apellido: usuario!.apellido,
-        nombreLocal: tenant!.nombre_local ?? '',
-        direccion: tenant!.direccion ?? '',
-        localidad: tenant!.localidad ?? '',
-        cuit: tenant!.cuit ?? '',
-        telefono: tenant!.telefono ?? '',
-        condicionFiscal: (tenant!.condicion_fiscal as Perfil['condicionFiscal']) ?? 'monotributo',
+        tenantId: usuario.tenant_id,
+        nombre: usuario.nombre,
+        apellido: usuario.apellido,
+        nombreLocal: tenant?.nombre_local ?? '',
+        direccion: privado?.direccion ?? '',
+        localidad: privado?.localidad ?? '',
+        cuit: privado?.cuit ?? '',
+        telefono: privado?.telefono ?? '',
+        condicionFiscal: (privado?.condicion_fiscal as Perfil['condicionFiscal']) ?? 'monotributo',
       });
     })();
   }, [router]);
@@ -67,28 +77,40 @@ export default function OnboardingPage() {
 
     const { error: errTenant } = await supabase
       .from('tenants')
+      .update({ nombre_local: perfil.nombreLocal })
+      .eq('id', perfil.tenantId);
+    const { error: errPrivado } = await supabase
+      .from('tenant_privado')
       .update({
-        nombre_local: perfil.nombreLocal,
         direccion: perfil.direccion || null,
         localidad: perfil.localidad || null,
         cuit: perfil.cuit || null,
         telefono: perfil.telefono || null,
         condicion_fiscal: perfil.condicionFiscal,
       })
-      .eq('id', perfil.tenantId);
+      .eq('tenant_id', perfil.tenantId);
 
     const { error: errUser } = await supabase
       .from('users')
       .update({ nombre: perfil.nombre, apellido: perfil.apellido })
       .eq('id', (await supabase.auth.getUser()).data.user!.id);
 
-    if (errTenant || errUser) {
+    if (errTenant || errPrivado || errUser) {
       setError('No se pudieron guardar los datos');
       setGuardando(false);
       return;
     }
     router.push('/app');
     router.refresh();
+  }
+
+  if (denegado) {
+    return (
+      <main className="mx-auto max-w-2xl px-6 py-12">
+        <h1 className="text-3xl font-bold">Datos del local</h1>
+        <p className="mt-3 text-slate-600">Solo el dueño puede ver y editar estos datos.</p>
+      </main>
+    );
   }
 
   if (!perfil) {

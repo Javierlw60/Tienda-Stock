@@ -114,17 +114,22 @@ async function sembrar() {
     const duenoId = await crearCuenta(tienda.dueno);
     const { data: tenant, error: errorTenant } = await admin
       .from('tenants')
-      .insert({
-        nombre_local: tienda.nombreLocal,
+      .insert({ nombre_local: tienda.nombreLocal })
+      .select('id')
+      .single();
+    if (errorTenant || !tenant) fallar(`No se pudo crear ${tienda.nombreLocal}: ${errorTenant?.message}`);
+
+    const { error: errorPrivado } = await admin
+      .from('tenant_privado')
+      .update({
         direccion: tienda.direccion,
         localidad: tienda.localidad,
         cuit: tienda.cuit,
         telefono: tienda.telefono,
         condicion_fiscal: tienda.condicionFiscal,
       })
-      .select('id')
-      .single();
-    if (errorTenant || !tenant) fallar(`No se pudo crear ${tienda.nombreLocal}: ${errorTenant?.message}`);
+      .eq('tenant_id', tenant.id);
+    if (errorPrivado) fallar(`No se pudieron guardar los datos privados de ${tienda.nombreLocal}: ${errorPrivado.message}`);
 
     const { error: errorConfig } = await admin.from('tenant_config').insert({
       tenant_id: tenant.id,

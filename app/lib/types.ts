@@ -17,13 +17,17 @@ export type MotivoDevolucion = 'defecto' | 'cambio' | 'error_carga' | 'otro';
 export interface Tenant {
   id: string;
   nombre_local: string;
+  logo_url: string | null;
+  created_at: string;
+}
+
+export interface TenantPrivado {
+  tenant_id: string;
   direccion: string | null;
   localidad: string | null;
   cuit: string | null;
   telefono: string | null;
   condicion_fiscal: CondFiscal;
-  logo_url: string | null;
-  created_at: string;
 }
 
 export interface TenantConfig {
