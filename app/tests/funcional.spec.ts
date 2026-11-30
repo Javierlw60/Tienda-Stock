@@ -81,8 +81,8 @@ test('el onboarding muestra los datos persistidos de Tienda Alfa', async ({ page
 test('el dashboard recuperado sigue visible después de recargar', async ({ page }) => {
   await ingresar(page, 'elena.alfa@tienda-stock.test');
   await page.reload();
-  await expect(page.getByRole('heading', { name: 'Dashboard' })).toBeVisible();
-  await expect(page.getByRole('heading', { name: 'Ingreso de mercadería' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: /Hola,/ })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Prendas en stock' })).toBeVisible();
 });
 
 test('la dueña de Alfa ve a sus empleados y no a los de Beta', async ({ page }) => {
@@ -233,7 +233,7 @@ test('capturas de escritorio y móvil', async ({ page }) => {
   await capturar(page, 'stock-escritorio');
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto('/app');
-  await expect(page.getByRole('heading', { name: 'Dashboard' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: /Hola,/ })).toBeVisible();
   await capturar(page, 'dashboard-movil');
   await page.goto('/app/stock');
   await capturar(page, 'stock-movil');

@@ -321,10 +321,9 @@ build de producción se hizo en una copia aislada, contra `http://127.0.0.1:5544
 ## Diseño, PWA y código de prenda
 
 La Implementación 06 dejó un tema claro, con tipografía Geist y la percha como
-marca. El modo oscuro automático se retiró. Después de la revisión visual, el
-panel usa un marco lavanda (`#E4E1F4`), superficies blancas y títulos en
-`#1B1840`. El dashboard muestra las prendas reales y deja el lugar de la foto
-para la Fase 2. No se inventan ventas ni gráficos.
+marca. El modo oscuro automático se retiró. El panel definitivo usa un menú violeta (`#32275F`), superficies blancas y
+miniaturas de color preparadas para la foto real. Los números del dashboard
+salen de las prendas y las cuentas de la tienda. No se inventan ventas.
 
 La PWA tiene manifest, iconos y un service worker que solo guarda páginas
 públicas. No guarda `/app`, `/api`, `/auth`, cookies ni datos fiscales. No hay
@@ -344,18 +343,28 @@ Quedan fuera de esta etapa la integración continua, los entornos de prueba y
 producción, y un correo transaccional fuera del laboratorio. No se publican ni
 se despliegan desde aquí.
 
-## Fase 2B
+## Decisiones de producto
 
-Quedó documentada en `PLAN.md` y todavía no se implementa. Incluye la vidriera
-digital, el catálogo público, los avisos de reposición, WhatsApp por tienda y
-la inteligencia de demanda. Depende de las prendas y las ventas que todavía no
-existen.
+Quedaron escritas en `PLAN.md` y no se implementan desde esta etapa.
+
+- Fase 2, inventario inteligente. La referencia visual es Style at Scale / Browns,
+  de Cyberbells: fotos naturales, ficha, filtros, vista de fotos y vista de tabla.
+- Fase 2B, vidriera digital inteligente. Una sola carga publica las prendas cuando
+  la vidriera está habilitada. Se pueden ocultar, destacar y ordenar. Precio y
+  disponibilidad se sincronizan. Incluye estados de disponibilidad, fecha de
+  reposición, avisos de WhatsApp, demanda insatisfecha y un WhatsApp Business
+  por comercio.
+- Fase 2C, Portal Digital. Tienda-Stock es la fuente del inventario. El vínculo
+  es voluntario y solo comparte datos comerciales autorizados, por una API, con
+  bases separadas. No se comparten costos, márgenes, empleados ni datos fiscales.
+  Portal Digital no se modifica desde este repositorio y tendrá su propio
+  restyling, con referencia Sellzy Fashion Multivendor eCommerce.
 
 ## Próxima implementación
 
-Sigue pendiente la Fase 2: ingreso por foto, stock y motor visual. El motor
-visual se desarrolla después, en una rama independiente. La Fase 2B queda
-documentada y no se empieza. No se fusiona con `main` desde esta etapa.
+Sigue pendiente la Fase 2. El motor visual se desarrolla después, en una rama
+independiente. La Fase 2B y la Fase 2C quedan documentadas. No se fusiona con
+`main` desde esta etapa.
 
 ## Protocolo de sincronización
 

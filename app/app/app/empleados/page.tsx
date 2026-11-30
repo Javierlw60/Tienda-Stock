@@ -158,7 +158,7 @@ export default function EmpleadosPage() {
       <div className="mt-8 overflow-hidden rounded-3xl bg-surface shadow-[0_8px_24px_rgba(36,28,84,0.06)]">
         <div className="overflow-x-auto">
         <table className="w-full min-w-[40rem] text-left text-sm">
-          <thead className="bg-[#23283B] text-white">
+          <thead className="bg-[#3A2F78] text-white">
             <tr>
               <th className="px-6 py-4 font-medium">Nombre</th>
               <th className="px-6 py-4 font-medium">Email</th>
@@ -168,7 +168,7 @@ export default function EmpleadosPage() {
           </thead>
           <tbody>
             {empleados.map((em) => (
-              <tr key={em.id} className="border-b border-line last:border-0">
+              <tr key={em.id} className="border-b border-line last:border-0 odd:bg-surface even:bg-[#F7F6FC]">
                 <td className="px-6 py-4 font-medium">
                   {editando === em.id ? (
                     <span className="flex gap-2">
@@ -207,7 +207,9 @@ export default function EmpleadosPage() {
                   </span>
                 </td>
                 <td className="px-6 py-4">
-                  {em.activo ? 'Activo' : 'Inactivo'}
+                  <span className={`rounded-full px-2.5 py-1 text-xs font-medium ${em.activo ? 'bg-[#E7F6EF] text-[#0E6B45]' : 'bg-[#F4F3FA] text-muted'}`}>
+                    {em.activo ? 'Activo' : 'Inactivo'}
+                  </span>
                   {em.rol === 'empleado' && (
                     <button type="button" onClick={() => cambiarActivo(em)} className="ml-3 inline-flex min-h-11 items-center text-sm underline">
                       {em.activo ? 'Desactivar' : 'Activar'}

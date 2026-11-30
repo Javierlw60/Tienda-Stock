@@ -62,5 +62,5 @@ export async function ingresar(page: Page, email: string) {
   await page.locator('input[type="password"]').fill(PASSWORD);
   await page.getByRole('button', { name: 'Ingresar' }).click();
   await expect(page).toHaveURL(/\/app$/);
-  await expect(page.getByRole('heading', { name: 'Dashboard' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: /Hola,/ })).toBeVisible();
 }

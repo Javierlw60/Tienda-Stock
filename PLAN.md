@@ -186,28 +186,48 @@ Fase 0 según presupuesto y necesidad de lógica fiscal compleja.*
 - Alta/baja de empleados con roles y permisos.
 - **QA:** 2 tenants de prueba no se ven entre sí; el empleado no ve datos fiscales.
 
-### FASE 2 — Catálogo y stock inteligente (2 semanas)
-- Alta de artículo: foto + nombre genérico (remeras, shorts, pantalones…) + categoría.
-- Numeración automática desde #1000.
-- Motor de identificación visual (Nivel 1 + 2 + fallback humano).
+### FASE 2 — Inventario inteligente
+Referencia estética: Style at Scale / Browns, de Cyberbells. Todavía no se implementa.
+
+- Priorizar fotografías naturales de las prendas, fichas, filtros, vista fotográfica y vista de tabla.
+- Alta de artículo: foto + nombre genérico + categoría.
+- Numeración automática desde #1000, ya preparada con un contador por tienda.
+- Motor de identificación visual (Nivel 1 + 2 + fallback humano), en una rama independiente.
 - Variantes (talle/color) y cantidad por SKU.
-- Precio de compra + coeficiente global (con preview de impacto).
+- Precio de compra + coeficiente global, con preview de impacto.
 - Coeficiente particular por artículo + llave de bloqueo.
-- Opcional: generación de QR/etiqueta imprimible.
+- Opcional: generación de QR o etiqueta imprimible.
 - **QA:** dos fotos distintas de la misma prenda se vinculan al mismo artículo;
-  prendas parecidas (remera verde vs azul) NO se mezclan.
+  prendas parecidas (remera verde vs azul) no se mezclan.
 
-### FASE 2B — Vidriera y demanda (documentada, sin implementar)
-Queda registrada para ordenar el alcance. No se desarrolla en la Implementación 06
-ni antes de cerrar el ingreso de prendas de la Fase 2.
+### FASE 2B — Vidriera digital inteligente
+Documentada como requisito. No se implementa en esta etapa.
 
-- Vidriera digital de cada tienda, separada del panel interno.
-- Catálogo público con las prendas que el dueño decida mostrar.
-- Avisos de reposición cuando una prenda publicada se agota o baja de stock.
-- WhatsApp multi-tenant: cada comercio usa su propio canal, sin mezclar conversaciones.
-- Inteligencia de demanda a partir de las consultas y las ventas reales del local.
-- **QA previsto:** un visitante ve solo el catálogo público de una tienda; un aviso
-  de reposición no revela datos fiscales ni el stock de otro comercio.
+- Una sola carga de mercadería.
+- Si el comercio tiene la vidriera habilitada, las prendas se publican solas.
+- No hace falta una segunda carga ni una publicación manual de cada pieza.
+- El dueño puede ocultar, destacar y ordenar productos.
+- Precio y disponibilidad se sincronizan solos.
+- Estados previstos: agotado, últimas unidades y próximamente.
+- Fecha estimada de reposición.
+- Avisos automáticos por WhatsApp.
+- Estadísticas de demanda insatisfecha, calculadas con consultas reales.
+- Cada comercio vincula su propio WhatsApp Business, separado del resto.
+- **QA previsto:** un visitante ve solo el catálogo de una tienda; un aviso no
+  revela costos, márgenes, empleados ni datos fiscales.
+
+### FASE 2C — Integración con Portal Digital
+Tienda-Stock es la fuente principal del inventario. No se modifica Portal Digital
+desde este repositorio. Portal Digital tendrá su propio roadmap de restyling,
+con referencia visual Sellzy Fashion Multivendor eCommerce.
+
+- El comerciante puede vincular, si quiere, su cuenta de Portal Digital.
+- La mercadería autorizada se publica en esa plataforma sin una carga aparte.
+- Se sincroniza solo lo comercial autorizado: fotografías, nombre, descripción,
+  precio de venta, talles, colores, disponibilidad y estado de publicación.
+- Las bases quedan independientes y se hablan por una API segura.
+- La suscripción comercial de Portal Digital se contempla aparte.
+- No se comparten costos, márgenes, empleados ni datos fiscales.
 
 ### FASE 3 — POS y ventas (2 semanas)
 - Pantalla de venta: foto → identificación → precio automático.

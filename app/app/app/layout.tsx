@@ -30,10 +30,11 @@ export default async function AppLayout({
       <div className="flex min-h-[calc(100vh-1rem)] flex-col overflow-hidden rounded-[24px] bg-surface shadow-[0_18px_50px_rgba(36,28,84,0.12)] md:min-h-[calc(100vh-2rem)] md:flex-row md:rounded-[28px]">
         <Sidebar
           nombreLocal={nombreLocal}
-          usuario={`${perfil.nombre} ${perfil.apellido} · ${perfil.rol === 'dueno' ? 'Dueño' : 'Empleado'}`}
+          saludo={perfil.nombre}
+          detalle={`${perfil.rol === 'dueno' ? 'Dueño' : 'Empleado'}`}
           rol={perfil.rol}
         />
-        <main className="min-w-0 flex-1 bg-canvas px-4 py-6 md:px-8 md:py-8">{children}</main>
+        <main className="min-w-0 flex-1 bg-[#F6F3FC] px-4 py-5 md:px-6 md:py-6">{children}</main>
       </div>
     </div>
   );
