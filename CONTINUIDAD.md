@@ -1,0 +1,307 @@
+# Continuidad de Tienda-Stock
+
+Documento de traspaso después de la consolidación del 29 de noviembre de 2026.
+No contiene credenciales.
+
+## Qué es Tienda-Stock
+
+Tienda-Stock es una aplicación independiente para tiendas de ropa. Una sola
+aplicación atiende a muchas tiendas: cada tienda es un tenant con su stock, sus
+empleados y sus datos. No comparte código, base ni configuración con otros
+proyectos de esta computadora.
+
+El producto previsto cubre ingreso de prendas por foto, ventas, reportes,
+alertas y fiscalidad. La Fase 1 debía dejar listos el registro de la tienda, el
+inicio de sesión, el onboarding, los empleados y el esquema multi-tenant. Esa
+fase no está cerrada.
+
+## Stack
+
+La aplicación vive en `app/` y se ejecuta desde ahí.
+
+- Next.js 15.5.29, App Router
+- React 19.1
+- TypeScript 5, con `target` ES2017
+- Tailwind CSS 4
+- Supabase Auth y PostgreSQL, mediante `@supabase/supabase-js` y `@supabase/ssr`
+- ESLint 9
+
+Los requisitos de producto siguen en `PLAN.md`, `ESQUEMA-DATOS.md` y
+`WIREFRAMES.md`, en la raíz. Esta consolidación no los modificó.
+
+## Estructura definitiva
+
+```
+D:\Proyectos\Tienda-Stock\
+  PLAN.md
+  ESQUEMA-DATOS.md
+  WIREFRAMES.md
+  CONTINUIDAD.md
+  .gitignore
+  app\
+    package.json
+    package-lock.json
+    .env.example          plantilla ficticia, ahora visible para Git
+    .env.local            solo local, ignorado
+    middleware.ts
+    app\
+      page.tsx            landing pública, ruta /
+      login\
+      registro\
+      onboarding\
+      api\register\
+      api\employees\
+      app\                zona privada, ruta /app
+        page.tsx          dashboard
+        ingreso\ stock\ ventas\ devoluciones\
+        reportes\ empleados\ configuracion\
+        layout.tsx
+        Sidebar.tsx
+    lib\
+    public\
+    supabase\migrations\0001_init.sql
+```
+
+Hay una sola aplicación activa. `app/proyecto-stock` ya no forma parte del
+árbol de trabajo. Los documentos de producto están una sola vez, en la raíz.
+
+## Commit de origen
+
+`141be2b7c2021a0237347b5e26a4905513eb28f7`
+
+Mensaje: Fase 1: registro, login, onboarding, empleados, esquema multi-tenant.
+
+Después de `git fetch origin`, `main`, `HEAD` y `origin/main` seguían en ese
+commit. El árbol estaba limpio.
+
+## Ramas
+
+Ambas se crearon en local, desde ese commit. No se hizo push ni merge.
+
+- Respaldo: `respaldo/141be2b-pre-consolidacion`
+- Trabajo: `trabajo/consolidacion-copias`
+
+La rama activa es `trabajo/consolidacion-copias`. La consolidación
+estructural quedó aprobada. El commit de esta validación, si las pruebas
+pasan, vive solo en esa rama local.
+
+## Respaldo externo
+
+Directorio: `D:\Proyectos_respaldos\Tienda-Stock\2026-11-29-141be2b`
+
+Quedó fuera del repositorio Git. Contiene:
+
+- `implementacion-principal`: código de `app`, sin `node_modules`, `.next`,
+  `proyecto-stock`, `.openclaw`, `.env.local` ni comprimidos.
+- `implementacion-anidada`: código de `app/proyecto-stock`, sin `node_modules`
+  ni `.next`.
+- `raiz`: documentos y metadatos de la raíz, incluido el `package-lock.json`
+  vacío que después se retiró del árbol activo.
+- `comprimidos`: los cuatro tar.gz originales.
+- `secretos`: copia de `app/.env.local`.
+- `agentes-mimo`: `AGENTS.md`, `SOUL.md`, `IDENTITY.md`, `TOOLS.md`, `USER.md`,
+  `HEARTBEAT.md` y `.openclaw`.
+- `MANIFEST-SHA256.txt` y `LEEME.txt`.
+
+Integridad: 111 archivos, 0 diferencias. Cada copia se volvió a hashear con
+SHA-256 y coincidió con el origen. Una segunda comprobación, con `Get-FileHash`,
+confirmó los cuatro comprimidos, `.env.local`, la landing, el dashboard
+anidado, el registro de ambas copias y `0001_init.sql`.
+
+Los tres `Tienda-Stock.tar.gz` son el mismo archivo:
+
+`3df1e2c5cf9a482d127084d5f4dc3cb921b6cb59577f4228e75d41386a1d1789`
+
+`mimoclaw_workspace (4).tar.gz`:
+
+`dcd7d04f8448937da23a83848fb1754b5c8cbd95df5b49459d81065a54b355d2`
+
+La copia de `.env.local` conserva el archivo original en `app/.env.local`.
+La carpeta `secretos` solo permite acceso a la cuenta actual y a SYSTEM.
+No está en Git. Este documento no reproduce sus valores.
+
+## Resultado de la consolidación
+
+Aprobada como estructura. Quedó una sola aplicación en `app/`, con la landing
+pública en `/` y el dashboard privado en `/app`. Se retiró `app/proyecto-stock`,
+los comprimidos redundantes y los archivos de MiMo Claw. `0001_init.sql` no se
+sustituyó. El respaldo previo a esa consolidación no se sobrescribió.
+
+## Estado de la Fase 1
+
+Parcial. Existen las pantallas de registro, login y onboarding, la API de
+empleados y la migración `0001_init.sql`. El README de `app/` ya no dice que
+la fase está completa.
+
+La consolidación no cerró el aislamiento de escritura, el cierre de sesión,
+los roles ni la confirmación por correo.
+
+## Confirmación de email
+
+`PLAN.md` pide este orden: registro, correo de confirmación, botón del correo
+y después onboarding.
+
+La copia que estaba en ejecución usaba `auth.admin.createUser` con
+`email_confirm: true`. Eso marca el email como confirmado y no envía correo.
+La pantalla de éxito decía que el correo había salido.
+
+La copia anidada usaba `email_confirm: false` y un comentario que atribuía a
+ese flag el envío del correo. Ese comentario no es correcto.
+`auth.admin.createUser` escribe `email_confirmed_at` cuando el flag es `true`.
+Con `false` el usuario queda sin confirmar, pero la llamada de administración
+no dispara el mailer.
+
+El correo de Supabase Auth sale por uno de estos caminos:
+
+- `auth.signUp`, si el proyecto tiene activada la confirmación de email.
+- `auth.admin.inviteUserByEmail`.
+- `auth.resend`.
+- `auth.admin.generateLink`, que devuelve el enlace para enviarlo por un
+  proveedor propio.
+
+Para completarlo también hacen falta SMTP, Site URL, Redirect URLs, la
+plantilla con `{{ .ConfirmationURL }}` y una ruta de la app que reciba el
+enlace y lleve al onboarding. El alta actual crea el tenant y el perfil del
+dueño antes de cualquier confirmación. Mover esa creación a después del click
+cambia el flujo de autenticación, así que quedó pendiente.
+
+En esta etapa se mantuvo `email_confirm: true`. La respuesta al navegador ya no
+incluye el mensaje interno de Auth. La pantalla de éxito ahora dice que ya se
+puede iniciar sesión, que es lo que el código hace. No se creó ninguna cuenta
+ni se envió ningún correo.
+
+## Compilación
+
+`lib/vision.ts` usa literales `bigint` (`0n`, `1n`). Con `target` ES2017,
+`tsc` rechaza esa sintaxis (TS2737) y `next build` se detiene en el chequeo de
+tipos, aunque el algoritmo no se ejecuta en la Fase 1.
+
+La corrección aplicada es cambiar `compilerOptions.target` a ES2020 en
+`app/tsconfig.json`. ES2020 es el estándar que incorpora los literales bigint.
+El archivo sigue con `noEmit: true`: Next.js 15 emite con SWC, no con `tsc`.
+Los navegadores que Next 15 toma por defecto (Chrome, Edge y Firefox 111+,
+Safari 16.4+) ya implementan bigint. No se reescribió `dHash`, `hamming` ni
+el resto del reconocimiento visual, y no se avanzó la Fase 2.
+
+Validación 01.1, 29 de noviembre de 2026, después del cambio de target:
+
+- `npx tsc --noEmit`: pasa. El primer intento reutilizó `tsconfig.tsbuildinfo`
+  generado con ES2017; al descartar ese caché, el comando termina sin errores.
+- `npx eslint .`: pasa.
+- `npm run build`: pasa en una copia aislada, con variables ficticias y sin
+  `.env.local` real. Genera las 18 páginas, incluida `/`, `/login`, `/registro`
+  y `/app`.
+
+El servidor de desarrollo quedó en `http://127.0.0.1:3000`, con las tres
+variables de Supabase forzadas a valores ficticios. En ese entorno se pueden
+recorrer la landing, el login y el registro, y comprobar que `/app` y
+`/onboarding` redirigen a `/login`. No se puede iniciar sesión, crear una
+tienda ni escribir en Supabase.
+
+## Pruebas de la consolidación
+
+Hechas el 29 de noviembre de 2026, antes de corregir el target.
+
+- Estructura: una sola app en `app/`. No quedan imports hacia `proyecto-stock`.
+- `npx tsc --noEmit`: falló en `lib/vision.ts` por literales bigint con target
+  ES2017.
+- `npx eslint .`: pasó.
+- `npx next build`, en una copia temporal: webpack compiló y el chequeo de
+  tipos se detuvo en el mismo error.
+- Servidor de verificación en `http://127.0.0.1:3010`, con variables ficticias
+  apuntando a `http://127.0.0.1:9`. No se usó el proyecto Supabase remoto.
+  - `GET /` responde 200 y muestra la landing «Tu tienda, controlada».
+  - `GET /login` responde 200.
+  - `GET /registro` responde 200 y muestra el formulario.
+  - Enviar el login vacío no sale de `/login`: el navegador exige el email.
+  - `GET /app` responde 307 hacia `/login`.
+  - `GET /onboarding` responde 307 hacia `/login`.
+- El dashboard no se abrió en el navegador. Su layout exige sesión y no se
+  inició ninguna. El archivo `app/app/app/page.tsx` es el tablero recuperado
+  (Ingreso, Stock, Ventas, Reportes y estado del sistema). `app/app/page.tsx`,
+  la landing, no se modificó. Son pantallas distintas.
+- No se ejecutó `POST /api/register`.
+
+El servidor original del puerto 3000 no se detuvo ni se reconstruyó.
+
+## Hallazgos de la auditoría
+
+Siguen abiertos salvo donde se indica. Las correcciones de seguridad no se
+hicieron en esta etapa.
+
+- C1. Crítico. Un empleado puede convertirse en dueño. La política `users_own`
+  es `FOR ALL`. Sigue en `app/supabase/migrations/0001_init.sql`.
+- C2. Crítico. Un miembro puede borrar la tienda. La política de `tenants`
+  también es `FOR ALL`. Sigue en la misma migración.
+- C3. Crítico. El trigger `marcar_pieza_vendida` es `SECURITY DEFINER` y no
+  filtra el tenant, así que una venta puede marcar como vendida una prenda de
+  otra tienda. Sigue en la misma migración.
+- A1. Alto. El alta no es una transacción: crea el usuario de Auth, después el
+  tenant y después el perfil. Si falla a mitad, quedan restos. En esta etapa
+  el navegador dejó de recibir el error interno. La atomicidad sigue pendiente.
+- A2. Alto. La pantalla prometía un email que el código no envía. La promesa
+  visible se retiró. El envío real queda para la etapa de autenticación.
+- A3. Alto. `/app` mostraba otra landing. Resuelto en el árbol de trabajo: esa
+  ruta ahora tiene el dashboard de la copia anidada. La landing pública sigue
+  en `/`.
+- A4. Alto. No hay cierre de sesión. No existe `signOut`. Sin cambios.
+- A5. Alto. El menú no distingue roles. Sin cambios.
+- A6. Alto. Un empleado puede ver y editar datos fiscales porque `tenants` es
+  `FOR ALL` y `/onboarding` no mira el rol. Sin cambios.
+
+También siguen abiertos, y fuera de esta etapa: M1 modo oscuro con el cuerpo en
+negro, M2 título «Create Next App» e `lang="en"`, M3 landing sin tildes y con
+funciones todavía no construidas, M4 PWA sin iconos ni service worker, y B1 el
+código de prenda `max+1` sin bloqueo. El bloqueo de tipos de `vision.ts` se
+resolvió con `target` ES2020, sin implementar el reconocimiento.
+
+## Problemas de seguridad pendientes
+
+- C1. `users_own` es `FOR ALL`: un miembro puede cambiar su rol a dueño.
+- C2. `tenants` es `FOR ALL`: un miembro puede borrar la tienda.
+- C3. `marcar_pieza_vendida` es `SECURITY DEFINER` y no filtra el tenant.
+- A1. El alta no es una transacción.
+- A4. No hay `signOut`.
+- A5. El menú no distingue roles.
+- A6. El empleado puede ver y editar datos fiscales.
+- B1. El código de prenda usa `max+1` sin bloqueo.
+
+Estas correcciones van en migraciones nuevas, después de verificar el esquema
+y el historial. `0001_init.sql` no se sustituye y las políticas RLS no se
+tocaron en esta etapa.
+
+## Registro y confirmación por correo
+
+Sigue pendiente. `POST /api/register` usa `auth.admin.createUser` con
+`email_confirm: true`: el usuario queda confirmado y no sale ningún correo.
+La pantalla de éxito dice que ya se puede iniciar sesión. `email_confirm: false`
+no envía el mensaje. Hace falta `signUp`, `inviteUserByEmail`, `resend` o
+`generateLink`, más SMTP, Site URL, Redirect URLs y una ruta que reciba el
+enlace antes de crear el tenant. No se registraron cuentas ni se enviaron
+correos.
+
+## Próxima implementación
+
+La Implementación 02 es un laboratorio Supabase local y pruebas con Playwright.
+Ahí se verifica el esquema sin escribir en el proyecto remoto, y se cubren las
+rutas con un navegador automatizado. Las migraciones de C1, C2 y C3, la
+confirmación por correo y el cierre de sesión quedan para después de ese
+laboratorio. No se inician desde esta validación.
+
+## Protocolo de sincronización
+
+En cada etapa, antes de editar:
+
+1. `git fetch origin`.
+2. Comparar `HEAD`, `main` y `origin/main`.
+3. Revisar `git status`.
+4. Si el árbol está limpio y la rama local solo está atrasada, `git pull --ff-only`.
+5. Si hay cambios locales o las ramas divergieron, detenerse.
+
+No usar `git reset --hard`, `git clean` ni `push --force`. No hacer push ni
+merge a `main` sin aprobación. No commitear `.env.local`, comprimidos,
+`node_modules`, `.next` ni notas de laboratorio.
+
+Al momento de escribir esto, `main` y `origin/main` siguen en `141be2b`. Las
+ramas `respaldo/141be2b-pre-consolidacion` y `trabajo/consolidacion-copias`
+existen solo en esta máquina.

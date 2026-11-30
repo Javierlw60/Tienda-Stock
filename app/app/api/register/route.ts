@@ -22,18 +22,22 @@ export async function POST(request: Request) {
 
     const supabase = createAdminClient();
 
-    // 1. Usuario de auth (confirmación automática)
+    // 1. Usuario de auth.
+    // email_confirm: false NO envía el correo: admin.createUser solo escribe
+    // email_confirmed_at. El mailer de Supabase Auth se dispara con signUp,
+    // inviteUserByEmail, resend o generateLink, y exige SMTP, Site URL y
+    // Redirect URLs. Pasar a un usuario sin confirmar cambiaría el login sin
+    // cumplir el plan. Queda pendiente de la etapa de autenticación.
     const { data: authData, error: authError } = await supabase.auth.admin.createUser({
       email,
       password,
       email_confirm: true,
     });
     if (authError) {
-      console.error('[register] authError:', authError.message, authError);
+      console.error('[register] authError:', authError.message);
+      const yaExiste = /already|registered|exists/i.test(authError.message);
       return NextResponse.json(
-        { error: authError.message.includes('already registered')
-            ? 'Ese email ya está registrado'
-            : 'Error al crear la cuenta: ' + authError.message },
+        { error: yaExiste ? 'Ese email ya está registrado' : 'No se pudo crear la cuenta' },
         { status: 400 }
       );
     }
@@ -62,9 +66,9 @@ export async function POST(request: Request) {
 
     return NextResponse.json({ ok: true, mensaje: '¡Cuenta creada! Ya podés iniciar sesión.' });
   } catch (e) {
-    console.error('[register] Error completo:', e);
+    console.error('[register]', e);
     return NextResponse.json(
-      { error: 'Error interno: ' + (e instanceof Error ? e.message : 'desconocido') },
+      { error: 'Error interno al registrar la tienda' },
       { status: 500 }
     );
   }

@@ -52,12 +52,17 @@ export default function RegistroPage() {
       {ok ? (
         <div className="mt-8 rounded-2xl border border-emerald-200 bg-emerald-50 p-8">
           <h2 className="text-xl font-semibold text-emerald-800">
-            📬 ¡Cuenta creada!
+            Cuenta creada
           </h2>
           <p className="mt-3 text-emerald-700">
-            Te enviamos un email de confirmación. Al hacer click en el botón del
-            email, entrás directo a tu tienda para completar los datos.
+            Ya podés iniciar sesión con el email y la contraseña que elegiste.
           </p>
+          <Link
+            href="/login"
+            className="mt-6 inline-block font-medium text-emerald-800 underline"
+          >
+            Iniciar sesión
+          </Link>
         </div>
       ) : (
         <form onSubmit={onSubmit} className="mt-8 space-y-5">

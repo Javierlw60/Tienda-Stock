@@ -59,5 +59,9 @@ supabase/migrations/  Esquema SQL (multi-tenant + RLS)
 
 ## Roadmap
 
-Fases 1–10 según `../PLAN.md`. Estado actual: **Fase 1 completa**
-(registro, confirmación por email, onboarding, empleados, esquema multi-tenant).
+Fases 1–10 según `../PLAN.md`. Estado actual: **Fase 1 parcial**.
+
+Hay pantallas de registro, login y onboarding, alta de empleados y el esquema
+multi-tenant. La fase no está cerrada: el aislamiento al escribir sigue
+pendiente, no hay cierre de sesión y el alta no envía el correo de
+confirmación. El detalle está en `../CONTINUIDAD.md`.
