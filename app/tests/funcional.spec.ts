@@ -16,6 +16,8 @@ test.beforeEach(async ({ page }) => {
 
 test('la landing pública responde', async ({ page }) => {
   await page.goto('/');
+  await expect(page.locator('html')).toHaveAttribute('lang', 'es');
+  await expect(page).toHaveTitle('Tienda-Stock');
   await expect(page.getByRole('heading', { name: /Tu tienda, controlada/ })).toBeVisible();
   await capturar(page, 'landing');
 });
@@ -192,4 +194,46 @@ test('la recuperación de contraseña usa el correo local', async ({ page }) => 
   const bruno = await admin.auth.admin.listUsers();
   const usuario = bruno.data.users.find((item) => item.email === 'bruno.beta@tienda-stock.test');
   await admin.auth.admin.updateUserById(usuario!.id, { password: PASSWORD });
+});
+
+test('el service worker no guarda sesiones ni rutas privadas', async ({ request }) => {
+  const respuesta = await request.get('/sw.js');
+  expect(respuesta.ok()).toBeTruthy();
+  const texto = await respuesta.text();
+  expect(texto).toContain("ruta.startsWith('/app')");
+  expect(texto).toContain("ruta.startsWith('/api')");
+  expect(texto).toContain("ruta.startsWith('/auth')");
+  expect(texto).toContain('set-cookie');
+});
+
+test('capturas de escritorio y móvil', async ({ page }) => {
+  const vistas = [
+    ['escritorio', 1280, 800],
+    ['movil', 390, 844],
+  ] as const;
+  for (const [nombre, ancho, alto] of vistas) {
+    await page.setViewportSize({ width: ancho, height: alto });
+    await page.goto('/');
+    await capturar(page, `landing-${nombre}`);
+    await page.goto('/login');
+    await capturar(page, `login-${nombre}`);
+    await page.goto('/registro');
+    await capturar(page, `registro-${nombre}`);
+    await page.goto('/recuperar');
+    await capturar(page, `recuperar-${nombre}`);
+  }
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await ingresar(page, 'elena.alfa@tienda-stock.test');
+  await capturar(page, 'dashboard-escritorio');
+  await page.goto('/app/empleados');
+  await expect(page.getByRole('heading', { name: 'Empleados' })).toBeVisible();
+  await capturar(page, 'empleados-escritorio');
+  await page.goto('/app/stock');
+  await capturar(page, 'stock-escritorio');
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/app');
+  await expect(page.getByRole('heading', { name: 'Dashboard' })).toBeVisible();
+  await capturar(page, 'dashboard-movil');
+  await page.goto('/app/stock');
+  await capturar(page, 'stock-movil');
 });

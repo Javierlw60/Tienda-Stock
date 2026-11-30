@@ -156,18 +156,18 @@ export default function OnboardingPage() {
 
   if (denegado) {
     return (
-      <main className="mx-auto max-w-2xl px-6 py-12">
-        <h1 className="text-3xl font-bold">Datos del local</h1>
-        <p className="mt-3 text-slate-600">Solo el dueño puede ver y editar estos datos.</p>
+      <main className="mx-auto max-w-2xl px-5 py-12">
+        <h1 className="text-3xl font-semibold tracking-tight">Datos del local</h1>
+        <p className="mt-3 text-muted">Solo el dueño puede ver y editar estos datos.</p>
       </main>
     );
   }
 
   if (error && !datos) {
     return (
-      <main className="mx-auto max-w-2xl px-6 py-12">
-        <p className="text-red-700">{error}</p>
-        <button className="mt-4 underline" onClick={() => location.reload()}>
+      <main className="mx-auto max-w-2xl px-5 py-12">
+        <p role="alert" className="text-danger">{error}</p>
+        <button className="mt-4 min-h-11 underline" onClick={() => location.reload()}>
           Reintentar
         </button>
       </main>
@@ -175,17 +175,17 @@ export default function OnboardingPage() {
   }
 
   if (!datos) {
-    return <main className="flex min-h-screen items-center justify-center text-slate-500">Cargando…</main>;
+    return <main className="flex min-h-screen items-center justify-center text-muted" role="status">Cargando…</main>;
   }
 
-  const campo = 'mt-1 w-full rounded-xl border border-slate-300 px-4 py-3 focus:border-emerald-500 focus:outline-none';
+  const campo = 'mt-1 min-h-12 w-full rounded-xl border border-line bg-surface px-4 py-3';
 
   return (
-    <main className="mx-auto max-w-2xl px-6 py-12">
-      <p className="text-sm font-medium uppercase tracking-widest text-emerald-600">
-        Paso {paso + 1} de 4 · {PASOS[paso]}
+    <main className="mx-auto max-w-2xl px-5 py-10">
+      <p className="text-sm font-medium text-brand-ink">
+        Paso {paso + 1} de 4. {PASOS[paso]}
       </p>
-      <h1 className="mt-2 text-3xl font-bold">Datos del titular y del local</h1>
+      <h1 className="mt-2 text-3xl font-semibold tracking-tight">Datos del titular y del local</h1>
 
       {paso === 0 && (
         <form
@@ -249,7 +249,7 @@ export default function OnboardingPage() {
               <option value="exento">Exento</option>
             </select>
           </label>
-          <p className="text-sm text-slate-500">La facturación electrónica ARCA queda desactivada. Se activa más adelante desde Configuración.</p>
+          <p className="text-sm leading-6 text-muted">La facturación electrónica ARCA queda desactivada. Se activa más adelante desde Configuración.</p>
           <Botones guardando={guardando} onBack={() => setPaso(0)} etiqueta="Guardar y continuar" />
         </form>
       )}
@@ -279,19 +279,19 @@ export default function OnboardingPage() {
 
       {paso === 3 && (
         <div className="mt-8 space-y-5">
-          <p className="text-slate-600">
+          <p className="leading-7 text-muted">
             La carga de la primera prenda por foto llega en la Fase 2. Podés entrar a la tienda y completarla más adelante.
           </p>
-          {error && <p className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">{error}</p>}
+          {error && <p role="alert" className="rounded-xl border border-[#F0C9C9] bg-danger-bg px-4 py-3 text-sm text-danger">{error}</p>}
           <div className="flex gap-3">
-            <button type="button" onClick={() => setPaso(2)} className="rounded-xl border border-slate-300 px-5 py-3">
+            <button type="button" onClick={() => setPaso(2)} className="min-h-12 rounded-xl border border-line bg-surface px-5 py-3">
               Volver
             </button>
             <button
               type="button"
               disabled={guardando}
               onClick={() => guardar('app')}
-              className="flex-1 rounded-xl bg-slate-900 py-3 font-semibold text-white disabled:opacity-50"
+              className="min-h-12 flex-1 rounded-xl bg-ink py-3 font-semibold text-white disabled:opacity-50"
             >
               {guardando ? 'Guardando…' : 'Continuar más adelante'}
             </button>
@@ -300,7 +300,7 @@ export default function OnboardingPage() {
       )}
 
       {error && paso < 3 && (
-        <p className="mt-4 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">{error}</p>
+        <p role="alert" className="mt-4 rounded-xl border border-[#F0C9C9] bg-danger-bg px-4 py-3 text-sm text-danger">{error}</p>
       )}
     </main>
   );
@@ -318,7 +318,7 @@ function Numero({
   return (
     <label className="block text-sm font-medium">
       {etiqueta}
-      <input required type="number" min="0" step="0.01" value={valor} onChange={onChange} className="mt-1 w-full rounded-xl border border-slate-300 px-4 py-3" />
+      <input required type="number" min="0" step="0.01" value={valor} onChange={onChange} className="mt-1 min-h-12 w-full rounded-xl border border-line bg-surface px-4 py-3" />
     </label>
   );
 }
@@ -335,11 +335,11 @@ function Botones({
   return (
     <div className="flex gap-3">
       {onBack && (
-        <button type="button" onClick={onBack} className="rounded-xl border border-slate-300 px-5 py-3">
+        <button type="button" onClick={onBack} className="min-h-12 rounded-xl border border-line bg-surface px-5 py-3">
           Volver
         </button>
       )}
-      <button type="submit" disabled={guardando} className="flex-1 rounded-xl bg-slate-900 py-3 font-semibold text-white disabled:opacity-50">
+      <button type="submit" disabled={guardando} className="min-h-12 flex-1 rounded-xl bg-ink py-3 font-semibold text-white disabled:opacity-50">
         {guardando ? 'Guardando…' : etiqueta}
       </button>
     </div>

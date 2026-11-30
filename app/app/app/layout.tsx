@@ -26,13 +26,13 @@ export default async function AppLayout({
     'Mi tienda';
 
   return (
-    <div className="flex min-h-screen flex-col md:flex-row">
+    <div className="flex min-h-screen flex-col bg-canvas md:flex-row">
       <Sidebar
         nombreLocal={nombreLocal}
         usuario={`${perfil.nombre} ${perfil.apellido} · ${perfil.rol === 'dueno' ? 'Dueño' : 'Empleado'}`}
         rol={perfil.rol}
       />
-      <main className="flex-1 bg-slate-50 p-6 md:p-10">{children}</main>
+      <main className="min-w-0 flex-1 px-4 py-6 md:px-10 md:py-10">{children}</main>
     </div>
   );
 }

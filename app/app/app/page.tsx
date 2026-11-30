@@ -1,67 +1,69 @@
 import Link from 'next/link';
+import { createClient } from '@/lib/supabase/server';
 
-const SECCIONES = [
-  {
-    href: '/app/ingreso',
-    titulo: 'Ingreso de mercadería',
-    desc: 'Sacá la foto, elegí la categoría y listo. El código se asigna solo desde el #1000.',
-    cta: 'Cargar prenda',
-  },
-  {
-    href: '/app/stock',
-    titulo: 'Stock existente',
-    desc: 'Todas las piezas de la tienda con precios, estado y semáforo de rotación.',
-    cta: 'Ver stock',
-  },
-  {
-    href: '/app/ventas',
-    titulo: 'Ventas',
-    desc: 'Foto del artículo → precio automático → cobro. El stock se descuenta solo.',
-    cta: 'Nueva venta',
-  },
-  {
-    href: '/app/reportes',
-    titulo: 'Reportes',
-    desc: 'Cierres de turno, ventas por vendedor, ganancias y gráficos.',
-    cta: 'Ver reportes',
-  },
+const PENDIENTES = [
+  { titulo: 'Ingreso de mercadería', detalle: 'La carga por foto llega en la Fase 2.' },
+  { titulo: 'Stock', detalle: 'El inventario se abre cuando existan las prendas cargadas.' },
+  { titulo: 'Ventas', detalle: 'El cobro todavía no está disponible.' },
+  { titulo: 'Devoluciones', detalle: 'El reingreso de prendas queda para una fase posterior.' },
 ];
 
-export default function Dashboard() {
+export default async function Dashboard() {
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  const { data: perfil } = await supabase.from('users').select('rol').eq('id', user?.id ?? '').maybeSingle();
+  const consultaPrendas = await supabase
+    .from('piezas')
+    .select('id', { count: 'exact', head: true })
+    .eq('estado', 'en_stock');
+  const prendas = consultaPrendas.error ? null : consultaPrendas.count;
+
+  const dueno = perfil?.rol === 'dueno';
+
   return (
     <div>
-      <h1 className="text-2xl font-bold">Dashboard</h1>
-      <p className="mt-1 text-slate-600">
-        Bienvenido. Elegí por dónde empezar.
-      </p>
+      <h1 className="text-2xl font-semibold tracking-tight">Dashboard</h1>
+      <p className="mt-2 max-w-xl text-muted">Elegí una tarea disponible. Lo que sigue en construcción está marcado.</p>
 
-      <div className="mt-8 grid gap-6 sm:grid-cols-2">
-        {SECCIONES.map((s) => (
-          <Link
-            key={s.href}
-            href={s.href}
-            className="group rounded-2xl border border-slate-200 bg-white p-6 shadow-sm transition hover:border-emerald-300 hover:shadow-md"
-          >
-            <h2 className="text-lg font-semibold group-hover:text-emerald-700">
-              {s.titulo}
-            </h2>
-            <p className="mt-2 text-sm text-slate-600">{s.desc}</p>
-            <span className="mt-4 inline-block text-sm font-medium text-emerald-600">
-              {s.cta} →
-            </span>
+      <div className="mt-8 grid gap-4 sm:grid-cols-2">
+        <article className="rounded-2xl border border-line bg-surface p-5">
+          <h2 className="text-lg font-semibold">Prendas en stock</h2>
+          <p className="mt-3 text-4xl font-semibold tracking-tight">{prendas === null ? '—' : prendas}</p>
+          <p className="mt-2 text-sm text-muted">Cantidad real de piezas en stock de esta tienda.</p>
+        </article>
+        {dueno ? (
+          <Link href="/app/empleados" className="rounded-2xl border border-line bg-surface p-5">
+            <h2 className="text-lg font-semibold">Empleados</h2>
+            <p className="mt-3 text-sm leading-6 text-muted">Invitá a una persona, editá su nombre o desactivá su acceso.</p>
+            <span className="mt-4 inline-flex min-h-11 items-center text-sm font-semibold text-brand-ink">Abrir empleados</span>
           </Link>
-        ))}
+        ) : (
+          <article className="rounded-2xl border border-line bg-surface p-5">
+            <h2 className="text-lg font-semibold">Tu acceso</h2>
+            <p className="mt-3 text-sm leading-6 text-muted">Podés recorrer las secciones habilitadas para empleados.</p>
+          </article>
+        )}
       </div>
 
-      <div className="mt-8 rounded-2xl border border-slate-200 bg-white p-6">
-        <h2 className="text-lg font-semibold">Estado del sistema</h2>
-        <ul className="mt-3 space-y-2 text-sm text-slate-600">
-          <li>✅ Registro, login y empleados — activo</li>
-          <li>🔧 Ingreso por foto, stock y ventas — en construcción (Fases 2–3)</li>
-          <li>🔧 Reportes, alertas y fiscalidad — próximamente (Fases 5–7)</li>
-          <li>🔒 Facturación ARCA — desactivada (se activa desde Configuración)</li>
+      <section className="mt-8">
+        <h2 className="text-lg font-semibold">Todavía no disponible</h2>
+        <ul className="mt-4 grid gap-3 sm:grid-cols-2">
+          {PENDIENTES.map((item) => (
+            <li key={item.titulo} className="rounded-2xl border border-dashed border-line bg-surface p-5">
+              <h3 className="font-semibold">{item.titulo}</h3>
+              <p className="mt-2 text-sm leading-6 text-muted">{item.detalle}</p>
+            </li>
+          ))}
+          {dueno && (
+            <li className="rounded-2xl border border-dashed border-line bg-surface p-5">
+              <h3 className="font-semibold">Reportes y configuración</h3>
+              <p className="mt-2 text-sm leading-6 text-muted">Los cierres, la fiscalidad y la configuración administrativa llegan más adelante.</p>
+            </li>
+          )}
         </ul>
-      </div>
+      </section>
     </div>
   );
 }

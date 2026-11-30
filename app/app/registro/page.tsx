@@ -2,6 +2,7 @@
 
 import Link from 'next/link';
 import { useState } from 'react';
+import { Marca } from '@/components/marca';
 
 export default function RegistroPage() {
   const [form, setForm] = useState({
@@ -39,85 +40,70 @@ export default function RegistroPage() {
     }
   }
 
-  return (
-    <main className="mx-auto flex min-h-screen max-w-lg flex-col justify-center px-6 py-12">
-      <Link href="/" className="mb-8 text-sm text-slate-500 hover:text-slate-800">
-        ← Volver al inicio
-      </Link>
+  const campo = 'mt-1 min-h-12 w-full rounded-xl border border-line bg-surface px-4 py-3';
 
-      <h1 className="text-3xl font-bold">Creá tu tienda</h1>
-      <p className="mt-2 text-slate-600">
-        Un solo paso. Después completás los datos del local y empezás a cargar stock.
-      </p>
+  return (
+    <main className="mx-auto flex min-h-screen w-full max-w-lg flex-col justify-center px-5 py-10">
+      <Marca />
+      <Link href="/" className="mb-8 mt-8 inline-flex min-h-11 items-center text-sm font-medium text-brand-ink">
+        Volver al inicio
+      </Link>
+      <h1 className="text-3xl font-semibold tracking-tight">Creá tu tienda</h1>
+      <p className="mt-2 text-muted">Confirmás el correo y después completás los datos del local.</p>
 
       {ok ? (
-        <div className="mt-8 rounded-2xl border border-emerald-200 bg-emerald-50 p-8">
-          <h2 className="text-xl font-semibold text-emerald-800">
-            Revisá tu correo
-          </h2>
-          <p className="mt-3 text-emerald-700">
+        <div className="mt-8 rounded-2xl border border-line bg-ok-bg p-6">
+          <h2 className="text-xl font-semibold text-brand-ink">Revisá tu correo</h2>
+          <p className="mt-3 leading-6 text-brand-ink">
             Te enviamos un enlace para confirmar la cuenta. La tienda se crea cuando lo abrís.
           </p>
-          <Link
-            href="/login"
-            className="mt-6 inline-block font-medium text-emerald-800 underline"
-          >
+          <Link href="/login" className="mt-6 inline-flex min-h-11 items-center font-medium text-brand-ink">
             Iniciar sesión
           </Link>
         </div>
       ) : (
         <form onSubmit={onSubmit} className="mt-8 space-y-5">
           <div>
-            <label className="block text-sm font-medium">Nombre del local</label>
-            <input
-              required
-              value={form.nombreLocal}
-              onChange={set('nombreLocal')}
-              className="mt-1 w-full rounded-xl border border-slate-300 px-4 py-3 focus:border-emerald-500 focus:outline-none"
-              placeholder="Ej: Tienda Luna"
-            />
+            <label htmlFor="nombre-local" className="block text-sm font-medium">
+              Nombre del local
+            </label>
+            <input id="nombre-local" required value={form.nombreLocal} onChange={set('nombreLocal')} className={campo} />
           </div>
-          <div className="grid grid-cols-2 gap-4">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <div>
-              <label className="block text-sm font-medium">Nombre</label>
-              <input
-                required
-                value={form.nombre}
-                onChange={set('nombre')}
-                className="mt-1 w-full rounded-xl border border-slate-300 px-4 py-3 focus:border-emerald-500 focus:outline-none"
-              />
+              <label htmlFor="nombre" className="block text-sm font-medium">
+                Nombre
+              </label>
+              <input id="nombre" required value={form.nombre} onChange={set('nombre')} className={campo} />
             </div>
             <div>
-              <label className="block text-sm font-medium">Apellido</label>
-              <input
-                required
-                value={form.apellido}
-                onChange={set('apellido')}
-                className="mt-1 w-full rounded-xl border border-slate-300 px-4 py-3 focus:border-emerald-500 focus:outline-none"
-              />
+              <label htmlFor="apellido" className="block text-sm font-medium">
+                Apellido
+              </label>
+              <input id="apellido" required value={form.apellido} onChange={set('apellido')} className={campo} />
             </div>
           </div>
           <div>
-            <label className="block text-sm font-medium">Email</label>
-            <input
-              required
-              type="email"
-              value={form.email}
-              onChange={set('email')}
-              className="mt-1 w-full rounded-xl border border-slate-300 px-4 py-3 focus:border-emerald-500 focus:outline-none"
-            />
+            <label htmlFor="email" className="block text-sm font-medium">
+              Email
+            </label>
+            <input id="email" required type="email" autoComplete="email" value={form.email} onChange={set('email')} className={campo} />
           </div>
           <div>
-            <label className="block text-sm font-medium">Contraseña</label>
+            <label htmlFor="password" className="block text-sm font-medium">
+              Contraseña
+            </label>
             <input
+              id="password"
               required
               type="password"
               minLength={8}
+              autoComplete="new-password"
               value={form.password}
               onChange={set('password')}
-              className="mt-1 w-full rounded-xl border border-slate-300 px-4 py-3 focus:border-emerald-500 focus:outline-none"
-            placeholder="Mínimo 8 caracteres"
-          />
+              className={campo}
+            />
+            <p className="mt-1 text-sm text-muted">Mínimo 8 caracteres.</p>
           </div>
           <input
             tabIndex={-1}
@@ -128,24 +114,17 @@ export default function RegistroPage() {
             onChange={set('sitio')}
             className="hidden"
           />
-
           {error && (
-            <p className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
+            <p role="alert" className="rounded-xl border border-[#F0C9C9] bg-danger-bg px-4 py-3 text-sm text-danger">
               {error}
             </p>
           )}
-
-          <button
-            type="submit"
-            disabled={cargando}
-            className="w-full rounded-xl bg-slate-900 py-4 font-semibold text-white transition hover:bg-slate-700 disabled:opacity-50"
-          >
+          <button type="submit" disabled={cargando} className="min-h-12 w-full rounded-xl bg-ink py-3 font-semibold text-white disabled:opacity-50">
             {cargando ? 'Creando cuenta…' : 'Crear mi tienda'}
           </button>
-
-          <p className="text-center text-sm text-slate-500">
+          <p className="text-center text-sm text-muted">
             ¿Ya tenés cuenta?{' '}
-            <Link href="/login" className="font-medium text-emerald-600 hover:underline">
+            <Link href="/login" className="font-medium text-brand-ink">
               Iniciá sesión
             </Link>
           </p>

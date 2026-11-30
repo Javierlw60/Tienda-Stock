@@ -1,64 +1,72 @@
 ﻿import Link from 'next/link';
+import { Marca } from '@/components/marca';
 
-const FEATURES = [
-  { titulo: 'Ingreso por foto', desc: 'Sacas la foto, elegis la categoria y la app asigna el codigo desde el #1000.' },
-  { titulo: 'Ventas agiles', desc: 'Foto del articulo, precio automatico, cobro con recargos. Stock descontado al instante.' },
-  { titulo: 'Reportes y balances', desc: 'Cierres de turno, ventas por vendedor, ganancias reales y graficos.' },
-  { titulo: 'Alertas inteligentes', desc: 'Te avisa que esta mucho tiempo en tienda, que conviene reponer y que temporada se viene.' },
-  { titulo: 'Fiscalidad al dia', desc: 'Libros de IVA, Ingresos Brutos y mas. Alerta mensual con la ecuacion fiscal.' },
-  { titulo: 'Tu tienda, tu mundo', desc: 'Cada negocio tiene sus datos, sus empleados y su stock, aislados y seguros en la nube.' },
+const AHORA = [
+  { titulo: 'Cuenta de la tienda', desc: 'El dueño se registra, confirma el correo y entra con su sesión.' },
+  { titulo: 'Datos del local', desc: 'Titular, domicilio, condición fiscal y coeficiente quedan guardados.' },
+  { titulo: 'Empleados', desc: 'El dueño invita, edita y activa o desactiva el acceso de su equipo.' },
+];
+
+const DESPUES = [
+  { titulo: 'Ingreso por foto', desc: 'La carga de prendas y el código automático llegan en la siguiente fase.' },
+  { titulo: 'Stock y ventas', desc: 'El inventario, el cobro y las devoluciones todavía no están disponibles.' },
+  { titulo: 'Reportes', desc: 'Los cierres y las ganancias se van a sumar cuando existan las ventas.' },
 ];
 
 export default function Home() {
   return (
-    <main>
-      <header className="relative overflow-hidden bg-slate-900 text-white">
-        <div className="mx-auto flex max-w-6xl flex-col gap-10 px-6 py-20 md:flex-row md:items-center md:py-28">
-          <div className="flex-1">
-            <p className="mb-4 inline-block rounded-full border border-white/20 px-4 py-1 text-xs uppercase tracking-widest text-white/70">
-              Gestion profesional para indumentaria
-            </p>
-            <h1 className="text-4xl font-bold leading-tight md:text-6xl">
-              Tu tienda, controlada
-              <br />
-              <span className="text-emerald-400">desde una foto.</span>
-            </h1>
-            <p className="mt-6 max-w-xl text-lg text-white/80">
-              Stock, ventas, reportes, alertas y facturacion en una sola app.
-              Instalable en computadora, tablet y celular.
-            </p>
-            <div className="mt-8 flex flex-wrap gap-4">
-              <Link href="/registro" className="rounded-xl bg-emerald-500 px-8 py-4 text-lg font-semibold text-slate-900 transition hover:bg-emerald-400">
-                Registrate gratis
+    <main className="min-h-screen bg-canvas text-ink">
+      <header className="bg-ink text-canvas">
+        <div className="mx-auto flex max-w-6xl flex-col gap-10 px-5 py-8 md:px-8 md:py-10">
+          <Marca clara />
+          <div className="grid items-end gap-8 pb-6 md:grid-cols-[minmax(0,1.2fr)_minmax(16rem,0.8fr)] md:pb-12">
+            <div>
+              <h1 className="max-w-xl text-4xl font-semibold leading-tight tracking-tight md:text-6xl">
+                Tu tienda, controlada
+              </h1>
+              <p className="mt-5 max-w-lg text-lg leading-7 text-[#D5E4DF]">
+                Una aplicación para la ropa del local: quién entra, qué datos tiene el comercio y quién trabaja en el mostrador.
+              </p>
+            </div>
+            <div className="flex flex-col gap-3 sm:flex-row md:flex-col">
+              <Link href="/registro" className="inline-flex min-h-12 items-center justify-center rounded-xl bg-brand px-5 text-base font-semibold text-white">
+                Crear mi tienda
               </Link>
-              <Link href="/login" className="rounded-xl border border-white/30 px-8 py-4 text-lg font-semibold text-white transition hover:bg-white/10">
+              <Link href="/login" className="inline-flex min-h-12 items-center justify-center rounded-xl border border-white/25 px-5 text-base font-semibold text-canvas">
                 Ya tengo cuenta
               </Link>
             </div>
           </div>
         </div>
       </header>
-      <section className="mx-auto max-w-6xl px-6 py-20">
-        <h2 className="text-center text-3xl font-bold md:text-4xl">Todo lo que tu negocio necesita</h2>
-        <div className="mt-12 grid gap-8 sm:grid-cols-2 lg:grid-cols-3">
-          {FEATURES.map((f) => (
-            <div key={f.titulo} className="rounded-2xl border border-slate-200 bg-white p-8 shadow-sm">
-              <h3 className="text-xl font-semibold">{f.titulo}</h3>
-              <p className="mt-3 text-slate-600">{f.desc}</p>
-            </div>
-          ))}
+
+      <section className="mx-auto grid max-w-6xl gap-12 px-5 py-14 md:grid-cols-2 md:px-8">
+        <div>
+          <h2 className="text-2xl font-semibold tracking-tight">Disponible ahora</h2>
+          <ul className="mt-6 space-y-5">
+            {AHORA.map((item) => (
+              <li key={item.titulo} className="border-t border-line pt-5">
+                <h3 className="font-semibold">{item.titulo}</h3>
+                <p className="mt-1 max-w-md text-sm leading-6 text-muted">{item.desc}</p>
+              </li>
+            ))}
+          </ul>
+        </div>
+        <div>
+          <h2 className="text-2xl font-semibold tracking-tight">Próximamente</h2>
+          <ul className="mt-6 space-y-5">
+            {DESPUES.map((item) => (
+              <li key={item.titulo} className="border-t border-line pt-5">
+                <h3 className="font-semibold">{item.titulo}</h3>
+                <p className="mt-1 max-w-md text-sm leading-6 text-muted">{item.desc}</p>
+              </li>
+            ))}
+          </ul>
         </div>
       </section>
-      <section className="bg-slate-900 py-16 text-white">
-        <div className="mx-auto max-w-4xl px-6 text-center">
-          <h2 className="text-3xl font-bold md:text-4xl">Empeza hoy.</h2>
-          <Link href="/registro" className="mt-8 inline-block rounded-xl bg-emerald-500 px-10 py-4 text-lg font-semibold text-slate-900 transition hover:bg-emerald-400">
-            Crear mi tienda
-          </Link>
-        </div>
-      </section>
-      <footer className="py-10 text-center text-sm text-slate-500">
-        StockApp - Gestion para tiendas de indumentaria.
+
+      <footer className="border-t border-line px-5 py-8 text-sm text-muted md:px-8">
+        <div className="mx-auto max-w-6xl">Tienda-Stock. Gestión para tiendas de ropa.</div>
       </footer>
     </main>
   );

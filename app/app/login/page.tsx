@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
+import { Marca } from '@/components/marca';
 import { createClient } from '@/lib/supabase/client';
 
 export default function LoginPage() {
@@ -44,42 +45,51 @@ export default function LoginPage() {
   }
 
   return (
-    <main className="mx-auto flex min-h-screen max-w-md flex-col justify-center px-6 py-12">
-      <Link href="/" className="mb-8 text-sm text-slate-500 hover:text-slate-800">
-        ← Volver al inicio
+    <main className="mx-auto flex min-h-screen w-full max-w-md flex-col justify-center px-5 py-10">
+      <Marca />
+      <Link href="/" className="mb-8 mt-8 inline-flex min-h-11 items-center text-sm font-medium text-brand-ink">
+        Volver al inicio
       </Link>
-
-      <h1 className="text-3xl font-bold">Iniciar sesión</h1>
-      <p className="mt-2 text-slate-600">Entrá a la gestión de tu tienda.</p>
+      <h1 className="text-3xl font-semibold tracking-tight">Iniciar sesión</h1>
+      <p className="mt-2 text-muted">Entrá a la gestión de tu tienda.</p>
 
       <form onSubmit={onSubmit} className="mt-8 space-y-5">
         <div>
-          <label className="block text-sm font-medium">Email</label>
+          <label htmlFor="email" className="block text-sm font-medium">
+            Email
+          </label>
           <input
+            id="email"
             required
             type="email"
+            autoComplete="email"
             value={email}
             onChange={(e) => setEmail(e.target.value)}
-            className="mt-1 w-full rounded-xl border border-slate-300 px-4 py-3 focus:border-emerald-500 focus:outline-none"
+            className="mt-1 min-h-12 w-full rounded-xl border border-line bg-surface px-4 py-3"
           />
         </div>
         <div>
-          <label className="block text-sm font-medium">Contraseña</label>
+          <label htmlFor="password" className="block text-sm font-medium">
+            Contraseña
+          </label>
           <input
+            id="password"
             required
             type="password"
+            autoComplete="current-password"
             value={password}
             onChange={(e) => setPassword(e.target.value)}
-            className="mt-1 w-full rounded-xl border border-slate-300 px-4 py-3 focus:border-emerald-500 focus:outline-none"
+            className="mt-1 min-h-12 w-full rounded-xl border border-line bg-surface px-4 py-3"
           />
         </div>
 
         {aviso && (
-          <p className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800">{aviso}</p>
+          <p role="status" className="rounded-xl border border-[#E7D3A1] bg-warn-bg px-4 py-3 text-sm text-warn">
+            {aviso}
+          </p>
         )}
-
         {error && (
-          <p className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
+          <p role="alert" className="rounded-xl border border-[#F0C9C9] bg-danger-bg px-4 py-3 text-sm text-danger">
             {error}
           </p>
         )}
@@ -87,19 +97,18 @@ export default function LoginPage() {
         <button
           type="submit"
           disabled={cargando}
-          className="w-full rounded-xl bg-slate-900 py-4 font-semibold text-white transition hover:bg-slate-700 disabled:opacity-50"
+          className="min-h-12 w-full rounded-xl bg-ink py-3 font-semibold text-white disabled:opacity-50"
         >
           {cargando ? 'Ingresando…' : 'Ingresar'}
         </button>
-
-        <p className="text-center text-sm text-slate-500">
-          <Link href="/recuperar" className="font-medium text-emerald-600 hover:underline">
+        <p className="text-center text-sm text-muted">
+          <Link href="/recuperar" className="inline-flex min-h-11 items-center font-medium text-brand-ink">
             Olvidé mi contraseña
           </Link>
         </p>
-        <p className="text-center text-sm text-slate-500">
+        <p className="text-center text-sm text-muted">
           ¿No tenés cuenta?{' '}
-          <Link href="/registro" className="font-medium text-emerald-600 hover:underline">
+          <Link href="/registro" className="font-medium text-brand-ink">
             Registrate
           </Link>
         </p>

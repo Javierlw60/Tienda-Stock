@@ -1,22 +1,31 @@
 {
-  "name": "StockApp — Gestión para tiendas de indumentaria",
-  "short_name": "StockApp",
-  "description": "Control de stock por foto, ventas, reportes y fiscalidad.",
-  "start_url": "/app",
+  "name": "Tienda-Stock",
+  "short_name": "Tienda-Stock",
+  "description": "Gestión de la tienda de ropa: cuenta, local y empleados.",
+  "start_url": "/",
+  "scope": "/",
   "display": "standalone",
-  "background_color": "#0f172a",
-  "theme_color": "#0f172a",
+  "background_color": "#F5F6F4",
+  "theme_color": "#182322",
   "lang": "es",
   "icons": [
     {
       "src": "/icon-192.png",
       "sizes": "192x192",
-      "type": "image/png"
+      "type": "image/png",
+      "purpose": "any"
     },
     {
       "src": "/icon-512.png",
       "sizes": "512x512",
-      "type": "image/png"
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
     }
   ]
 }

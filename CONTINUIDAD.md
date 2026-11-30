@@ -261,8 +261,8 @@ resolvió con `target` ES2020, sin implementar el reconocimiento.
 ## Problemas de seguridad pendientes
 
 C1, C2, C3 y A6 quedaron cerrados en la Implementación 03. A1, A2, A4 y A5
-quedaron cerrados en las Implementaciones 04 y 05. Sigue pendiente B1: el
-código de prenda usa `max+1` sin bloqueo. `0001_init.sql` no se sustituye.
+quedaron cerrados en las Implementaciones 04 y 05. B1 quedó cerrado en la
+Implementación 06 con un contador por tienda. `0001_init.sql` no se sustituye.
 
 ## Registro y confirmación por correo
 
@@ -291,10 +291,10 @@ Las seis funciones `SECURITY DEFINER` quedaron con `search_path` fijo y las
 operaciones cruzadas rechazan prendas de otra tienda. `anon` y `authenticated`
 ya no tienen `TRUNCATE`.
 
-El intento de limitar por firewall los puertos 55441–55447 a la red local fue
-rechazado con «Acceso denegado». Hace falta una autorización administrativa y
-no se cambió la configuración general. El CLI sigue publicando esos puertos en
-`0.0.0.0`.
+La regla de firewall de los puertos 55441–55447 se creó manualmente como
+administrador. Esos puertos responden en esta máquina y Mailpit abre en Edge.
+El bloqueo desde otros equipos de la red todavía no fue verificado. El CLI
+sigue publicando esos puertos en `0.0.0.0`.
 
 ## Autenticación, onboarding y empleados
 
@@ -318,11 +318,37 @@ y en la aplicación. No se modificaron `0001_init.sql` ni `0002_seguridad_roles.
 Playwright terminó con 24 pruebas aprobadas. TypeScript y ESLint pasaron. El
 build de producción se hizo en una copia aislada, contra `http://127.0.0.1:55441`.
 
+## Diseño, PWA y código de prenda
+
+La Implementación 06 dejó el tema claro de Tienda-Stock, con los colores
+`#182322`, `#167D68` y `#F5F6F4`, tipografía Geist y la percha como marca. El
+modo oscuro automático se retiró: el tema claro queda definido en toda la
+aplicación. La landing, el acceso, el onboarding, el panel y los módulos
+pendientes distinguen lo que ya se puede usar de lo que sigue en construcción.
+
+La PWA tiene manifest, iconos y un service worker que solo guarda páginas
+públicas. No guarda `/app`, `/api`, `/auth`, cookies ni datos fiscales. No hay
+cola offline de ventas: eso corresponde a la Fase 3.
+
+`app/supabase/migrations/0004_codigo_atomico.sql` reemplaza el `max+1` por un
+contador bloqueado por tienda. Los códigos existentes se conservan y la
+numeración automática sigue desde 1000. Dos altas simultáneas recibieron
+números distintos.
+
+Playwright terminó con 27 pruebas aprobadas. TypeScript y ESLint pasaron. El
+build de producción se hizo en una copia aislada, contra `http://127.0.0.1:55441`.
+
+## Pendiente de la Fase 1
+
+Quedan fuera de esta etapa la integración continua, los entornos de prueba y
+producción, y un correo transaccional fuera del laboratorio. No se publican ni
+se despliegan desde aquí.
+
 ## Próxima implementación
 
-Sigue pendiente la Fase 2: ingreso por foto y stock. No se fusiona con `main`
-desde esta etapa. El firewall de los puertos del laboratorio sigue sin regla
-porque Windows respondió «Acceso denegado».
+Sigue pendiente la Fase 2: ingreso por foto, stock y motor visual. El motor
+visual se desarrolla después, en una rama independiente. No se fusiona con
+`main` desde esta etapa.
 
 ## Protocolo de sincronización
 

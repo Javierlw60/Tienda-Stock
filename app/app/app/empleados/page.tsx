@@ -86,64 +86,75 @@ export default function EmpleadosPage() {
 
   return (
     <div>
-      <h1 className="text-2xl font-bold">Empleados</h1>
-      <p className="mt-1 text-slate-600">
+      <h1 className="text-2xl font-semibold tracking-tight">Empleados</h1>
+      <p className="mt-2 max-w-2xl text-muted">
         Los empleados pueden cargar mercadería, ver stock, vender y gestionar devoluciones.
       </p>
 
-      {/* Alta */}
-      <form
-        onSubmit={alta}
-        className="mt-8 rounded-2xl border border-slate-200 bg-white p-6"
-      >
+      <form onSubmit={alta} className="mt-8 rounded-2xl border border-line bg-surface p-5">
         <h2 className="text-lg font-semibold">Alta de empleado</h2>
         <div className="mt-4 grid gap-4 sm:grid-cols-3">
-          <input
-            required
-            placeholder="Nombre"
-            value={form.nombre}
-            onChange={(e) => setForm({ ...form, nombre: e.target.value })}
-            className="rounded-xl border border-slate-300 px-4 py-3 focus:border-emerald-500 focus:outline-none"
-          />
-          <input
-            required
-            placeholder="Apellido"
-            value={form.apellido}
-            onChange={(e) => setForm({ ...form, apellido: e.target.value })}
-            className="rounded-xl border border-slate-300 px-4 py-3 focus:border-emerald-500 focus:outline-none"
-          />
-          <input
-            required
-            type="email"
-            placeholder="Email"
-            value={form.email}
-            onChange={(e) => setForm({ ...form, email: e.target.value })}
-            className="rounded-xl border border-slate-300 px-4 py-3 focus:border-emerald-500 focus:outline-none"
-          />
+          <div>
+            <label htmlFor="empleado-nombre" className="block text-sm font-medium">Nombre</label>
+            <input
+              id="empleado-nombre"
+              required
+              placeholder="Nombre"
+              autoComplete="given-name"
+              value={form.nombre}
+              onChange={(e) => setForm({ ...form, nombre: e.target.value })}
+              className="mt-1 min-h-12 w-full rounded-xl border border-line bg-surface px-4 py-3"
+            />
+          </div>
+          <div>
+            <label htmlFor="empleado-apellido" className="block text-sm font-medium">Apellido</label>
+            <input
+              id="empleado-apellido"
+              required
+              placeholder="Apellido"
+              autoComplete="family-name"
+              value={form.apellido}
+              onChange={(e) => setForm({ ...form, apellido: e.target.value })}
+              className="mt-1 min-h-12 w-full rounded-xl border border-line bg-surface px-4 py-3"
+            />
+          </div>
+          <div>
+            <label htmlFor="empleado-email" className="block text-sm font-medium">Email</label>
+            <input
+              id="empleado-email"
+              required
+              type="email"
+              placeholder="Email"
+              autoComplete="email"
+              value={form.email}
+              onChange={(e) => setForm({ ...form, email: e.target.value })}
+              className="mt-1 min-h-12 w-full rounded-xl border border-line bg-surface px-4 py-3"
+            />
+          </div>
         </div>
         {error && (
-          <p className="mt-4 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
+          <p role="alert" className="mt-4 rounded-xl border border-[#F0C9C9] bg-danger-bg px-4 py-3 text-sm text-danger">
             {error}
           </p>
         )}
         {ok && (
-          <p className="mt-4 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-700">
-            ✅ {ok}
+          <p role="status" className="mt-4 rounded-xl border border-line bg-ok-bg px-4 py-3 text-sm text-brand-ink">
+            {ok}
           </p>
         )}
         <button
           type="submit"
           disabled={cargando}
-          className="mt-4 rounded-xl bg-slate-900 px-8 py-3 font-semibold text-white transition hover:bg-slate-700 disabled:opacity-50"
+          className="mt-4 min-h-12 rounded-xl bg-ink px-6 py-3 font-semibold text-white disabled:opacity-50"
         >
           {cargando ? 'Enviando…' : 'Invitar'}
         </button>
       </form>
 
       {/* Listado */}
-      <div className="mt-8 overflow-x-auto rounded-2xl border border-slate-200 bg-white">
-        <table className="w-full text-left text-sm">
-          <thead className="border-b border-slate-200 text-slate-500">
+      <div className="mt-8 overflow-x-auto rounded-2xl border border-line bg-surface">
+        <table className="w-full min-w-[40rem] text-left text-sm">
+          <thead className="border-b border-line text-muted">
             <tr>
               <th className="px-6 py-4 font-medium">Nombre</th>
               <th className="px-6 py-4 font-medium">Email</th>
@@ -153,13 +164,13 @@ export default function EmpleadosPage() {
           </thead>
           <tbody>
             {empleados.map((em) => (
-              <tr key={em.id} className="border-b border-slate-100 last:border-0">
+              <tr key={em.id} className="border-b border-line last:border-0">
                 <td className="px-6 py-4 font-medium">
                   {editando === em.id ? (
                     <span className="flex gap-2">
-                      <input value={edicion.nombre} onChange={(e) => setEdicion({ ...edicion, nombre: e.target.value })} className="w-24 rounded border px-2 py-1" />
-                      <input value={edicion.apellido} onChange={(e) => setEdicion({ ...edicion, apellido: e.target.value })} className="w-24 rounded border px-2 py-1" />
-                      <button type="button" onClick={() => guardarEdicion(em.id)} className="text-emerald-700">Guardar</button>
+                      <input aria-label="Nombre" value={edicion.nombre} onChange={(e) => setEdicion({ ...edicion, nombre: e.target.value })} className="min-h-11 w-28 rounded-lg border border-line px-2" />
+                      <input aria-label="Apellido" value={edicion.apellido} onChange={(e) => setEdicion({ ...edicion, apellido: e.target.value })} className="min-h-11 w-28 rounded-lg border border-line px-2" />
+                      <button type="button" onClick={() => guardarEdicion(em.id)} className="min-h-11 px-2 font-medium text-brand-ink">Guardar</button>
                     </span>
                   ) : (
                     <span>
@@ -167,7 +178,7 @@ export default function EmpleadosPage() {
                       {em.rol === 'empleado' && (
                         <button
                           type="button"
-                          className="ml-2 text-xs text-slate-500 underline"
+                          className="ml-2 inline-flex min-h-11 items-center text-sm text-brand-ink underline"
                           onClick={() => {
                             setEditando(em.id);
                             setEdicion({ nombre: em.nombre, apellido: em.apellido });
@@ -179,22 +190,22 @@ export default function EmpleadosPage() {
                     </span>
                   )}
                 </td>
-                <td className="px-6 py-4 text-slate-600">{em.email}</td>
+                <td className="px-6 py-4 text-muted">{em.email}</td>
                 <td className="px-6 py-4">
                   <span
                     className={`rounded-full px-3 py-1 text-xs font-medium ${
                       em.rol === 'dueno'
-                        ? 'bg-emerald-100 text-emerald-700'
-                        : 'bg-slate-100 text-slate-700'
+                        ? 'bg-ok-bg text-brand-ink'
+                        : 'bg-canvas text-ink'
                     }`}
                   >
                     {em.rol === 'dueno' ? 'Dueño' : 'Empleado'}
                   </span>
                 </td>
                 <td className="px-6 py-4">
-                  {em.activo ? '✅ Activo' : '⛔ Inactivo'}
+                  {em.activo ? 'Activo' : 'Inactivo'}
                   {em.rol === 'empleado' && (
-                    <button type="button" onClick={() => cambiarActivo(em)} className="ml-3 text-xs underline">
+                    <button type="button" onClick={() => cambiarActivo(em)} className="ml-3 inline-flex min-h-11 items-center text-sm underline">
                       {em.activo ? 'Desactivar' : 'Activar'}
                     </button>
                   )}
@@ -203,7 +214,7 @@ export default function EmpleadosPage() {
             ))}
             {empleados.length === 0 && (
               <tr>
-                <td colSpan={4} className="px-6 py-8 text-center text-slate-500">
+                <td colSpan={4} className="px-6 py-8 text-center text-muted">
                   Todavía no hay empleados cargados.
                 </td>
               </tr>
