@@ -19,6 +19,7 @@ export default function EmpleadosPage() {
   const [error, setError] = useState<string | null>(null);
   const [ok, setOk] = useState<string | null>(null);
   const [cargando, setCargando] = useState(false);
+  const [listo, setListo] = useState(false);
 
   async function cargar() {
     const res = await fetch('/api/employees');
@@ -26,6 +27,7 @@ export default function EmpleadosPage() {
       const data = await res.json();
       setEmpleados(data.empleados ?? []);
     }
+    setListo(true);
   }
 
   useEffect(() => {
@@ -86,12 +88,13 @@ export default function EmpleadosPage() {
 
   return (
     <div>
-      <h1 className="text-2xl font-semibold tracking-tight">Empleados</h1>
+      <p className="text-sm font-medium text-brand-ink">Equipo</p>
+      <h1 className="mt-1 text-3xl font-semibold tracking-tight">Empleados</h1>
       <p className="mt-2 max-w-2xl text-muted">
         Los empleados pueden cargar mercadería, ver stock, vender y gestionar devoluciones.
       </p>
 
-      <form onSubmit={alta} className="mt-8 rounded-2xl border border-line bg-surface p-5">
+      <form onSubmit={alta} className="mt-8 rounded-3xl bg-surface p-5 shadow-[0_8px_24px_rgba(36,28,84,0.06)] md:p-6">
         <h2 className="text-lg font-semibold">Alta de empleado</h2>
         <div className="mt-4 grid gap-4 sm:grid-cols-3">
           <div>
@@ -103,7 +106,7 @@ export default function EmpleadosPage() {
               autoComplete="given-name"
               value={form.nombre}
               onChange={(e) => setForm({ ...form, nombre: e.target.value })}
-              className="mt-1 min-h-12 w-full rounded-xl border border-line bg-surface px-4 py-3"
+              className="mt-1 min-h-12 w-full rounded-xl border border-line bg-canvas px-4 py-3"
             />
           </div>
           <div>
@@ -115,7 +118,7 @@ export default function EmpleadosPage() {
               autoComplete="family-name"
               value={form.apellido}
               onChange={(e) => setForm({ ...form, apellido: e.target.value })}
-              className="mt-1 min-h-12 w-full rounded-xl border border-line bg-surface px-4 py-3"
+              className="mt-1 min-h-12 w-full rounded-xl border border-line bg-canvas px-4 py-3"
             />
           </div>
           <div>
@@ -128,7 +131,7 @@ export default function EmpleadosPage() {
               autoComplete="email"
               value={form.email}
               onChange={(e) => setForm({ ...form, email: e.target.value })}
-              className="mt-1 min-h-12 w-full rounded-xl border border-line bg-surface px-4 py-3"
+              className="mt-1 min-h-12 w-full rounded-xl border border-line bg-canvas px-4 py-3"
             />
           </div>
         </div>
@@ -145,16 +148,17 @@ export default function EmpleadosPage() {
         <button
           type="submit"
           disabled={cargando}
-          className="mt-4 min-h-12 rounded-xl bg-ink px-6 py-3 font-semibold text-white disabled:opacity-50"
+          className="mt-5 min-h-12 rounded-full bg-[#23283B] px-6 py-3 font-semibold text-white disabled:opacity-50"
         >
           {cargando ? 'Enviando…' : 'Invitar'}
         </button>
       </form>
 
       {/* Listado */}
-      <div className="mt-8 overflow-x-auto rounded-2xl border border-line bg-surface">
+      <div className="mt-8 overflow-hidden rounded-3xl bg-surface shadow-[0_8px_24px_rgba(36,28,84,0.06)]">
+        <div className="overflow-x-auto">
         <table className="w-full min-w-[40rem] text-left text-sm">
-          <thead className="border-b border-line text-muted">
+          <thead className="bg-[#23283B] text-white">
             <tr>
               <th className="px-6 py-4 font-medium">Nombre</th>
               <th className="px-6 py-4 font-medium">Email</th>
@@ -212,15 +216,23 @@ export default function EmpleadosPage() {
                 </td>
               </tr>
             ))}
-            {empleados.length === 0 && (
+            {!listo && (
               <tr>
-                <td colSpan={4} className="px-6 py-8 text-center text-muted">
+                <td colSpan={4} className="px-6 py-10 text-center text-muted">
+                  Cargando el equipo…
+                </td>
+              </tr>
+            )}
+            {listo && empleados.length === 0 && (
+              <tr>
+                <td colSpan={4} className="px-6 py-10 text-center text-muted">
                   Todavía no hay empleados cargados.
                 </td>
               </tr>
             )}
           </tbody>
         </table>
+        </div>
       </div>
     </div>
   );

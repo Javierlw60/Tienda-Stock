@@ -227,6 +227,7 @@ test('capturas de escritorio y móvil', async ({ page }) => {
   await capturar(page, 'dashboard-escritorio');
   await page.goto('/app/empleados');
   await expect(page.getByRole('heading', { name: 'Empleados' })).toBeVisible();
+  await expect(page.getByText('elena.alfa@tienda-stock.test')).toBeVisible();
   await capturar(page, 'empleados-escritorio');
   await page.goto('/app/stock');
   await capturar(page, 'stock-escritorio');

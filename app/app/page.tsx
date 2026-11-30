@@ -24,7 +24,7 @@ export default function Home() {
               <h1 className="max-w-xl text-4xl font-semibold leading-tight tracking-tight md:text-6xl">
                 Tu tienda, controlada
               </h1>
-              <p className="mt-5 max-w-lg text-lg leading-7 text-[#D5E4DF]">
+              <p className="mt-5 max-w-lg text-lg leading-7 text-[#E4E1F4]">
                 Una aplicación para la ropa del local: quién entra, qué datos tiene el comercio y quién trabaja en el mostrador.
               </p>
             </div>

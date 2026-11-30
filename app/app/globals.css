@@ -1,16 +1,17 @@
 @import "tailwindcss";
 
 :root {
-  --ink: #182322;
-  --brand: #167d68;
-  --brand-ink: #0e5c4c;
-  --canvas: #f5f6f4;
+  --ink: #1b1840;
+  --brand: #3c3489;
+  --brand-ink: #2a2468;
+  --canvas: #f6f5fb;
+  --shell: #e4e1f4;
   --surface: #ffffff;
-  --muted: #64748b;
-  --line: #d9e0dc;
+  --muted: #5c5874;
+  --line: #e4e1f0;
   --danger: #9f2d2d;
   --danger-bg: #fdf2f2;
-  --ok-bg: #e7f6f2;
+  --ok-bg: #eeedf8;
   --warn: #8a5a12;
   --warn-bg: #fbf6ea;
   color-scheme: light;
@@ -21,6 +22,7 @@
   --color-brand: var(--brand);
   --color-brand-ink: var(--brand-ink);
   --color-canvas: var(--canvas);
+  --color-shell: var(--shell);
   --color-surface: var(--surface);
   --color-muted: var(--muted);
   --color-line: var(--line);
@@ -33,7 +35,7 @@
 }
 
 body {
-  background: var(--canvas);
+  background: var(--shell);
   color: var(--ink);
   font-family: var(--font-geist-sans), sans-serif;
 }

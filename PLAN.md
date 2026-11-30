@@ -197,6 +197,18 @@ Fase 0 según presupuesto y necesidad de lógica fiscal compleja.*
 - **QA:** dos fotos distintas de la misma prenda se vinculan al mismo artículo;
   prendas parecidas (remera verde vs azul) NO se mezclan.
 
+### FASE 2B — Vidriera y demanda (documentada, sin implementar)
+Queda registrada para ordenar el alcance. No se desarrolla en la Implementación 06
+ni antes de cerrar el ingreso de prendas de la Fase 2.
+
+- Vidriera digital de cada tienda, separada del panel interno.
+- Catálogo público con las prendas que el dueño decida mostrar.
+- Avisos de reposición cuando una prenda publicada se agota o baja de stock.
+- WhatsApp multi-tenant: cada comercio usa su propio canal, sin mezclar conversaciones.
+- Inteligencia de demanda a partir de las consultas y las ventas reales del local.
+- **QA previsto:** un visitante ve solo el catálogo público de una tienda; un aviso
+  de reposición no revela datos fiscales ni el stock de otro comercio.
+
 ### FASE 3 — POS y ventas (2 semanas)
 - Pantalla de venta: foto → identificación → precio automático.
 - Selección de medio de pago con recargo configurable (débito 0%, crédito +10%,
