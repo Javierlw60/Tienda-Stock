@@ -1,0 +1,96 @@
+/**
+ * Similitud entre características visuales.
+ *
+ * IMPORTANTE: los scores son medidas de similitud, NO probabilidades de acierto.
+ * No están calibradas estadísticamente. Se presentan al comerciante como
+ * indicadores para confirmar manualmente, nunca como certeza automática.
+ */
+
+import type {
+  CaracteristicasVisuales,
+  ConfigMotor,
+  DesgloseSimilitud,
+} from './types';
+import { distanciaHamming } from './features';
+
+/** Similitud de hash: 1 - hamming/64. */
+export function similitudHash(
+  a: CaracteristicasVisuales,
+  b: CaracteristicasVisuales
+): number {
+  return 1 - distanciaHamming(a.hash, b.hash) / 64;
+}
+
+/** Similitud de histogramas HSV: intersección promediada (0..1). */
+export function similitudColor(
+  a: CaracteristicasVisuales,
+  b: CaracteristicasVisuales
+): number {
+  const interseccion = (x: Float32Array, y: Float32Array): number => {
+    let suma = 0;
+    for (let i = 0; i < x.length; i++) suma += Math.min(x[i], y[i]);
+    return suma;
+  };
+  const sH = interseccion(a.histogramaColor.binsH, b.histogramaColor.binsH);
+  const sS = interseccion(a.histogramaColor.binsS, b.histogramaColor.binsS);
+  const sV = interseccion(a.histogramaColor.binsV, b.histogramaColor.binsV);
+  return (sH + sS + sV) / 3;
+}
+
+/** Similitud de gradientes: coseno (0..1). */
+export function similitudGradientes(
+  a: CaracteristicasVisuales,
+  b: CaracteristicasVisuales
+): number {
+  const x = a.histogramaGradientes.bins;
+  const y = b.histogramaGradientes.bins;
+  let dot = 0, nx = 0, ny = 0;
+  for (let i = 0; i < x.length; i++) {
+    dot += x[i] * y[i];
+    nx += x[i] * x[i];
+    ny += y[i] * y[i];
+  }
+  if (nx === 0 || ny === 0) return 0;
+  return dot / (Math.sqrt(nx) * Math.sqrt(ny));
+}
+
+/** Similitud de momentos: inverso de distancia euclídea normalizada. */
+export function similitudMomentos(
+  a: CaracteristicasVisuales,
+  b: CaracteristicasVisuales
+): number {
+  const ma = a.momentosColor;
+  const mb = b.momentosColor;
+  const d = Math.sqrt(
+    (ma.mediaR - mb.mediaR) ** 2 +
+    (ma.mediaG - mb.mediaG) ** 2 +
+    (ma.mediaB - mb.mediaB) ** 2 +
+    (ma.desvioR - mb.desvioR) ** 2 +
+    (ma.desvioG - mb.desvioG) ** 2 +
+    (ma.desvioB - mb.desvioB) ** 2
+  );
+  // Distancia máxima posible ≈ sqrt(6); se mapea a 0..1
+  return Math.max(0, 1 - d / Math.sqrt(6));
+}
+
+/** Score combinado ponderado + desglose completo. */
+export function calcularSimilitud(
+  a: CaracteristicasVisuales,
+  b: CaracteristicasVisuales,
+  pesos: ConfigMotor['pesos']
+): DesgloseSimilitud {
+  const scoreHash = similitudHash(a, b);
+  const scoreColor = similitudColor(a, b);
+  const scoreGradientes = similitudGradientes(a, b);
+  const scoreMomentos = similitudMomentos(a, b);
+
+  const totalPesos = pesos.hash + pesos.color + pesos.gradientes + pesos.momentos;
+  const score =
+    (pesos.hash * scoreHash +
+      pesos.color * scoreColor +
+      pesos.gradientes * scoreGradientes +
+      pesos.momentos * scoreMomentos) /
+    (totalPesos || 1);
+
+  return { score, scoreHash, scoreColor, scoreGradientes, scoreMomentos };
+}

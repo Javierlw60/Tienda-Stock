@@ -1,0 +1,340 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Motor Visual Tienda-Stock — Prototipo de Demostración</title>
+<style>
+  :root { --violeta: #6d28d9; --lavanda: #a78bfa; --fondo: #faf5ff; --texto: #1e1b4b; }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body { font-family: system-ui, sans-serif; background: var(--fondo); color: var(--texto); padding: 1.5rem; }
+  h1 { color: var(--violeta); margin-bottom: 0.5rem; }
+  .sub { color: #6b7280; margin-bottom: 1.5rem; max-width: 700px; }
+  .panel { background: #fff; border: 1px solid #e5e7eb; border-radius: 12px; padding: 1.25rem; margin-bottom: 1.25rem; }
+  .panel h2 { color: var(--violeta); font-size: 1.1rem; margin-bottom: 0.75rem; }
+  .fila { display: flex; gap: 1rem; flex-wrap: wrap; align-items: flex-start; }
+  .col { flex: 1; min-width: 260px; }
+  button { background: var(--violeta); color: #fff; border: none; border-radius: 8px; padding: 0.65rem 1.3rem; font-size: 0.95rem; cursor: pointer; }
+  button:hover { background: #5b21b6; }
+  button.secundario { background: #e5e7eb; color: #1f2937; }
+  button.peligro { background: #dc2626; }
+  button.exito { background: #16a34a; }
+  input[type="file"] { display: none; }
+  .etiqueta { display: inline-block; background: var(--lavanda); color: #fff; border-radius: 6px; padding: 0.35rem 0.85rem; cursor: pointer; margin: 0.25rem 0.25rem 0.25rem 0; }
+  .galeria { display: flex; gap: 0.75rem; flex-wrap: wrap; margin-top: 0.75rem; }
+  .galeria .item { text-align: center; }
+  .galeria img { width: 110px; height: 110px; object-fit: cover; border-radius: 8px; border: 2px solid #e5e7eb; }
+  .galeria .item.seleccionada img { border-color: var(--violeta); }
+  .galeria .caption { font-size: 0.75rem; color: #6b7280; margin-top: 0.25rem; }
+  canvas.oculto { display: none; }
+  .score-bar { background: #e5e7eb; border-radius: 99px; height: 10px; margin-top: 0.35rem; overflow: hidden; }
+  .score-bar > div { height: 100%; border-radius: 99px; background: var(--violeta); transition: width 0.3s; }
+  .candidato { display: flex; gap: 0.85rem; align-items: center; padding: 0.75rem; border: 1px solid #e5e7eb; border-radius: 10px; margin-bottom: 0.65rem; }
+  .candidato img { width: 80px; height: 80px; object-fit: cover; border-radius: 6px; }
+  .candidato .info { flex: 1; }
+  .candidato .acciones { display: flex; gap: 0.4rem; }
+  .badge { display: inline-block; border-radius: 6px; padding: 0.25rem 0.65rem; font-size: 0.8rem; font-weight: 600; }
+  .badge.fuerte { background: #dcfce7; color: #166534; }
+  .badge.revisar { background: #fef9c3; color: #854d0e; }
+  .badge.nueva { background: #fee2e2; color: #991b1b; }
+  .nota { background: #f3f4f6; border-left: 4px solid var(--lavanda); padding: 0.85rem; border-radius: 6px; margin-top: 0.85rem; font-size: 0.9rem; color: #374151; }
+  .metrica { display: inline-block; background: #f3f4f6; border-radius: 8px; padding: 0.5rem 1rem; margin: 0.25rem; text-align: center; }
+  .metrica .valor { font-size: 1.4rem; font-weight: 700; color: var(--violeta); }
+  .metrica .label { font-size: 0.75rem; color: #6b7280; }
+</style>
+</head>
+<body>
+
+<h1>🔍 Motor Visual — Prototipo de Demostración</h1>
+<p class="sub">
+  Módulo independiente de reconocimiento visual de prendas.
+  Sin Supabase, sin inventario, sin datos comerciales. Todo se procesa localmente en tu navegador.
+</p>
+
+<!-- Panel 1: Referencias -->
+<div class="panel">
+  <h2>📸 1. Cargar prendas de referencia</h2>
+  <p style="font-size:0.9rem;color:#6b7280;margin-bottom:0.75rem;">
+    Subí fotos de prendas que ya conocés. Estas son las "referencias" contra las cuales se comparará la nueva foto.
+  </p>
+  <label class="etiqueta">📁 Seleccionar imágenes…
+    <input type="file" id="inputRef" accept="image/*" multiple />
+  </label>
+  <div class="galeria" id="galeriaRef"></div>
+  <canvas class="oculto" id="canvasProc"></canvas>
+</div>
+
+<!-- Panel 2: Consulta -->
+<div class="panel">
+  <h2>🔎 2. Fotografiar o seleccionar prenda a identificar</h2>
+  <div class="fila">
+    <div class="col">
+      <label class="etiqueta">📷 Tomar foto / seleccionar archivo
+        <input type="file" id="inputConsulta" accept="image/*" capture="environment" />
+      </label>
+      <div id="previewConsulta" style="margin-top:0.75rem;">
+        <p style="color:#9ca3af;font-size:0.9rem;">Ninguna foto seleccionada todavía.</p>
+      </div>
+    </div>
+    <div class="col">
+      <button id="btnProcesar" disabled>⚡ Procesar y buscar coincidencias</button>
+      <div id="estadoProceso" style="margin-top:0.75rem;font-size:0.9rem;color:#6b7280;"></div>
+    </div>
+  </div>
+</div>
+
+<!-- Panel 3: Resultados -->
+<div class="panel" id="panelResultados" style="display:none;">
+  <h2>📋 3. Resultados</h2>
+  <div id="sugerencia"></div>
+  <div id="metricas" style="margin:0.75rem 0;"></div>
+  <div id="listaCandidatos"></div>
+  <div class="nota">
+    ⚠️ <strong>Importante:</strong> los scores son medidas de similitud visual, <strong>NO probabilidades de acierto</strong>.
+    El motor no infiere talle, variante ni cantidad. La confirmación siempre es del comerciante.
+    El motor <strong>nunca</strong> modifica el stock automáticamente.
+  </div>
+</div>
+
+<!-- Panel 4: Métricas de sesión -->
+<div class="panel" id="panelMetricas" style="display:none;">
+  <h2>📊 4. Métricas de esta sesión</h2>
+  <div id="metricasSesion"></div>
+</div>
+
+<script type="module">
+// ─── Motor visual inline (versión demo autónoma) ─────────────────
+// Replica la lógica de src/features.ts + src/similarity.ts para
+// funcionar sin build ni dependencias.
+
+const VERSION = 'motor-visual/1.0.0 (demo)';
+
+function aGris(pixels, w, h) {
+  const s = new Float32Array(w * h);
+  for (let i = 0, j = 0; i < pixels.length; i += 4, j++)
+    s[j] = 0.299 * pixels[i] + 0.587 * pixels[i + 1] + 0.114 * pixels[i + 2];
+  return s;
+}
+
+function pHash(pixels, w, h) {
+  const N = 32;
+  const gris = aGris(pixels, w, h);
+  const bloque = new Float32Array(N * N);
+  const rx = w / N, ry = h / N;
+  for (let y = 0; y < N; y++)
+    for (let x = 0; x < N; x++)
+      bloque[y * N + x] = gris[Math.min(h-1, Math.floor(y*ry))*w + Math.min(w-1, Math.floor(x*rx))];
+  const cosT = new Float32Array(N*N);
+  for (let u = 0; u < N; u++)
+    for (let t = 0; t < N; t++)
+      cosT[u*N+t] = Math.cos(((2*t+1)*u*Math.PI)/(2*N));
+  const tmp = new Float32Array(N*N), out = new Float32Array(N*N);
+  for (let y = 0; y < N; y++)
+    for (let u = 0; u < N; u++) { let s=0; for(let t=0;t<N;t++) s+=bloque[y*N+t]*cosT[u*N+t]; tmp[y*N+u]=s; }
+  for (let x = 0; x < N; x++)
+    for (let v = 0; v < N; v++) { let s=0; for(let t=0;t<N;t++) s+=tmp[t*N+x]*cosT[v*N+t]; out[v*N+x]=s; }
+  const coefs=[];
+  for (let y=0;y<8;y++) for (let x=0;x<8;x++) { if(x===0&&y===0) continue; coefs.push(out[y*N+x]); }
+  const sorted=[...coefs].sort((a,b)=>a-b);
+  const med=sorted[Math.floor(sorted.length/2)];
+  let hash=0n;
+  for (const c of coefs) { hash<<=1n; if(c>med) hash|=1n; }
+  return hash;
+}
+
+function hamming(a,b) { let x=a^b,c=0; while(x){c+=Number(x&1n);x>>=1n;} return c; }
+
+function histColor(pixels) {
+  const bins = new Float32Array(24);
+  const total = pixels.length / 4;
+  for (let i = 0; i < pixels.length; i += 4) {
+    const r=pixels[i]/255, g=pixels[i+1]/255, b=pixels[i+2]/255;
+    const max=Math.max(r,g,b), min=Math.min(r,g,b), d=max-min;
+    let hh=0;
+    if(d>0){if(max===r)hh=((g-b)/d)%6;else if(max===g)hh=(b-r)/d+2;else hh=(r-g)/d+4;hh/=6;if(hh<0)hh+=1;}
+    const ss=max===0?0:d/max, vv=max;
+    bins[Math.min(11,Math.floor(hh*12))]++;
+    bins[12+Math.min(5,Math.floor(ss*6))]++;
+    bins[18+Math.min(5,Math.floor(vv*6))]++;
+  }
+  for (let i = 0; i < 24; i++) bins[i] /= total;
+  return bins;
+}
+
+function score(a, b) {
+  const sHash = 1 - hamming(a.hash, b.hash) / 64;
+  const ha = a.hist, hb = b.hist;
+  let inter = 0;
+  for (let i = 0; i < 24; i++) inter += Math.min(ha[i], hb[i]);
+  const sColor = inter / 3;
+  return { score: 0.35*sHash + 0.65*sColor, sHash, sColor };
+}
+
+function procesarDesdeCanvas(canvas, w, h) {
+  const ctx = canvas.getContext('2d');
+  const imgData = ctx.getImageData(0, 0, w, h);
+  return {
+    hash: pHash(imgData.data, w, h),
+    hist: histColor(imgData.data),
+    imgData,
+  };
+}
+
+// ─── Estado ────────────────────────────────────────────────────────
+const referencias = []; // { id, nombre, hash, hist, url, imgData }
+let datosConsulta = null;
+let stats = { procesadas: 0, coincidenciasFuertes: 0, revisiones: 0, nuevas: 0, tiempoTotal: 0 };
+
+const $ = (id) => document.getElementById(id);
+const canvas = $('canvasProc');
+
+function cargarImagenEnCanvas(img, maxLado = 512) {
+  const escala = Math.min(1, maxLado / Math.max(img.width, img.height));
+  const w = Math.round(img.width * escala);
+  const h = Math.round(img.height * escala);
+  canvas.width = w; canvas.height = h;
+  canvas.getContext('2d').drawImage(img, 0, 0, w, h);
+  return { w, h };
+}
+
+function fileToImage(file) {
+  return new Promise((resolve, reject) => {
+    const img = new Image();
+    img.onload = () => { URL.revokeObjectURL(img.src); resolve(img); };
+    img.onerror = reject;
+    img.src = URL.createObjectURL(file);
+  });
+}
+
+// ─── Referencias ───────────────────────────────────────────────────
+$('inputRef').addEventListener('change', async (e) => {
+  for (const file of e.target.files) {
+    const img = await fileToImage(file);
+    const { w, h } = cargarImagenEnCanvas(img);
+    const datos = procesarDesdeCanvas(canvas, w, h);
+    const url = URL.createObjectURL(file);
+    referencias.push({
+      id: `ref-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+      nombre: file.name,
+      hash: datos.hash, hist: datos.hist,
+      url, imgData: datos.imgData, w, h,
+    });
+  }
+  renderReferencias();
+  e.target.value = '';
+});
+
+function renderReferencias() {
+  const g = $('galeriaRef');
+  g.innerHTML = referencias.map((r) => `
+    <div class="item">
+      <img src="${r.url}" alt="${r.nombre}" />
+      <div class="caption">${r.nombre}</div>
+    </div>
+  `).join('') || '<p style="color:#9ca3af;">Todavía no hay referencias cargadas.</p>';
+  actualizarBoton();
+}
+
+// ─── Consulta ──────────────────────────────────────────────────────
+$('inputConsulta').addEventListener('change', async (e) => {
+  const file = e.target.files[0];
+  if (!file) return;
+  const img = await fileToImage(file);
+  const url = URL.createObjectURL(file);
+  const { w, h } = cargarImagenEnCanvas(img);
+  const datos = procesarDesdeCanvas(canvas, w, h);
+  datosConsulta = { ...datos, url, w, h, nombre: file.name };
+  $('previewConsulta').innerHTML = `
+    <img src="${url}" style="width:180px;height:180px;object-fit:cover;border-radius:10px;border:2px solid var(--violeta);" />
+    <div style="font-size:0.85rem;color:#6b7280;margin-top:0.35rem;">${file.name} (${w}×${h}px)</div>
+  `;
+  actualizarBoton();
+});
+
+function actualizarBoton() {
+  $('btnProcesar').disabled = !(datosConsulta && referencias.length > 0);
+}
+
+// ─── Procesar ──────────────────────────────────────────────────────
+$('btnProcesar').addEventListener('click', () => {
+  if (!datosConsulta || referencias.length === 0) return;
+  const t0 = performance.now();
+
+  const resultados = referencias.map((r) => {
+    const s = score(datosConsulta, r);
+    return { ...r, ...s };
+  }).sort((a, b) => b.score - a.score);
+
+  const tiempo = performance.now() - t0;
+  const mejor = resultados[0];
+  const umbralFuerte = 0.75, umbralDebil = 0.50;
+
+  let sugerencia, badge, motivo;
+  if (mejor.score >= umbralFuerte) {
+    sugerencia = 'coincidencia_fuerte'; badge = 'fuerte';
+    motivo = 'La foto coincide fuertemente con una prenda registrada. Confirmá que es la misma antes de asociarla.';
+    stats.coincidenciasFuertes++;
+  } else if (mejor.score >= umbralDebil) {
+    sugerencia = 'revisar_candidatos'; badge = 'revisar';
+    motivo = 'Hay prendas parecidas pero no se puede decidir automáticamente. Revisá las alternativas.';
+    stats.revisiones++;
+  } else {
+    sugerencia = 'prenda_nueva'; badge = 'nueva';
+    motivo = 'No se encontraron coincidencias suficientes. Probablemente sea una prenda nueva.';
+    stats.nuevas++;
+  }
+
+  stats.procesadas++;
+  stats.tiempoTotal += tiempo;
+
+  // Render
+  $('panelResultados').style.display = 'block';
+  $('panelMetricas').style.display = 'block';
+
+  $('sugerencia').innerHTML = `
+    <div class="badge ${badge}" style="font-size:1rem;margin-bottom:0.5rem;">
+      ${sugerencia === 'coincidencia_fuerte' ? '✅ Posible coincidencia' :
+        sugerencia === 'revisar_candidatos' ? '🤔 Revisar candidatos' : '🆕 Probable prenda nueva'}
+    </div>
+    <p style="margin-bottom:0.75rem;">${motivo}</p>
+  `;
+
+  $('metricas').innerHTML = `
+    <div class="metrica"><div class="valor">${tiempo.toFixed(1)}ms</div><div class="label">Tiempo</div></div>
+    <div class="metrica"><div class="valor">${referencias.length}</div><div class="label">Evaluados</div></div>
+    <div class="metrica"><div class="valor">${resultados.length > 0 ? (mejor.score * 100).toFixed(0) + '%' : '-'}</div><div class="label">Mejor score</div></div>
+  `;
+
+  $('listaCandidatos').innerHTML = resultados.slice(0, 5).map((r, i) => `
+    <div class="candidato">
+      <img src="${r.url}" alt="${r.nombre}" />
+      <div class="info">
+        <strong>${i === 0 ? '🥇' : i === 1 ? '🥈' : i === 2 ? '🥉' : `#${i+1}`} ${r.nombre}</strong>
+        <div class="score-bar"><div style="width:${(r.score*100).toFixed(0)}%"></div></div>
+        <div style="font-size:0.8rem;color:#6b7280;margin-top:0.25rem;">
+          score: ${(r.score*100).toFixed(1)}% · hash: ${(r.sHash*100).toFixed(0)}% · color: ${(r.sColor*100).toFixed(0)}%
+        </div>
+      </div>
+      <div class="acciones">
+        <button class="exito" style="font-size:0.8rem;padding:0.4rem 0.75rem;" onclick="confirmar('${r.nombre}')">✅ Es esta</button>
+      </div>
+    </div>
+  `).join('') || '<p style="color:#9ca3af;">Sin candidatos.</p>';
+
+  // Métricas de sesión
+  $('metricasSesion').innerHTML = `
+    <div class="metrica"><div class="valor">${stats.procesadas}</div><div class="label">Procesadas</div></div>
+    <div class="metrica"><div class="valor">${stats.coincidenciasFuertes}</div><div class="label">Fuertes</div></div>
+    <div class="metrica"><div class="valor">${stats.revisiones}</div><div class="label">A revisar</div></div>
+    <div class="metrica"><div class="valor">${stats.nuevas}</div><div class="label">Nuevas</div></div>
+    <div class="metrica"><div class="valor">${(stats.tiempoTotal/stats.procesadas).toFixed(1)}ms</div><div class="label">Tiempo prom.</div></div>
+    <div class="metrica"><div class="valor">${VERSION}</div><div class="label">Versión</div></div>
+  `;
+});
+
+window.confirmar = (nombre) => {
+  alert(`Prenda "${nombre}" confirmada por el comerciante.\n\nEn producción, esto asociaría la foto a la prenda existente en el stock.`);
+};
+</script>
+</body>
+</html>
