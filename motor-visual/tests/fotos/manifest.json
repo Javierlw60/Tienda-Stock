@@ -1,0 +1,58 @@
+[
+  {
+    "nombre": "05-sujetador-completo.jpg",
+    "grupo": "sujetador-negro",
+    "raw": "fotos/raw/05-sujetador-completo.raw",
+    "width": 512,
+    "height": 340
+  },
+  {
+    "nombre": "06-sujetador-detalle.jpg",
+    "grupo": "sujetador-negro",
+    "raw": "fotos/raw/06-sujetador-detalle.raw",
+    "width": 512,
+    "height": 340
+  },
+  {
+    "nombre": "07-jeans-vista1.jpg",
+    "grupo": "jeans-tommy",
+    "raw": "fotos/raw/07-jeans-vista1.raw",
+    "width": 342,
+    "height": 512
+  },
+  {
+    "nombre": "08-jeans-vista2.jpg",
+    "grupo": "jeans-tommy",
+    "raw": "fotos/raw/08-jeans-vista2.raw",
+    "width": 512,
+    "height": 342
+  },
+  {
+    "nombre": "09-remera-producto.jpg",
+    "grupo": "remera-freeknowledge",
+    "raw": "fotos/raw/09-remera-producto.raw",
+    "width": 512,
+    "height": 512
+  },
+  {
+    "nombre": "10-poncho.jpg",
+    "grupo": "poncho-sanmartin",
+    "raw": "fotos/raw/10-poncho.raw",
+    "width": 325,
+    "height": 512
+  },
+  {
+    "nombre": "11-refajo.jpg",
+    "grupo": "refajo-1900",
+    "raw": "fotos/raw/11-refajo.raw",
+    "width": 409,
+    "height": 512
+  },
+  {
+    "nombre": "12-campera-negra.jpg",
+    "grupo": "campera-negra",
+    "raw": "fotos/raw/12-campera-negra.raw",
+    "width": 341,
+    "height": 512
+  }
+]

@@ -1,0 +1,4 @@
+tests/fotos/raw/
+tests/semantico/node_modules/
+tests/semantico/modelos/
+tests/semantico/package-lock.json
