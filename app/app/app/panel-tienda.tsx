@@ -10,7 +10,7 @@ export interface PrendaPanel {
   color: string | null;
   talle: string | null;
   precio: string;
-  tono: string;
+  foto: string | null;
 }
 
 export interface PartePanel {
@@ -19,20 +19,11 @@ export interface PartePanel {
   color: string;
 }
 
-function Miniatura({ categoria, tono }: { categoria: string; tono: string }) {
-  const tipo = categoria.toLowerCase();
-  const pantalon = tipo.includes('pantal') || tipo.includes('poller');
-  return (
-    <span className="grid h-10 w-10 shrink-0 place-items-center rounded-lg bg-[#F4F1FB]" aria-hidden="true">
-      <svg width="22" height="22" viewBox="0 0 22 22">
-        {pantalon ? (
-          <path d="M7 3h8l1 16h-4l-1-8-1 8H6L7 3z" fill={tono} />
-        ) : (
-          <path d="M7 4 8.5 2.5h5L15 4l3 2-2 .8L15 19H7L6 6.8 4 6l3-2z" fill={tono} />
-        )}
-      </svg>
-    </span>
-  );
+function Miniatura({ foto, nombre }: { foto: string | null; nombre: string }) {
+  if (foto) {
+    return <img src={foto} alt="" className="h-14 w-14 shrink-0 rounded-xl object-cover" />;
+  }
+  return <span className="h-14 w-14 shrink-0 rounded-xl bg-[#ECE8F4]" role="img" aria-label={`Sin foto de ${nombre}`} />;
 }
 
 function Tarjeta({
@@ -197,7 +188,7 @@ export function PanelTienda({
               {visibles.slice(0, 4).map((prenda) => (
                 <li key={prenda.id} className="flex items-center justify-between gap-3 py-2.5">
                   <span className="flex min-w-0 items-center gap-2.5">
-                    <Miniatura categoria={prenda.categoria} tono={prenda.tono} />
+                    <Miniatura foto={prenda.foto} nombre={prenda.nombre} />
                     <span className="min-w-0">
                       <span className="block truncate text-sm font-medium">{prenda.nombre}</span>
                       <span className="block text-xs text-muted">#{prenda.codigo}</span>
@@ -238,7 +229,7 @@ export function PanelTienda({
                 <tr key={prenda.id} className={indice % 2 === 1 ? 'bg-[#F7F4FC]' : 'bg-white'}>
                   <td className="px-5 py-2.5">
                     <span className="inline-flex items-center gap-3">
-                      <Miniatura categoria={prenda.categoria} tono={prenda.tono} />
+                      <Miniatura foto={prenda.foto} nombre={prenda.nombre} />
                       <span className="font-medium">{prenda.nombre}</span>
                     </span>
                   </td>

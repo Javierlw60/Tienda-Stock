@@ -1,19 +1,7 @@
 import { createClient } from '@/lib/supabase/server';
 import { PanelTienda, type PartePanel, type PrendaPanel } from './panel-tienda';
 
-const TELAS: Record<string, string> = {
-  negro: '#2A2738',
-  azul: '#315C9A',
-  verde: '#2F6B57',
-  rojo: '#8E3A3A',
-  blanco: '#F4F1EA',
-};
-
 const PORCIONES = ['#5B4BB5', '#7A6AD4', '#A394E6', '#C7BEF2'];
-
-function tela(color: string | null) {
-  return TELAS[(color ?? '').trim().toLowerCase()] ?? '#C9C0E4';
-}
 
 function pesos(valor: number | null) {
   if (valor === null || Number.isNaN(Number(valor))) return '—';
@@ -28,7 +16,7 @@ export default async function Dashboard() {
   const { data: perfil } = await supabase.from('users').select('nombre, rol').eq('id', user?.id ?? '').maybeSingle();
   const consultaPrendas = await supabase
     .from('piezas')
-    .select('id, codigo, nombre_generico, categoria, color, talle, estado, precio_venta')
+    .select('id, codigo, nombre_generico, categoria, color, talle, estado, precio_venta, foto_url')
     .order('codigo');
   const prendas = consultaPrendas.error ? null : (consultaPrendas.data ?? []);
   const consultaEquipo = await supabase.from('users').select('id', { count: 'exact', head: true }).eq('activo', true);
@@ -50,7 +38,7 @@ export default async function Dashboard() {
     color: prenda.color,
     talle: prenda.talle,
     precio: pesos(prenda.precio_venta),
-    tono: tela(prenda.color),
+    foto: prenda.foto_url,
   }));
 
   return (
