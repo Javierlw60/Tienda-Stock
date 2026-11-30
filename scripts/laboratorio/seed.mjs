@@ -119,6 +119,12 @@ async function sembrar() {
       .single();
     if (errorTenant || !tenant) fallar(`No se pudo crear ${tienda.nombreLocal}: ${errorTenant?.message}`);
 
+    const { error: errorAlta } = await admin
+      .from('tenants')
+      .update({ onboarding_completo: true })
+      .eq('id', tenant.id);
+    if (errorAlta) fallar(`No se pudo cerrar el alta de ${tienda.nombreLocal}: ${errorAlta.message}`);
+
     const { error: errorPrivado } = await admin
       .from('tenant_privado')
       .update({

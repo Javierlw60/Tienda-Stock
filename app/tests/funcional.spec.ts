@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 import { mkdir } from 'node:fs/promises';
 import path from 'node:path';
-import { bloquearDestinosAjenos, ingresar, PASSWORD } from './soporte';
+import { bloquearDestinosAjenos, clienteAdmin, enlaceDeCorreo, ingresar, PASSWORD } from './soporte';
 
 const capturas = path.join(process.cwd(), '..', 'evidencias', 'laboratorio', 'capturas');
 
@@ -20,18 +20,30 @@ test('la landing pública responde', async ({ page }) => {
   await capturar(page, 'landing');
 });
 
-test('el registro crea una cuenta ficticia en el laboratorio', async ({ page }) => {
+test('el registro confirma por correo y no deja comercios duplicados', async ({ page }) => {
   const email = `registro.${Date.now()}@tienda-stock.test`;
+  const local = `Tienda Registro ${Date.now()}`;
   await page.goto('/registro');
   await capturar(page, 'registro');
-  const campos = page.locator('form input');
-  await campos.nth(0).fill('Tienda Registro Lab');
+  const campos = page.locator('form input:visible');
+  await campos.nth(0).fill(local);
   await campos.nth(1).fill('Rita');
   await campos.nth(2).fill('Registro');
   await campos.nth(3).fill(email);
   await campos.nth(4).fill(PASSWORD);
   await page.getByRole('button', { name: 'Crear mi tienda' }).click();
-  await expect(page.getByRole('heading', { name: 'Cuenta creada' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Revisá tu correo' })).toBeVisible();
+
+  const admin = clienteAdmin();
+  const antes = await admin.from('tenants').select('id', { count: 'exact', head: true }).eq('nombre_local', local);
+  expect(antes.count ?? 0).toBe(0);
+
+  await page.goto(await enlaceDeCorreo(email));
+  await expect(page.getByRole('heading', { name: 'Datos del titular y del local' })).toBeVisible();
+  const reintento = await page.request.post('/api/register/completar');
+  expect(reintento.ok()).toBeTruthy();
+  const despues = await admin.from('tenants').select('id', { count: 'exact', head: true }).eq('nombre_local', local);
+  expect(despues.count).toBe(1);
 });
 
 test('el login de la dueña de Alfa entra al dashboard', async ({ page }) => {
@@ -54,8 +66,13 @@ test('el onboarding muestra los datos persistidos de Tienda Alfa', async ({ page
   await expect(page.getByRole('heading', { name: 'Datos del titular y del local' })).toBeVisible();
   await expect(page.locator('input[value="Tienda Alfa"]')).toBeVisible();
   await expect(page.locator('input[value="Elena"]')).toBeVisible();
+  await page.locator('input[value="Tienda Alfa"]').fill('Tienda Alfa Temporal');
+  await page.getByRole('button', { name: 'Guardar y continuar' }).click();
+  await expect(page.getByText('Paso 2 de 4')).toBeVisible();
   await page.reload();
-  await expect(page.locator('input[value="Tienda Alfa"]')).toBeVisible();
+  await expect(page.locator('input[value="Tienda Alfa Temporal"]')).toBeVisible();
+  await page.locator('input[value="Tienda Alfa Temporal"]').fill('Tienda Alfa');
+  await page.getByRole('button', { name: 'Guardar y continuar' }).click();
   await capturar(page, 'onboarding');
 });
 
@@ -101,4 +118,78 @@ test('la pantalla de stock sigue en construcción', async ({ page }) => {
   await ingresar(page, 'elena.alfa@tienda-stock.test');
   await page.goto('/app/stock');
   await expect(page.getByText('Módulo en construcción')).toBeVisible();
+});
+
+test('cerrar sesión impide volver al panel', async ({ page }) => {
+  await ingresar(page, 'elena.alfa@tienda-stock.test');
+  await page.getByRole('button', { name: 'Cerrar sesión' }).click();
+  await expect(page).toHaveURL('http://127.0.0.1:3000/');
+  await page.goto('/app');
+  await expect(page).toHaveURL(/\/login/);
+});
+
+test('un empleado no abre la gestión del dueño', async ({ page }) => {
+  await ingresar(page, 'nora.alfa@tienda-stock.test');
+  await expect(page.getByRole('link', { name: 'Empleados', exact: true })).toHaveCount(0);
+  await expect(page.getByRole('link', { name: 'Configuración', exact: true })).toHaveCount(0);
+  await page.goto('/app/empleados');
+  await expect(page).toHaveURL(/\/app$/);
+  await page.goto('/app/configuracion');
+  await expect(page).toHaveURL(/\/app$/);
+});
+
+test('el dueño invita, edita y desactiva sin tocar su propia cuenta', async ({ page }) => {
+  await ingresar(page, 'elena.alfa@tienda-stock.test');
+  const admin = clienteAdmin();
+  const duena = await admin.from('users').select('id').eq('email', 'elena.alfa@tienda-stock.test').single();
+  const propia = await page.request.patch('/api/employees', {
+    data: { id: duena.data!.id, activo: false },
+  });
+  expect(propia.status()).toBe(400);
+
+  await page.goto('/app/empleados');
+  await page.getByPlaceholder('Nombre').fill('Rita');
+  await page.getByPlaceholder('Apellido').fill('Nueva');
+  await page.getByPlaceholder('Email').fill('rita.nueva@tienda-stock.test');
+  await page.getByRole('button', { name: 'Invitar' }).click();
+  await expect(page.getByText('rita.nueva@tienda-stock.test')).toBeVisible();
+  await enlaceDeCorreo('rita.nueva@tienda-stock.test');
+
+  const fila = page.locator('tr', { hasText: 'rita.nueva@tienda-stock.test' });
+  await fila.getByRole('button', { name: 'Editar' }).click();
+  await fila.locator('input').nth(1).fill('Actual');
+  await fila.getByRole('button', { name: 'Guardar' }).click();
+  await expect(fila.getByText('Rita Actual')).toBeVisible();
+  await fila.getByRole('button', { name: 'Desactivar' }).click();
+  await expect(fila.getByText('Inactivo')).toBeVisible();
+});
+
+test('un usuario desactivado no conserva la sesión', async ({ page }) => {
+  const admin = clienteAdmin();
+  const luis = await admin.from('users').select('id').eq('email', 'luis.alfa@tienda-stock.test').single();
+  await admin.from('users').update({ activo: false }).eq('id', luis.data!.id);
+  try {
+    await page.goto('/login');
+    await page.locator('input[type="email"]').fill('luis.alfa@tienda-stock.test');
+    await page.locator('input[type="password"]').fill(PASSWORD);
+    await page.getByRole('button', { name: 'Ingresar' }).click();
+    await expect(page).toHaveURL(/aviso=inactivo/);
+  } finally {
+    await admin.from('users').update({ activo: true }).eq('id', luis.data!.id);
+  }
+});
+
+test('la recuperación de contraseña usa el correo local', async ({ page }) => {
+  await page.goto('/recuperar');
+  await page.locator('input[type="email"]').fill('bruno.beta@tienda-stock.test');
+  await page.getByRole('button', { name: 'Enviar enlace' }).click();
+  await expect(page.getByText('Si el correo está registrado')).toBeVisible();
+  await page.goto(await enlaceDeCorreo('bruno.beta@tienda-stock.test'));
+  await page.locator('input[type="password"]').fill('TiendaLab-Temporal-1');
+  await page.getByRole('button', { name: 'Guardar contraseña' }).click();
+  await expect(page).toHaveURL(/\/app$/);
+  const admin = clienteAdmin();
+  const bruno = await admin.auth.admin.listUsers();
+  const usuario = bruno.data.users.find((item) => item.email === 'bruno.beta@tienda-stock.test');
+  await admin.auth.admin.updateUserById(usuario!.id, { password: PASSWORD });
 });

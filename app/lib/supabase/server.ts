@@ -1,6 +1,24 @@
 // Cliente Supabase — servidor (cookies de sesión; RLS protege los datos)
 import { createServerClient } from '@supabase/ssr';
+import { type NextRequest, type NextResponse } from 'next/server';
 import { cookies } from 'next/headers';
+
+export function createClientOnResponse(request: NextRequest, response: NextResponse) {
+  return createServerClient(
+    process.env.NEXT_PUBLIC_SUPABASE_URL!,
+    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
+    {
+      cookies: {
+        getAll() {
+          return request.cookies.getAll();
+        },
+        setAll(cookiesToSet) {
+          cookiesToSet.forEach(({ name, value, options }) => response.cookies.set(name, value, options));
+        },
+      },
+    }
+  );
+}
 
 export async function createClient() {
   const cookieStore = await cookies();

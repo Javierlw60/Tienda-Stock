@@ -34,6 +34,27 @@ export async function bloquearDestinosAjenos(page: Page) {
   });
 }
 
+export async function enlaceDeCorreo(email: string) {
+  const limite = Date.now() + 20_000;
+  while (Date.now() < limite) {
+    const lista = await fetch('http://127.0.0.1:55444/api/v1/messages');
+    const json = await lista.json();
+    const mensajes = (json.messages ?? []) as { ID: string; Created?: string; To?: { Address?: string }[] }[];
+    const propio = mensajes
+      .filter((mensaje) => (mensaje.To ?? []).some((destino) => destino.Address?.toLowerCase() === email.toLowerCase()))
+      .sort((a, b) => Date.parse(b.Created ?? '') - Date.parse(a.Created ?? ''))[0];
+    if (propio) {
+      const detalle = await fetch(`http://127.0.0.1:55444/api/v1/message/${propio.ID}`);
+      const cuerpo = await detalle.json();
+      const html = String(cuerpo.HTML ?? cuerpo.Text ?? '');
+      const coincidencia = html.match(/http:\/\/127\.0\.0\.1:3000\/auth\/confirmar\?[^"'\s<]+/);
+      if (coincidencia) return coincidencia[0].replace(/&amp;/g, '&');
+    }
+    await new Promise((resolver) => setTimeout(resolver, 500));
+  }
+  throw new Error('No llegó el correo del laboratorio');
+}
+
 export async function ingresar(page: Page, email: string) {
   await bloquearDestinosAjenos(page);
   await page.goto('/login');

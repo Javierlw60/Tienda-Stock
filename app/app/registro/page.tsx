@@ -10,6 +10,7 @@ export default function RegistroPage() {
     apellido: '',
     email: '',
     password: '',
+    sitio: '',
   });
   const [error, setError] = useState<string | null>(null);
   const [ok, setOk] = useState(false);
@@ -52,10 +53,10 @@ export default function RegistroPage() {
       {ok ? (
         <div className="mt-8 rounded-2xl border border-emerald-200 bg-emerald-50 p-8">
           <h2 className="text-xl font-semibold text-emerald-800">
-            Cuenta creada
+            Revisá tu correo
           </h2>
           <p className="mt-3 text-emerald-700">
-            Ya podés iniciar sesión con el email y la contraseña que elegiste.
+            Te enviamos un enlace para confirmar la cuenta. La tienda se crea cuando lo abrís.
           </p>
           <Link
             href="/login"
@@ -115,9 +116,18 @@ export default function RegistroPage() {
               value={form.password}
               onChange={set('password')}
               className="mt-1 w-full rounded-xl border border-slate-300 px-4 py-3 focus:border-emerald-500 focus:outline-none"
-              placeholder="Mínimo 8 caracteres"
-            />
+            placeholder="Mínimo 8 caracteres"
+          />
           </div>
+          <input
+            tabIndex={-1}
+            autoComplete="off"
+            aria-hidden
+            name="sitio"
+            value={form.sitio ?? ''}
+            onChange={set('sitio')}
+            className="hidden"
+          />
 
           {error && (
             <p className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">

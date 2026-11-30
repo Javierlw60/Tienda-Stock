@@ -13,7 +13,9 @@ interface Empleado {
 
 export default function EmpleadosPage() {
   const [empleados, setEmpleados] = useState<Empleado[]>([]);
-  const [form, setForm] = useState({ nombre: '', apellido: '', email: '', password: '' });
+  const [form, setForm] = useState({ nombre: '', apellido: '', email: '' });
+  const [editando, setEditando] = useState<string | null>(null);
+  const [edicion, setEdicion] = useState({ nombre: '', apellido: '' });
   const [error, setError] = useState<string | null>(null);
   const [ok, setOk] = useState<string | null>(null);
   const [cargando, setCargando] = useState(false);
@@ -46,8 +48,39 @@ export default function EmpleadosPage() {
       setError(data.error ?? 'No se pudo crear el empleado');
       return;
     }
-    setOk(`Empleado ${form.nombre} ${form.apellido} creado`);
-    setForm({ nombre: '', apellido: '', email: '', password: '' });
+    setOk(`Invitamos a ${form.nombre} ${form.apellido}. Va a recibir un correo para activar el acceso.`);
+    setForm({ nombre: '', apellido: '', email: '' });
+    cargar();
+  }
+
+  async function guardarEdicion(id: string) {
+    setError(null);
+    const res = await fetch('/api/employees', {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ id, ...edicion }),
+    });
+    const data = await res.json();
+    if (!res.ok) {
+      setError(data.error ?? 'No se pudo editar');
+      return;
+    }
+    setEditando(null);
+    cargar();
+  }
+
+  async function cambiarActivo(empleado: Empleado) {
+    setError(null);
+    const res = await fetch('/api/employees', {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ id: empleado.id, activo: !empleado.activo }),
+    });
+    const data = await res.json();
+    if (!res.ok) {
+      setError(data.error ?? 'No se pudo cambiar el estado');
+      return;
+    }
     cargar();
   }
 
@@ -64,7 +97,7 @@ export default function EmpleadosPage() {
         className="mt-8 rounded-2xl border border-slate-200 bg-white p-6"
       >
         <h2 className="text-lg font-semibold">Alta de empleado</h2>
-        <div className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="mt-4 grid gap-4 sm:grid-cols-3">
           <input
             required
             placeholder="Nombre"
@@ -87,15 +120,6 @@ export default function EmpleadosPage() {
             onChange={(e) => setForm({ ...form, email: e.target.value })}
             className="rounded-xl border border-slate-300 px-4 py-3 focus:border-emerald-500 focus:outline-none"
           />
-          <input
-            required
-            type="password"
-            minLength={8}
-            placeholder="Contraseña (mín. 8)"
-            value={form.password}
-            onChange={(e) => setForm({ ...form, password: e.target.value })}
-            className="rounded-xl border border-slate-300 px-4 py-3 focus:border-emerald-500 focus:outline-none"
-          />
         </div>
         {error && (
           <p className="mt-4 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
@@ -112,7 +136,7 @@ export default function EmpleadosPage() {
           disabled={cargando}
           className="mt-4 rounded-xl bg-slate-900 px-8 py-3 font-semibold text-white transition hover:bg-slate-700 disabled:opacity-50"
         >
-          {cargando ? 'Creando…' : 'Dar de alta'}
+          {cargando ? 'Enviando…' : 'Invitar'}
         </button>
       </form>
 
@@ -131,7 +155,29 @@ export default function EmpleadosPage() {
             {empleados.map((em) => (
               <tr key={em.id} className="border-b border-slate-100 last:border-0">
                 <td className="px-6 py-4 font-medium">
-                  {em.nombre} {em.apellido}
+                  {editando === em.id ? (
+                    <span className="flex gap-2">
+                      <input value={edicion.nombre} onChange={(e) => setEdicion({ ...edicion, nombre: e.target.value })} className="w-24 rounded border px-2 py-1" />
+                      <input value={edicion.apellido} onChange={(e) => setEdicion({ ...edicion, apellido: e.target.value })} className="w-24 rounded border px-2 py-1" />
+                      <button type="button" onClick={() => guardarEdicion(em.id)} className="text-emerald-700">Guardar</button>
+                    </span>
+                  ) : (
+                    <span>
+                      {em.nombre} {em.apellido}{' '}
+                      {em.rol === 'empleado' && (
+                        <button
+                          type="button"
+                          className="ml-2 text-xs text-slate-500 underline"
+                          onClick={() => {
+                            setEditando(em.id);
+                            setEdicion({ nombre: em.nombre, apellido: em.apellido });
+                          }}
+                        >
+                          Editar
+                        </button>
+                      )}
+                    </span>
+                  )}
                 </td>
                 <td className="px-6 py-4 text-slate-600">{em.email}</td>
                 <td className="px-6 py-4">
@@ -147,6 +193,11 @@ export default function EmpleadosPage() {
                 </td>
                 <td className="px-6 py-4">
                   {em.activo ? '✅ Activo' : '⛔ Inactivo'}
+                  {em.rol === 'empleado' && (
+                    <button type="button" onClick={() => cambiarActivo(em)} className="ml-3 text-xs underline">
+                      {em.activo ? 'Desactivar' : 'Activar'}
+                    </button>
+                  )}
                 </td>
               </tr>
             ))}

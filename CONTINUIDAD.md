@@ -11,9 +11,10 @@ empleados y sus datos. No comparte código, base ni configuración con otros
 proyectos de esta computadora.
 
 El producto previsto cubre ingreso de prendas por foto, ventas, reportes,
-alertas y fiscalidad. La Fase 1 debía dejar listos el registro de la tienda, el
-inicio de sesión, el onboarding, los empleados y el esquema multi-tenant. Esa
-fase no está cerrada.
+alertas y fiscalidad. La Fase 1 dejó listos el registro con confirmación por
+correo, el inicio y el cierre de sesión, el onboarding del dueño, los empleados
+y el esquema multi-tenant. La Fase 2, con el motor visual y el stock, no está
+empezada.
 
 ## Stack
 
@@ -259,28 +260,17 @@ resolvió con `target` ES2020, sin implementar el reconocimiento.
 
 ## Problemas de seguridad pendientes
 
-- C1. `users_own` es `FOR ALL`: un miembro puede cambiar su rol a dueño.
-- C2. `tenants` es `FOR ALL`: un miembro puede borrar la tienda.
-- C3. `marcar_pieza_vendida` es `SECURITY DEFINER` y no filtra el tenant.
-- A1. El alta no es una transacción.
-- A4. No hay `signOut`.
-- A5. El menú no distingue roles.
-- A6. El empleado puede ver y editar datos fiscales.
-- B1. El código de prenda usa `max+1` sin bloqueo.
-
-Estas correcciones van en migraciones nuevas, después de verificar el esquema
-y el historial. `0001_init.sql` no se sustituye y las políticas RLS no se
-tocaron en esta etapa.
+C1, C2, C3 y A6 quedaron cerrados en la Implementación 03. A1, A2, A4 y A5
+quedaron cerrados en las Implementaciones 04 y 05. Sigue pendiente B1: el
+código de prenda usa `max+1` sin bloqueo. `0001_init.sql` no se sustituye.
 
 ## Registro y confirmación por correo
 
-Sigue pendiente. `POST /api/register` usa `auth.admin.createUser` con
-`email_confirm: true`: el usuario queda confirmado y no sale ningún correo.
-La pantalla de éxito dice que ya se puede iniciar sesión. `email_confirm: false`
-no envía el mensaje. Hace falta `signUp`, `inviteUserByEmail`, `resend` o
-`generateLink`, más SMTP, Site URL, Redirect URLs y una ruta que reciba el
-enlace antes de crear el tenant. No se registraron cuentas ni se enviaron
-correos.
+La Implementación 04 lo cerró en el laboratorio. `POST /api/register` usa
+`signUp` y no confirma la cuenta. La tienda se crea después, en
+`public.completar_registro()`, cuando el correo ya está confirmado. La función
+es idempotente. Los correos salen por Mailpit, en el puerto 55444, con enlaces
+hacia `/auth/confirmar`.
 
 ## Laboratorio local
 
@@ -306,11 +296,33 @@ rechazado con «Acceso denegado». Hace falta una autorización administrativa y
 no se cambió la configuración general. El CLI sigue publicando esos puertos en
 `0.0.0.0`.
 
+## Autenticación, onboarding y empleados
+
+Las Implementaciones 04 y 05 quedaron en `app/supabase/migrations/0003_registro_y_acceso.sql`
+y en la aplicación. No se modificaron `0001_init.sql` ni `0002_seguridad_roles.sql`.
+
+- El alta no crea tiendas ni perfiles antes de confirmar el correo. Un reintento
+  no duplica el comercio. El registro limita intentos y no devuelve errores
+  internos al navegador.
+- Hay cierre de sesión, recuperación de contraseña e invitación de empleados por
+  el correo local. Un usuario desactivado no conserva la sesión.
+- El onboarding del dueño tiene cuatro pasos: titular y local, condición fiscal,
+  coeficiente y recargos, y la primera prenda. El último paso permite continuar
+  más adelante. No carga prendas ni usa el motor visual.
+- El dueño invita, edita y desactiva empleados. No puede desactivar su propia
+  cuenta si dejaría el comercio sin un dueño activo. El empleado no cambia de
+  rol ni de tienda.
+- El menú, las rutas `/app/empleados`, `/app/configuracion` y `/app/reportes`,
+  la API y la base distinguen al dueño del empleado.
+
+Playwright terminó con 24 pruebas aprobadas. TypeScript y ESLint pasaron. El
+build de producción se hizo en una copia aislada, contra `http://127.0.0.1:55441`.
+
 ## Próxima implementación
 
-Siguen pendientes la confirmación real por correo, el cierre de sesión, el menú
-por roles y la atomicidad del registro. No se implementa la Fase 2 ni se fusiona
-con `main` desde esta etapa.
+Sigue pendiente la Fase 2: ingreso por foto y stock. No se fusiona con `main`
+desde esta etapa. El firewall de los puertos del laboratorio sigue sin regla
+porque Windows respondió «Acceso denegado».
 
 ## Protocolo de sincronización
 
@@ -326,6 +338,5 @@ No usar `git reset --hard`, `git clean` ni `push --force`. No hacer push ni
 merge a `main` sin aprobación. No commitear `.env.local`, comprimidos,
 `node_modules`, `.next` ni notas de laboratorio.
 
-`main` y `origin/main` siguen en `141be2b`. `origin/trabajo/consolidacion-copias`
-está en `ad1f630`. `trabajo/02-laboratorio` existe solo en esta máquina, parte
-de ese commit y todavía no se publica.
+`main` y `origin/main` siguen en `141be2b`. `trabajo/02-laboratorio` y
+`trabajo/03-seguridad` ya están publicadas. `0001_init.sql` no se edita.

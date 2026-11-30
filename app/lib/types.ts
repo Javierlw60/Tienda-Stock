@@ -18,6 +18,7 @@ export interface Tenant {
   id: string;
   nombre_local: string;
   logo_url: string | null;
+  onboarding_completo: boolean;
   created_at: string;
 }
 

@@ -14,14 +14,19 @@ const LINKS = [
   { href: '/app/configuracion', label: 'Configuración', icon: '⚙' },
 ];
 
+const SOLO_DUENO = new Set(['/app/reportes', '/app/empleados', '/app/configuracion']);
+
 export default function Sidebar({
   nombreLocal,
   usuario,
+  rol,
 }: {
   nombreLocal: string;
   usuario: string;
+  rol: 'dueno' | 'empleado';
 }) {
   const pathname = usePathname();
+  const links = LINKS.filter((link) => rol === 'dueno' || !SOLO_DUENO.has(link.href));
 
   return (
     <aside className="flex w-full flex-col border-r border-slate-200 bg-white md:min-h-screen md:w-64">
@@ -30,7 +35,7 @@ export default function Sidebar({
         <p className="truncate text-sm text-slate-500">{usuario}</p>
       </div>
       <nav className="flex flex-row overflow-x-auto md:flex-1 md:flex-col md:overflow-visible">
-        {LINKS.map((l) => {
+        {links.map((l) => {
           const activo =
             l.href === '/app' ? pathname === '/app' : pathname.startsWith(l.href);
           return (
@@ -49,6 +54,11 @@ export default function Sidebar({
           );
         })}
       </nav>
+      <form action="/auth/salir" method="post" className="border-t border-slate-200 p-4">
+        <button type="submit" className="w-full rounded-xl px-4 py-3 text-left text-sm font-medium text-slate-600 hover:bg-slate-50">
+          Cerrar sesión
+        </button>
+      </form>
     </aside>
   );
 }

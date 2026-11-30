@@ -19,7 +19,7 @@ export default async function AppLayout({
     .eq('id', user.id)
     .single();
 
-  if (!perfil) redirect('/login');
+  if (!perfil) redirect('/onboarding');
 
   const nombreLocal =
     (perfil.tenants as unknown as { nombre_local: string } | null)?.nombre_local ??
@@ -30,6 +30,7 @@ export default async function AppLayout({
       <Sidebar
         nombreLocal={nombreLocal}
         usuario={`${perfil.nombre} ${perfil.apellido} · ${perfil.rol === 'dueno' ? 'Dueño' : 'Empleado'}`}
+        rol={perfil.rol}
       />
       <main className="flex-1 bg-slate-50 p-6 md:p-10">{children}</main>
     </div>

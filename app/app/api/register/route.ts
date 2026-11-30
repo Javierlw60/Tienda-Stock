@@ -1,75 +1,88 @@
-// POST /api/register — Registro de tienda (tenant + dueño)
+// POST /api/register — Crea el usuario de Auth sin confirmar y envía el correo.
+// La tienda se crea recién en completar_registro(), después de confirmar.
 import { NextResponse } from 'next/server';
-import { createAdminClient } from '@/lib/supabase/server';
+import { createClient } from '@/lib/supabase/server';
+
+const intentos = new Map<string, number[]>();
+
+function permitir(ip: string) {
+  const ahora = Date.now();
+  const recientes = (intentos.get(ip) ?? []).filter((marca) => ahora - marca < 10 * 60 * 1000);
+  if (recientes.length >= 5) return false;
+  recientes.push(ahora);
+  intentos.set(ip, recientes);
+  return true;
+}
 
 export async function POST(request: Request) {
+  const ip = request.headers.get('x-forwarded-for')?.split(',')[0]?.trim() || 'local';
+  if (!permitir(ip)) {
+    return NextResponse.json({ error: 'Demasiados intentos. Probá más tarde.' }, { status: 429 });
+  }
+
   try {
     const body = await request.json();
-    const { email, password, nombre, apellido, nombreLocal } = body;
+    const { email, password, nombre, apellido, nombreLocal, sitio } = body;
+
+    if (typeof sitio === 'string' && sitio.trim() !== '') {
+      return NextResponse.json({
+        ok: true,
+        mensaje: 'Te enviamos un correo para confirmar la cuenta.',
+      });
+    }
 
     if (!email || !password || !nombre || !apellido || !nombreLocal) {
-      return NextResponse.json(
-        { error: 'Faltan campos obligatorios' },
-        { status: 400 }
-      );
+      return NextResponse.json({ error: 'Faltan campos obligatorios' }, { status: 400 });
     }
-    if (password.length < 8) {
-      return NextResponse.json(
-        { error: 'La contraseña debe tener al menos 8 caracteres' },
-        { status: 400 }
-      );
+    if (typeof password !== 'string' || password.length < 8 || password.length > 72) {
+      return NextResponse.json({ error: 'La contraseña debe tener entre 8 y 72 caracteres' }, { status: 400 });
+    }
+    if ([nombre, apellido, nombreLocal].some((valor) => typeof valor !== 'string' || valor.trim().length < 2 || valor.length > 80)) {
+      return NextResponse.json({ error: 'Revisá los datos del titular y del local' }, { status: 400 });
     }
 
-    const supabase = createAdminClient();
-
-    // 1. Usuario de auth.
-    // email_confirm: false NO envía el correo: admin.createUser solo escribe
-    // email_confirmed_at. El mailer de Supabase Auth se dispara con signUp,
-    // inviteUserByEmail, resend o generateLink, y exige SMTP, Site URL y
-    // Redirect URLs. Pasar a un usuario sin confirmar cambiaría el login sin
-    // cumplir el plan. Queda pendiente de la etapa de autenticación.
-    const { data: authData, error: authError } = await supabase.auth.admin.createUser({
-      email,
+    const supabase = await createClient();
+    const { data, error } = await supabase.auth.signUp({
+      email: String(email).trim().toLowerCase(),
       password,
-      email_confirm: true,
+      options: {
+        data: {
+          nombre: nombre.trim(),
+          apellido: apellido.trim(),
+          nombre_local: nombreLocal.trim(),
+        },
+      },
     });
-    if (authError) {
-      console.error('[register] authError:', authError.message);
-      const yaExiste = /already|registered|exists/i.test(authError.message);
+
+    if (error) {
+      console.error('[register] signUp:', error.message);
+      const yaExiste = /already|registered|exists/i.test(error.message);
       return NextResponse.json(
         { error: yaExiste ? 'Ese email ya está registrado' : 'No se pudo crear la cuenta' },
         { status: 400 }
       );
     }
 
-    // 2. Tenant (la tienda)
-    const { data: tenant, error: tenantError } = await supabase
-      .from('tenants')
-      .insert({ nombre_local: nombreLocal })
-      .select()
-      .single();
-    if (tenantError) throw tenantError;
+    if (data.user && (data.user.identities?.length ?? 0) === 0) {
+      const { error: reenvio } = await supabase.auth.resend({
+        type: 'signup',
+        email: String(email).trim().toLowerCase(),
+      });
+      if (reenvio) {
+        return NextResponse.json({ error: 'Ese email ya está registrado' }, { status: 400 });
+      }
+      return NextResponse.json({
+        ok: true,
+        mensaje: 'Si la cuenta sigue pendiente, te reenviamos el correo de confirmación.',
+      });
+    }
 
-    // 3. Config por defecto
-    await supabase.from('tenant_config').insert({ tenant_id: tenant.id });
-
-    // 4. Usuario dueño
-    const { error: userError } = await supabase.from('users').insert({
-      id: authData.user.id,
-      tenant_id: tenant.id,
-      email,
-      nombre,
-      apellido,
-      rol: 'dueno',
+    return NextResponse.json({
+      ok: true,
+      mensaje: 'Te enviamos un correo para confirmar la cuenta. Abrí el enlace para continuar.',
     });
-    if (userError) throw userError;
-
-    return NextResponse.json({ ok: true, mensaje: '¡Cuenta creada! Ya podés iniciar sesión.' });
   } catch (e) {
     console.error('[register]', e);
-    return NextResponse.json(
-      { error: 'Error interno al registrar la tienda' },
-      { status: 500 }
-    );
+    return NextResponse.json({ error: 'No se pudo crear la cuenta' }, { status: 500 });
   }
 }
