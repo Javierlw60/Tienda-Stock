@@ -35,6 +35,10 @@ coverage/
 # Laboratorio y agentes locales
 .openclaw/
 lab/
+evidencias/
+playwright-report/
+test-results/
+blob-report/
 
 # Sistema y depuración
 .DS_Store

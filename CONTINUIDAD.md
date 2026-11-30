@@ -21,7 +21,7 @@ La aplicación vive en `app/` y se ejecuta desde ahí.
 
 - Next.js 15.5.29, App Router
 - React 19.1
-- TypeScript 5, con `target` ES2017
+- TypeScript 5, con `target` ES2020
 - Tailwind CSS 4
 - Supabase Auth y PostgreSQL, mediante `@supabase/supabase-js` y `@supabase/ssr`
 - ESLint 9
@@ -81,9 +81,11 @@ Ambas se crearon en local, desde ese commit. No se hizo push ni merge.
 - Respaldo: `respaldo/141be2b-pre-consolidacion`
 - Trabajo: `trabajo/consolidacion-copias`
 
-La rama activa es `trabajo/consolidacion-copias`. La consolidación
-estructural quedó aprobada. El commit de esta validación, si las pruebas
-pasan, vive solo en esa rama local.
+La consolidación estructural quedó aprobada y se publicó solo la rama
+`trabajo/consolidacion-copias`, en el commit `ad1f630`. `main` no se modificó.
+La rama de respaldo sigue únicamente en esta máquina. La rama activa de la
+Implementación 02 es `trabajo/02-laboratorio`, creada desde `ad1f630`, y
+todavía no tiene commit ni push.
 
 ## Respaldo externo
 
@@ -280,13 +282,21 @@ no envía el mensaje. Hace falta `signUp`, `inviteUserByEmail`, `resend` o
 enlace antes de crear el tenant. No se registraron cuentas ni se enviaron
 correos.
 
+## Laboratorio local
+
+La Implementación 02 dejó un Supabase local exclusivo, `tienda-stock-lab-local`,
+sin vínculo con el proyecto remoto. El detalle de puertos, comandos, datos
+ficticios y resultados está en `LABORATORIO.md`.
+
+`0001_init.sql` se aplicó tal cual. C1, C2, C3 y A6 se reprodujeron con Auth
+real y siguen abiertos. Las pruebas que describen el comportamiento corregido
+fallan a propósito y quedan listas para la Implementación 03.
+
 ## Próxima implementación
 
-La Implementación 02 es un laboratorio Supabase local y pruebas con Playwright.
-Ahí se verifica el esquema sin escribir en el proyecto remoto, y se cubren las
-rutas con un navegador automatizado. Las migraciones de C1, C2 y C3, la
-confirmación por correo y el cierre de sesión quedan para después de ese
-laboratorio. No se inician desde esta validación.
+La Implementación 03 puede corregir C1, C2, C3 y A6 en migraciones nuevas,
+después de una aprobación. No se inicia desde este laboratorio. La confirmación
+real por correo, el cierre de sesión y el menú por roles siguen pendientes.
 
 ## Protocolo de sincronización
 
@@ -302,6 +312,6 @@ No usar `git reset --hard`, `git clean` ni `push --force`. No hacer push ni
 merge a `main` sin aprobación. No commitear `.env.local`, comprimidos,
 `node_modules`, `.next` ni notas de laboratorio.
 
-Al momento de escribir esto, `main` y `origin/main` siguen en `141be2b`. Las
-ramas `respaldo/141be2b-pre-consolidacion` y `trabajo/consolidacion-copias`
-existen solo en esta máquina.
+`main` y `origin/main` siguen en `141be2b`. `origin/trabajo/consolidacion-copias`
+está en `ad1f630`. `trabajo/02-laboratorio` existe solo en esta máquina, parte
+de ese commit y todavía no se publica.

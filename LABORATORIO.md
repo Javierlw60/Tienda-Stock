@@ -1,0 +1,256 @@
+# Laboratorio local de Tienda-Stock
+
+Entorno exclusivo de esta aplicación. No está vinculado a Supabase remoto y no
+comparte base, red ni volúmenes con los otros laboratorios de la computadora.
+No contiene claves.
+
+## Herramientas
+
+Se reutilizaron Docker Desktop y Node, ya instalados. No se instaló ningún CLI
+global.
+
+| Herramienta | Versión | Uso |
+| --- | --- | --- |
+| Docker Engine | 29.9.3 | Contenedores del laboratorio |
+| Docker Compose | v5.7.0 | Lo usa el CLI de Supabase |
+| Node.js | 24.18.0 | Aplicación, seed y pruebas |
+| npm | 11.16.0 | Dependencias locales |
+| Supabase CLI | 3.4.0 | Dependencia de desarrollo de `app/` |
+| Playwright | 1.65.1 | Pruebas de navegador y de seguridad |
+| PostgreSQL | 17.12 | Motor del laboratorio |
+| Mailpit | imagen del CLI | Correo local, puerto 55444 |
+
+Python 3.12 y WSL2 Ubuntu están en la máquina y no hicieron falta. `psql` no
+está en el PATH: las consultas se hacen con `docker exec` sobre el contenedor
+de este laboratorio. El CLI de Supabase no estaba instalado de forma global.
+
+## Arquitectura
+
+El identificador es `tienda-stock-lab-local`. La configuración está en
+`app/supabase/config.jsonc`. El CLI levanta Kong, Auth, PostgREST, Realtime,
+Storage, Studio, Mailpit, Analytics y PostgreSQL. Las funciones de borde
+quedaron apagadas porque esta aplicación no las usa.
+
+```
+Navegador → http://127.0.0.1:3000  Next.js
+Next.js y Playwright → http://127.0.0.1:55441  Kong
+Kong → Auth, REST, Realtime, Storage
+Studio → http://127.0.0.1:55443
+Mailpit → http://127.0.0.1:55444
+Postgres → 127.0.0.1:55442, dentro de Docker
+```
+
+`supabase start` aplica `app/supabase/migrations/0001_init.sql` la primera vez.
+Ese archivo no se modificó. No hay `supabase link` ni sincronización con
+producción.
+
+## Puertos
+
+Se eligieron después de ver los puertos ocupados por otros proyectos. No se
+usan 54321–54327 ni 55424–55432.
+
+| Servicio | Puerto | Publicación Docker |
+| --- | --- | --- |
+| API, Auth, REST, Realtime y Storage | 55441 | `0.0.0.0` y `::` |
+| PostgreSQL | 55442 | `0.0.0.0` y `::` |
+| Supabase Studio | 55443 | `0.0.0.0` y `::` |
+| Mailpit | 55444 | `0.0.0.0` y `::` |
+| Analytics | 55447 | `0.0.0.0` y `::` |
+| Base sombra, solo si se pide un diff | 55440 | no queda escuchando |
+| Next.js | 3000 | `127.0.0.1` |
+
+El CLI 3.4.0 no ofrece una opción para publicar los contenedores solo en
+`127.0.0.1`. Los otros laboratorios de esta máquina tienen la misma
+publicación. El cortafuegos de Windows sigue aplicando a las conexiones que
+lleguen desde la red. Los scripts rechazan cualquier URL que no sea exactamente
+`http://127.0.0.1:55441`, y también rechazan `supabase.co` y los puertos de los
+otros laboratorios.
+
+El colector de logs `vector` entraba en bucle de reinicio. No forma parte de
+los servicios pedidos. Quedó detenido, sin borrar datos. `iniciar.ps1` lo
+excluye con `-x vector`.
+
+## Comandos
+
+Desde cualquier directorio, con PowerShell:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File D:\Proyectos\Tienda-Stock\scripts\laboratorio\iniciar.ps1
+powershell -ExecutionPolicy Bypass -File D:\Proyectos\Tienda-Stock\scripts\laboratorio\estado.ps1
+powershell -ExecutionPolicy Bypass -File D:\Proyectos\Tienda-Stock\scripts\laboratorio\iniciar-app.ps1
+powershell -ExecutionPolicy Bypass -File D:\Proyectos\Tienda-Stock\scripts\laboratorio\probar.ps1
+powershell -ExecutionPolicy Bypass -File D:\Proyectos\Tienda-Stock\scripts\laboratorio\restaurar-datos.ps1
+powershell -ExecutionPolicy Bypass -File D:\Proyectos\Tienda-Stock\scripts\laboratorio\detener.ps1
+```
+
+`iniciar.ps1` levanta los contenedores y escribe `app/.env.lab`. No borra
+volúmenes ni recarga los datos. `detener.ps1` ejecuta `supabase stop` sin
+`--no-backup` y sin eliminar volúmenes. La restauración de las tiendas
+ficticias es un comando aparte.
+
+Dentro de `app/`, los scripts npm equivalentes son `lab:entorno`, `lab:seed`,
+`lab:esquema`, `test:e2e`, `test:funcional` y `test:seguridad`.
+
+## Persistencia
+
+Los datos sobreviven a `iniciar` y `detener` en estos volúmenes:
+
+- `supabase_db_tienda-stock-lab-local`
+- `supabase_storage_tienda-stock-lab-local`
+
+Para volver a las dos tiendas ficticias hay que ejecutar
+`restaurar-datos.ps1`. Ese comando borra únicamente cuentas y tiendas del
+dominio `tienda-stock.test`, y después las vuelve a crear. No toca otras bases.
+
+## Entornos
+
+`app/.env.local` se dejó como estaba y sigue ignorado por Git. Su copia externa
+tampoco se tocó. El laboratorio usa `app/.env.lab`, también ignorado.
+
+`iniciar-app.ps1` lee `.env.lab`, comprueba que la URL sea
+`http://127.0.0.1:55441` y solo entonces arranca Next.js con esas variables en
+el proceso. Si la variable ya existe, Next no la reemplaza con `.env.local`.
+Antes de las pruebas se comprobó el bundle de `/login`: contiene el laboratorio
+y no contiene el host de `.env.local`.
+
+Playwright hace la misma comprobación al cargar `playwright.config.ts` y, en el
+navegador, corta cualquier solicitud hacia `supabase.co` o hacia los puertos
+54321, 54322, 55431 y 55432.
+
+## Datos de prueba
+
+Dominio ficticio: `tienda-stock.test`. Contraseña ficticia, solo de este
+laboratorio: `TiendaLab-2026`. Está en el seed y en `.env.lab`.
+
+| Tienda | Dueño | Empleados | Datos |
+| --- | --- | --- | --- |
+| Tienda Alfa | Elena Alfa, `elena.alfa@tienda-stock.test` | Nora Alfa y Luis Alfa | Av. Ficticia 100, CUIT `00-00000001-0`, monotributo, coeficiente 100 |
+| Tienda Beta | Bruno Beta, `bruno.beta@tienda-stock.test` | Mara Beta y Teo Beta | Calle Inventada 200, CUIT `00-00000002-0`, responsable inscripto, coeficiente 120 |
+
+Prendas de Alfa, códigos propios: 1000 Remera básica negra M, 1001 Pantalón
+azul 42, 1002 Campera verde L. Prendas de Beta: 1000 Vestido rojo S, 1001
+Camisa blanca M, 1002 Pollera negra 38. El trigger calcula `precio_venta`; no
+se importa ninguna tienda real.
+
+La prueba de registro crea además una tienda llamada `Tienda Registro Lab`.
+`restaurar-datos.ps1` la retira porque su correo también es
+`@tienda-stock.test`.
+
+## Esquema aplicado
+
+`0001_init.sql` se aplicó sin cambios sobre PostgreSQL 17.12. El comentario del
+archivo pide 15 o superior, y esta versión lo ejecuta.
+
+- Diez tablas de negocio, todas con RLS activo.
+- Relaciones por `tenant_id` y las claves foráneas previstas, incluida
+  `users.id` hacia `auth.users`.
+- Funciones `current_tenant`, `current_rol`, `set_codigo_pieza`,
+  `calc_precio_venta`, `marcar_pieza_vendida` y `aplicar_devolucion`, todas
+  `SECURITY DEFINER`.
+- Triggers de código, precio, venta y devolución. El listado de
+  `information_schema` muestra dos filas para el trigger de precio porque
+  cubre inserción y actualización; hay un solo trigger.
+- Índices de piezas, ventas y el único `(tenant_id, codigo)`.
+- Doce políticas. Las `FOR ALL` siguen siendo las de C1, C2 y A6. No se
+  corrigieron.
+- `auth.users` existe y el inicio de sesión real emite un JWT. `current_tenant()`
+  resuelve el tenant de ese usuario. Las pruebas de aislamiento lo confirman.
+
+La migración no tiene sentencias `GRANT`. Con
+`api.auto_expose_new_tables = true`, el mismo criterio que la nube usa por
+defecto, `anon`, `authenticated` y `service_role` recibieron todos los
+privilegios de tabla, incluidos `TRUNCATE`, `TRIGGER` y `REFERENCES`. PostgREST
+no expone `TRUNCATE`. RLS sí filtra las filas de `SELECT`, `INSERT`, `UPDATE` y
+`DELETE`. Es una diferencia respecto de un grant mínimo y queda documentada,
+sin parche.
+
+## Resultados funcionales
+
+Playwright 1.65.1, Chromium, contra `http://127.0.0.1:3000` y el laboratorio.
+Las nueve pruebas funcionales pasan.
+
+| Prueba | Resultado |
+| --- | --- |
+| Landing pública | Pasa |
+| Registro de una tienda ficticia | Pasa. La pantalla dice que ya se puede iniciar sesión |
+| Login de Elena Alfa | Pasa y abre el dashboard |
+| `/app` y `/onboarding` sin sesión | Pasan: redirigen a `/login` |
+| Onboarding de Tienda Alfa | Pasa y los datos siguen después de recargar |
+| Dashboard recuperado | Pasa y sigue después de recargar |
+| Empleados de Alfa | Pasa. Se ven Nora y Luis, no los de Beta |
+| Dos sesiones simultáneas | Pasa. Cada dueño ve solo su tienda |
+| Stock | La pantalla sigue en «Módulo en construcción». Las prendas se verificaron en la base y en la prueba de lectura |
+
+No se cambió ninguna pantalla para conseguir estos resultados.
+
+## Resultados de seguridad
+
+Cada hallazgo se ejecutó con el JWT real del usuario de prueba, se comprobó el
+efecto y después se restauraron las tiendas ficticias. No se apuntó a
+producción.
+
+| Prueba | Resultado | Lectura |
+| --- | --- | --- |
+| C1, Nora cambia su rol a dueño | La actualización se acepta | Vulnerabilidad conocida, reproducida |
+| C2, Elena elimina Tienda Alfa | La tienda desaparece | Vulnerabilidad conocida, reproducida |
+| C3, Nora vende la prenda 1000 de Beta | Esa prenda queda `vendido` | Vulnerabilidad conocida, reproducida |
+| A6, Luis cambia el CUIT de Alfa | El CUIT cambia | Vulnerabilidad conocida, reproducida |
+| Lectura cruzada | Nora solo ve las tres prendas y la tienda de Alfa | El aislamiento de lectura se mantiene |
+
+Otras cuatro pruebas describen el comportamiento corregido y están marcadas con
+`test.fail`. Hoy fallan porque las vulnerabilidades siguen abiertas. Cuando la
+Implementación 03 las cierre, esas cuatro dejarán de fallar y habrá que quitar
+`test.fail`. La suite completa terminó con código 0: 14 comprobaciones verdes y
+4 fallos esperados.
+
+No hubo errores de infraestructura en esta corrida. Un fallo de login o de
+conexión haría fallar las pruebas de reproducción, que no están marcadas como
+fallo esperado.
+
+## Capturas
+
+Quedaron en `evidencias/laboratorio/capturas/`, carpeta ignorada por Git:
+
+- `landing.png`
+- `login.png`
+- `registro.png`
+- `onboarding.png`
+- `dashboard.png`, con Tienda Alfa y Elena Alfa
+- `empleados.png`
+- `studio.png`, Studio conectado a `http://127.0.0.1:55441`
+- `correo.png`, Mailpit con un correo local de recuperación de contraseña
+
+Ese correo se generó solo para comprobar Mailpit. No se abrió el enlace y la
+contraseña ficticia no cambió. El registro de la aplicación sigue sin enviar
+correo: usa `email_confirm: true`.
+
+## Validaciones
+
+- `npx tsc --noEmit`: pasa.
+- `npx eslint .`: pasa.
+- `npm run build`: pasa en una copia temporal, con la URL del laboratorio y
+  sin el `.env.local` real. Compila, verifica tipos y genera 18 páginas.
+- Los servicios pedidos responden: API `200` en `/auth/v1/health`, Studio
+  abierto, Mailpit abierto y Next en `http://127.0.0.1:3000`.
+- El bundle del navegador no incluye el host de `.env.local`.
+
+## Problemas pendientes
+
+- C1, C2, C3 y A6 siguen abiertos a propósito.
+- A1, el alta no es transaccional. A2, el correo de confirmación real no se
+  envía. A4, no hay cierre de sesión. A5, el menú no distingue roles.
+- La pantalla de stock no muestra las prendas.
+- Docker publica los puertos del laboratorio en todas las interfaces. El CLI no
+  permite fijar `127.0.0.1`.
+- `vector` no queda sano. Está excluido.
+- M1 a M4 y B1 siguen como en la consolidación.
+
+## Recuperación
+
+1. `iniciar.ps1` si los contenedores están detenidos.
+2. `restaurar-datos.ps1` si las tiendas ficticias fueron alteradas.
+3. `iniciar-app.ps1` para volver a servir Next.js contra el laboratorio.
+4. Si el volumen se pierde, `iniciar.ps1` vuelve a crear la base y a aplicar
+   `0001_init.sql`. Después hace falta `restaurar-datos.ps1`.
+5. No usar `supabase db reset`, `supabase stop --no-backup` ni borrar volúmenes
+   salvo una decisión explícita. Esos comandos no están en los scripts.
