@@ -47,13 +47,13 @@ if (!existsSync(MANIFEST)) {
   console.log('\n⚠️  No hay fotos reales preparadas (falta tests/fotos/manifest.json).');
   console.log('   Descargá con:  bash tests/fotos/descargar.sh && python3 tests/preparar_fotos.py');
   console.log('   LIMITACIÓN: la evaluación con fotos reales NO se ejecutó en este entorno.\n');
-  process.exit(0);
+  process.exit(1);
 }
 
 const manifest = JSON.parse(readFileSync(MANIFEST, 'utf8'));
 if (!Array.isArray(manifest) || manifest.length === 0) {
   console.log('\n⚠️  manifest.json vacío: sin fotos reales. Evaluación no ejecutada.\n');
-  process.exit(0);
+  process.exit(1);
 }
 
 const GRUPOS_CAL = new Set(['sujetador-negro', 'remera-freeknowledge', 'poncho-sanmartin']);
@@ -89,7 +89,7 @@ for (const e of manifest) {
 
 if (items.length < 2) {
   console.log('\n⚠️  Menos de 2 fotos utilizables: no hay evaluación posible.\n');
-  process.exit(0);
+  process.exit(1);
 }
 
 const tiempos = items.map((i) => i.extraccionMs).sort((a, b) => a - b);

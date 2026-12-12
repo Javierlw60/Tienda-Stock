@@ -103,7 +103,6 @@ function descriptorSintetico(seed) {
     histogramaGradientes: { bins: vec(8) },
     layout: { celdas: vec(DIMS_LAYOUT) },
     coloresDominantes: ['#112233', '#445566', '#778899'],
-    descriptor: vec(74),
   };
 }
 

@@ -365,11 +365,33 @@ Quedaron escritas en `PLAN.md` y no se implementan desde esta etapa.
 
 ## Próxima implementación
 
-Sigue pendiente la Fase 2. Ahí entran las fotografías reales de las prendas, con
-miniaturas más grandes y adaptación móvil. El motor visual se desarrolla después,
-en una rama independiente. La Fase 2B, con vidriera automática y WhatsApp por
-comercio, y la Fase 2C, con Portal Digital, quedan documentadas. No se fusiona
-con `main` desde esta etapa.
+Sigue pendiente integrar el motor al inventario. La Fase 2B, con vidriera
+automática y WhatsApp por comercio, y la Fase 2C, con Portal Digital, quedan
+documentadas. No se fusiona con `main` desde esta etapa.
+
+## Corrección 2A.5 del motor visual
+
+Hecha el 12 de diciembre de 2026 sobre `mimo/03-motor-visual-definitivo`
+(`c9a4dbc`), en la rama `trabajo/02a5-motor-visual-correcciones`. No modifica
+`trabajo/02-inventario` (`70bb0e7`), ni `main`, ni `app/`, ni migraciones.
+
+La auditoría `auditoria/02a4-motor-visual` (`e4394b2`) había dejado el motor
+aprobado con correcciones y sin integrar. Esta rama corrige la decisión:
+
+- un solo modelo ya no produce `coincidencia_fuerte` (poncho contra remera
+  beige: el score sigue en 0,863 y el estado pasa a revisión);
+- las fotos se agrupan por modelo antes del ranking;
+- el segundo candidato no hereda la etiqueta fuerte;
+- el adaptador carga catálogo y devuelve el estado;
+- toda asociación pide confirmación humana;
+- el formato de descriptor pasa a 3 y rechaza NaN, Infinity y el vector
+  combinado;
+- el pHash se compara sobre 63 bits.
+
+No se subieron los umbrales. El orden de la remera estampada con más brillo
+sigue mal: queda cuarta y el short azul primero. Eso queda pendiente. El
+detalle está en `EVALUACION-MOTOR-VISUAL.md` §15 y en
+`MOTOR-VISUAL-INTEGRACION.md`. La integración al inventario no está autorizada.
 
 ## Protocolo de sincronización
 

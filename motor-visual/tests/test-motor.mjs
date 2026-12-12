@@ -19,6 +19,7 @@ import {
   requiereRegeneracion,
   CONFIG_POR_DEFECTO,
   FORMATO_DESCRIPTOR,
+  BITS_PHASH,
   DIMS_LAYOUT,
 } from '../src/index.ts';
 
@@ -116,7 +117,7 @@ console.log('1. Consistencia básica');
   const a = extraer(prenda({ color: [200, 40, 40], fondo: [240, 240, 240] }));
   const b = extraer(prenda({ color: [200, 40, 40], fondo: [240, 240, 240] }));
   verificar('misma prenda, misma foto', score(a, b) > 0.99, `score=${score(a, b).toFixed(3)}`);
-  verificar('descriptor combinado normalizado', Math.abs(Math.hypot(...a.descriptor) - 1) < 1e-4, 'norma L2 = 1');
+  verificar('pHash de 63 bits', BITS_PHASH === 63 && a.hash < 2n ** 63n, `bits=${BITS_PHASH}`);
   verificar('layout tiene las dims canónicas', a.layout.celdas.length === DIMS_LAYOUT, `${a.layout.celdas.length}`);
 
   const c = extraer(prenda({ color: [200, 40, 40], fondo: [240, 240, 240] }));
@@ -214,7 +215,11 @@ console.log('\n4. Decisiones: coincidencia fuerte, revisión manual, prenda nuev
   indice.agregar({ id: 'modelo-a', modeloId: 'modelo-a', caracteristicas: ref });
 
   const misma = indice.buscarConCaracteristicas(extraer(prenda({ color: [30, 90, 200], fondo: [250, 250, 250], brillo: 1.2 })));
-  verificar('misma prenda → coincidencia_fuerte', misma.sugerencia === 'coincidencia_fuerte', `score=${misma.mejor.similitud.score.toFixed(3)}`);
+  verificar(
+    'un solo modelo, aunque se parezca, no es coincidencia_fuerte',
+    misma.sugerencia === 'revisar_candidatos' && misma.requiereConfirmacion === true && misma.mejor != null,
+    `score=${misma.mejor?.similitud.score.toFixed(3)} estado=${misma.sugerencia}`
+  );
 
   const desconocida = indice.buscarConCaracteristicas(extraer(prenda({ color: [10, 220, 10], fondo: [250, 250, 250], forma: 'pantalon', rayas: 1.4 })));
   verificar(
@@ -263,6 +268,15 @@ console.log('\n5. Serialización de descriptores');
 
   const vuelta = deserializarCaracteristicas(JSON.parse(JSON.stringify(dato)));
   verificar('roundtrip JSON sin pérdida', vuelta.ok && score(car, vuelta.valor) > 0.999, vuelta.ok ? `score=${score(car, vuelta.valor).toFixed(5)}` : String(vuelta.error));
+
+  const formato2 = { ...dato, formato: 2, descriptor: [0.1, 0.2] };
+  verificar('formato 2 pide regeneración', requiereRegeneracion(formato2), 'requiereRegeneracion=true');
+  const rechazo2 = deserializarCaracteristicas(formato2);
+  verificar(
+    'formato 2 → VERSION_DESCRIPTOR',
+    !rechazo2.ok && rechazo2.error.codigo === 'VERSION_DESCRIPTOR',
+    rechazo2.ok ? 'aceptó formato 2' : rechazo2.error.codigo
+  );
 
   const viejo = { ...dato, formato: 1 };
   verificar('formato anterior detectado', requiereRegeneracion(viejo), 'requiereRegeneracion=true');

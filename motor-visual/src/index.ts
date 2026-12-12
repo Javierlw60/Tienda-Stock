@@ -27,6 +27,7 @@ export {
   calcularHistogramaGradientes,
   calcularColoresDominantes,
   distanciaHamming,
+  BITS_PHASH,
   VERSION_EXTRACTOR,
 } from './features';
 export {

@@ -8,7 +8,8 @@
  *  4. Histograma de gradientes (textura/bordes) — diferencia estampados.
  *  5. Colores dominantes — para presentación al comerciante.
  *
- * El descriptor combinado es un vector normalizado para similitud coseno.
+ * El ranking usa esas piezas por separado. No se guarda un vector combinado:
+ * duplicaba los mismos datos y no entraba en la similitud.
  */
 
              
@@ -22,9 +23,12 @@
                     
 import { FORMATO_DESCRIPTOR } from './types.js';
 import { aEscalaDeGrises } from './preprocess.js';
-import { calcularDescriptorLayout, normalizarL2 } from './layout.js';
+import { calcularDescriptorLayout } from './layout.js';
 
-export const VERSION_EXTRACTOR = 'motor-visual/2.0.0';
+export const VERSION_EXTRACTOR = 'motor-visual/2.1.0';
+
+/** Bits reales del pHash: la submatriz 8×8 sin la componente continua. */
+export const BITS_PHASH = 63;
 
 const BIN_H = 12; // tono
 const BIN_S = 6; // saturación
@@ -51,7 +55,7 @@ export function calcularPHash(img                   )                 {
   // DCT 2D (separable: filas y columnas)
   const dct = dct2D(bloque, N);
 
-  // Tomar submatriz 8x8 (baja frecuencia), descartar DC (0,0)
+  // Submatriz 8×8 de baja frecuencia, sin la componente continua: 63 bits.
   const coef           = [];
   for (let y = 0; y < 8; y++)
     for (let x = 0; x < 8; x++) {
@@ -225,46 +229,6 @@ export function calcularColoresDominantes(
     });
 }
 
-// ─── Descriptor combinado ──────────────────────────────────────────
-
-function construirDescriptor(
-  hist                 ,
-  grad                      ,
-  mom               ,
-  layoutCeldas              
-)               {
-  /**
-   * Vector combinado: bloques de histograma HSV, gradientes, momentos y layout.
-   * Cada bloque se normaliza por norma L2 antes de concatenar, para que ningún
-   * bloque domine por mera escala; el vector final se vuelve a normalizar.
-   */
-  const bloqueHist = Float32Array.from([
-    ...hist.binsH, ...hist.binsS, ...hist.binsV,
-  ]);
-  const bloqueGrad = Float32Array.from([...grad.bins]);
-  const bloqueMom = Float32Array.from([
-    mom.mediaR, mom.mediaG, mom.mediaB,
-    mom.desvioR, mom.desvioG, mom.desvioB,
-  ]);
-  const bloqueLayout = Float32Array.from(layoutCeldas);
-
-  normalizarL2(bloqueHist);
-  normalizarL2(bloqueGrad);
-  normalizarL2(bloqueMom);
-  normalizarL2(bloqueLayout);
-
-  const vec = new Float32Array(
-    bloqueHist.length + bloqueGrad.length + bloqueMom.length + bloqueLayout.length
-  );
-  let off = 0;
-  for (const bloque of [bloqueHist, bloqueGrad, bloqueMom, bloqueLayout]) {
-    vec.set(bloque, off);
-    off += bloque.length;
-  }
-  normalizarL2(vec);
-  return vec;
-}
-
 // ─── Extracción completa ───────────────────────────────────────────
 
 export function extraerCaracteristicas(
@@ -298,12 +262,6 @@ export function extraerCaracteristicas(
     const histogramaGradientes = calcularHistogramaGradientes(img);
     const coloresDominantes = calcularColoresDominantes(img);
     const layout = calcularDescriptorLayout(img);
-    const descriptor = construirDescriptor(
-      histogramaColor,
-      histogramaGradientes,
-      momentosColor,
-      layout.celdas
-    );
 
     return {
       ok: true,
@@ -316,7 +274,6 @@ export function extraerCaracteristicas(
         histogramaGradientes,
         layout,
         coloresDominantes,
-        descriptor,
       },
     };
   } catch (e) {

@@ -11,15 +11,15 @@ import type {
   ConfigMotor,
   DesgloseSimilitud,
 } from './types';
-import { distanciaHamming } from './features';
+import { BITS_PHASH, distanciaHamming } from './features';
 import { similitudLayout } from './layout';
 
-/** Similitud de hash: 1 - hamming/64. */
+/** Similitud de hash: 1 - hamming / bits reales (63). */
 export function similitudHash(
   a: CaracteristicasVisuales,
   b: CaracteristicasVisuales
 ): number {
-  return 1 - distanciaHamming(a.hash, b.hash) / 64;
+  return 1 - distanciaHamming(a.hash, b.hash) / BITS_PHASH;
 }
 
 /** Similitud de histogramas HSV: intersección promediada (0..1). */

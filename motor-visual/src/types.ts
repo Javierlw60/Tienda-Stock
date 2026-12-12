@@ -68,8 +68,6 @@ export interface CaracteristicasVisuales {
   layout: DescriptorLayout;
   /** Colores predominantes en formato hex (#rrggbb). */
   coloresDominantes: string[];
-  /** Vector combinado normalizado (para similitud coseno). */
-  descriptor: Float32Array;
 }
 
 // ─── Similitud ─────────────────────────────────────────────────────
@@ -117,15 +115,25 @@ export interface Candidato {
   /**
    * Variante asociada SI EL CATÁLOGO LA TIENE CARGADA. El motor NUNCA infiere
    * talle, color ni variante: solo traslada el id que ya declaró el comerciante.
+   * Si las fotos del mismo modelo declaran variantes distintas, queda null.
    */
   varianteId: string | null;
+  /** Fotos de ese modelo que se colapsaron en este puesto. */
+  fotosAgrupadas: number;
 }
 
 /** Decisión sugerida. El comerciante siempre puede confirmar o rechazar. */
 export type EstadoCoincidencia =
   | 'coincidencia_fuerte'
   | 'revisar_candidatos'
-  | 'prenda_nueva';
+  | 'prenda_nueva'
+  | 'catalogo_vacio';
+
+/**
+ * Hasta cerrar el protocolo con prendas físicas, ninguna asociación se aplica
+ * sola. Un score alto ordena candidatos. No identifica la prenda.
+ */
+export const CONFIRMACION_HUMANA_OBLIGATORIA = true;
 
 /**
  * Versión del formato de serialización de descriptores.
@@ -133,7 +141,11 @@ export type EstadoCoincidencia =
  * descriptores guardados con formato anterior deben regenerarse desde la foto
  * (ver src/serializacion.ts).
  */
-export const FORMATO_DESCRIPTOR = 2;
+/**
+ * 3: se retiró el vector combinado. No participaba del ranking y aceptaba
+ * arreglos de cualquier largo. El formato 2 se regenera desde la foto.
+ */
+export const FORMATO_DESCRIPTOR = 3;
 
 /** Resultado de una búsqueda de coincidencias. */
 export interface ResultadoBusqueda {
@@ -141,10 +153,12 @@ export interface ResultadoBusqueda {
   candidatos: Candidato[];
   /** Mejor candidato (o null si no hay ninguno aceptable). */
   mejor: Candidato | null;
-  /** Decisión sugerida — el comerciante siempre puede confirmar o rechazar. */
+  /** Decisión sugerida. Nunca autoriza a vincular el modelo sin una persona. */
   sugerencia: EstadoCoincidencia;
   /** Motivo legible de la sugerencia. */
   motivo: string;
+  /** Siempre true en esta fase. La aplicación no puede apagarlo. */
+  requiereConfirmacion: true;
   /** Metadatos del proceso. */
   proceso: {
     versionExtractor: string;

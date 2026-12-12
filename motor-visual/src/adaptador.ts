@@ -27,7 +27,7 @@ import type {
   Resultado,
 } from './types';
 import { IndiceVisual, procesarFoto } from './matcher';
-import { FORMATO_DESCRIPTOR } from './types';
+import { CONFIRMACION_HUMANA_OBLIGATORIA, FORMATO_DESCRIPTOR } from './types';
 import { VERSION_EXTRACTOR } from './features';
 import type { CatalogoSerializado } from './serializacion';
 
@@ -67,10 +67,12 @@ export interface SugerenciaModelo {
   modeloId: string;
   /** Identificador de variante si el catálogo lo tiene; si no, null. */
   varianteId: string | null;
-  /** Score de similitud 0..1. NO es probabilidad de acierto. */
+  /** Score de similitud 0..1. NO es probabilidad de acierto ni una identificación. */
   score: number;
-  /** Estado de coincidencia. */
+  /** Estado de este candidato. Solo el primero puede ser coincidencia_fuerte. */
   estado: EstadoCoincidencia;
+  /** En esta fase siempre es true. La aplicación no vincula el modelo sola. */
+  requiereConfirmacion: true;
   /** Información útil para explicar la sugerencia al comerciante. */
   explicacion: string;
   /** Tiempo de procesamiento de esta consulta (ms). */
@@ -89,8 +91,18 @@ export interface SugerenciaModelo {
 
 /** Resultado completo de una consulta, con tiempos separados. */
 export interface ResultadoSugerencia {
+  /** Decisión de la consulta. Distinta de un error de imagen o de un fallo interno. */
+  sugerencia: EstadoCoincidencia;
+  motivo: string;
+  requiereConfirmacion: true;
+  /**
+   * Modelos para mostrar. Vacío si la sugerencia es prenda_nueva o
+   * catalogo_vacio: en esos casos no se ofrece un modelo para preseleccionar.
+   */
   sugerencias: SugerenciaModelo[];
-  /** Total de candidatos evaluados en el catálogo. */
+  /** Mayor score visto, también cuando no se ofrece ningún modelo. */
+  puntajeMaximo: number | null;
+  /** Total de fotografías evaluadas en el catálogo. */
   candidatosEvaluados: number;
   tiempoExtraccionMs: number;
   tiempoBusquedaMs: number;
@@ -149,27 +161,35 @@ export class MotorInventario {
     if (!res.ok) return res;
 
     const rb = res.valor;
-    const sugerencias: SugerenciaModelo[] = rb.candidatos.slice(0, 3).map((c) => ({
-      modeloId: c.referencia.modeloId ?? c.referencia.id,
-      varianteId: c.varianteId,
-      score: c.similitud.score,
-      estado: sugerenciaDelCandidato(c.similitud.score, rb.sugerencia),
-      explicacion: c.explicacion,
-      tiempoMs: rb.proceso.tiempoMs,
-      versionDescriptor: `formato-${rb.proceso.versionDescriptor} (${rb.proceso.versionExtractor})`,
-      desglose: {
-        scoreHash: c.similitud.scoreHash,
-        scoreColor: c.similitud.scoreColor,
-        scoreGradientes: c.similitud.scoreGradientes,
-        scoreMomentos: c.similitud.scoreMomentos,
-        scoreLayout: c.similitud.scoreLayout,
-      },
-    }));
+    const ofrecer = rb.sugerencia === 'coincidencia_fuerte' || rb.sugerencia === 'revisar_candidatos';
+    const sugerencias: SugerenciaModelo[] = ofrecer
+      ? rb.candidatos.slice(0, 3).map((c, indice) => ({
+          modeloId: c.referencia.modeloId ?? c.referencia.id,
+          varianteId: c.varianteId,
+          score: c.similitud.score,
+          estado: estadoDelPuesto(indice, rb.sugerencia),
+          requiereConfirmacion: CONFIRMACION_HUMANA_OBLIGATORIA,
+          explicacion: c.explicacion,
+          tiempoMs: rb.proceso.tiempoMs,
+          versionDescriptor: `formato-${rb.proceso.versionDescriptor} (${rb.proceso.versionExtractor})`,
+          desglose: {
+            scoreHash: c.similitud.scoreHash,
+            scoreColor: c.similitud.scoreColor,
+            scoreGradientes: c.similitud.scoreGradientes,
+            scoreMomentos: c.similitud.scoreMomentos,
+            scoreLayout: c.similitud.scoreLayout,
+          },
+        }))
+      : [];
 
     return {
       ok: true,
       valor: {
+        sugerencia: rb.sugerencia,
+        motivo: rb.motivo,
+        requiereConfirmacion: CONFIRMACION_HUMANA_OBLIGATORIA,
         sugerencias,
+        puntajeMaximo: rb.candidatos[0]?.similitud.score ?? null,
         candidatosEvaluados: rb.proceso.candidatosEvaluados,
         tiempoExtraccionMs: rb.proceso.tiempoExtraccionMs,
         tiempoBusquedaMs: rb.proceso.tiempoBusquedaMs,
@@ -181,28 +201,23 @@ export class MotorInventario {
   }
 
   /**
-   * Variante compatible con la interfaz reservada en
-   * app/lib/inventario/motor.ts: `sugerir(archivo: Blob)`.
-   * Si el motor falla, devuelve [] para que la app siga pidiendo el modelo a
-   * mano (flujo manual nunca se bloquea).
+   * Consulta con un Blob. No traga el error: imagen inválida, catálogo vacío
+   * y ausencia de coincidencias salen en campos distintos.
+   * En Node, sin createImageBitmap, un Blob termina en IMAGEN_INVALIDA.
+   * El servidor debe pasar ImageData a sugerirDetallado.
    */
-  async sugerir(archivo: Blob): Promise<SugerenciaModelo[]> {
-    const res = await this.sugerirDetallado({ blob: archivo });
-    return res.ok ? res.valor.sugerencias : [];
+  async sugerir(archivo: Blob): Promise<Resultado<ResultadoSugerencia>> {
+    return this.sugerirDetallado({ blob: archivo });
   }
 }
 
-/**
- * Estado del candidato: si la consulta global fue "prenda_nueva", ningún
- * candidato se presenta como coincidencia; si fue fuerte, el primero se marca
- * fuerte y el resto queda como "revisar" (nunca se presentan como seguros).
- */
-function sugerenciaDelCandidato(
-  score: number,
+/** Solo el primer modelo puede llevar la etiqueta fuerte. El resto queda para revisión. */
+function estadoDelPuesto(
+  indice: number,
   sugerenciaGlobal: EstadoCoincidencia
 ): EstadoCoincidencia {
-  if (sugerenciaGlobal === 'prenda_nueva') return 'prenda_nueva';
-  return sugerenciaGlobal;
+  if (indice === 0 && sugerenciaGlobal === 'coincidencia_fuerte') return 'coincidencia_fuerte';
+  return 'revisar_candidatos';
 }
 
 /**
@@ -212,41 +227,23 @@ function sugerenciaDelCandidato(
  * app/ en esta fase).
  */
 export interface MotorVisualInventario {
-  sugerir(archivo: Blob): Promise<
-    Array<{
-      modeloId: string;
-      /** Conservado por compatibilidad con SugerenciaDeModelo. */
-      confianza: number;
-      varianteId: string | null;
-      score: number;
-      estado: EstadoCoincidencia;
-      explicacion: string;
-      tiempoMs: number;
-      versionDescriptor: string;
-    }>
-  >;
+  sincronizar(items: ItemCatalogo[]): void;
+  cargarCatalogo(dato: unknown): Resultado<number>;
+  sugerirDetallado(entrada: EntradaImagen): Promise<Resultado<ResultadoSugerencia>>;
+  sugerir(archivo: Blob): Promise<Resultado<ResultadoSugerencia>>;
 }
 
 export function crearMotorVisualParaInventario(
-  config?: Partial<ConfigMotor>
+  config: Partial<ConfigMotor> & { catalogo?: ItemCatalogo[] } = {}
 ): MotorVisualInventario {
-  const motor = new MotorInventario(config);
+  const { catalogo, ...resto } = config;
+  const motor = new MotorInventario(resto);
+  if (catalogo) motor.sincronizar(catalogo);
   return {
-    async sugerir(archivo: Blob) {
-      const res = await motor.sugerirDetallado({ blob: archivo });
-      if (!res.ok) return [];
-      return res.valor.sugerencias.map((s) => ({
-        modeloId: s.modeloId,
-        // "confianza" = score de similitud. NO es probabilidad de acierto.
-        confianza: s.score,
-        varianteId: s.varianteId,
-        score: s.score,
-        estado: s.estado,
-        explicacion: s.explicacion,
-        tiempoMs: s.tiempoMs,
-        versionDescriptor: s.versionDescriptor,
-      }));
-    },
+    sincronizar: (items) => motor.sincronizar(items),
+    cargarCatalogo: (dato) => motor.cargarCatalogo(dato),
+    sugerirDetallado: (entrada) => motor.sugerirDetallado(entrada),
+    sugerir: (archivo) => motor.sugerir(archivo),
   };
 }
 

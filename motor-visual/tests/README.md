@@ -17,9 +17,15 @@ node --import ./tests/ts-loader.mjs tests/test-motor.mjs
 # rendimiento: extracción + búsqueda con catálogos de 100 a 5.000 modelos
 node --import ./tests/ts-loader.mjs tests/rendimiento.mjs
 
-# evaluación con fotos REALES (Top-1/Top-3, falsas coincidencias fuertes,
-# rechazos separados: prenda_nueva vs revisar_candidatos, tiempos)
+# evaluación con fotos REALES. Si faltan, el proceso termina con error.
 node --import ./tests/ts-loader.mjs tests/eval-motor.mjs
+
+# regresión de los defectos de la auditoría 2A.4 (imágenes sintéticas)
+node --import ./tests/ts-loader.mjs tests/regresion-auditoria.mjs
+
+# regresión con fotos ya existentes. Sin FOTOS_LAB, FOTOS_WIKI y
+# SHARP_PACKAGE, termina con error. No instala dependencias.
+node --import ./tests/ts-loader.mjs tests/regresion-fotos.mjs
 ```
 
 ## Fotos reales
@@ -34,8 +40,8 @@ cd ..
 python3 preparar_fotos.py   # requiere Pillow; genera fotos/raw/*.raw
 ```
 
-`eval-motor.mjs` detecta automáticamente las fotos presentes y, si no hay
-al menos 2, informa la limitación sin inventar métricas.
+`eval-motor.mjs` termina con código 1 si faltan las fotos. No informa éxito
+en ese caso.
 
 ## Qué es sintético y qué no
 

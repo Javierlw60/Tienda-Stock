@@ -1,7 +1,7 @@
 # MOTOR-VISUAL.md — Documentación técnica del Motor de Reconocimiento Visual
 
 > Módulo: `motor-visual/`
-> Versión: `motor-visual/2.0.0` (formato de descriptor `2`)
+> Versión: `motor-visual/2.1.0` (formato de descriptor `3`)
 > Rama: `mimo/03-motor-visual-definitivo` (Fase 2A.3, 2026-12-13)
 > Historia: `mimo/02-motor-visual` (Fase 2A, 2026-12-01)
 > Autor: MiMo
@@ -75,36 +75,36 @@ Foto (File/Blob/ImageData)
 
 | Característica | Dimensión | Formato | Robustez |
 |---|---|---|---|
-| **pHash (DCT 8×8)** | 64 bits | `bigint` | Estructura/forma. Complementario, no único mecanismo. |
-| **Histograma HSV** | 12+6+6 bins | `Float32Array` | Color. Robusto a iluminación (V separado). |
-| **Momentos de color** | 6 valores | `{media, desvío} × RGB` | Paleta global compacta. |
-| **Histograma de gradientes** | 8 bins | `Float32Array` | Textura/bordes. Diferencia estampados. |
-| **Colores dominantes** | 3 hex | `string[]` | Presentación al usuario. |
-| **Descriptor combinado** | 38 floats | `Float32Array` | Normalizado L2, para coseno directo. |
+| **pHash (DCT 8×8 sin DC)** | 63 bits | `bigint` | Estructura. La similitud divide por 63, no por 64. |
+| **Histograma HSV** | 12+6+6 bins | `Float32Array` | Color. H, S y V entran con el mismo peso en el score de color. |
+| **Momentos de color** | 6 valores | `{media, desvío} × RGB` | Paleta global. |
+| **Histograma de gradientes** | 8 bins | `Float32Array` | Textura. En fotos naturales suele saturar cerca de 1. |
+| **Layout 3×3** | 27 (media RGB por celda) | `Float32Array` | Dónde está el color. Coseno L2. En fotos naturales también satura. |
+| **Colores dominantes** | hasta 3 hex | `string[]` | Presentación. No entran en el score. |
 
-### Dimensión del descriptor
-- `Float32Array(38)`: 24 (HSV) + 8 (gradientes) + 6 (momentos)
-- Normalizado por norma L2 (suma de cuadrados = 1)
-- Serialización sugerida: JSON como array de números, o binario (38 × float32 = 152 bytes)
+No hay vector combinado. El formato 2 lo guardaba y el ranking no lo usaba. El formato 3 lo rechaza y pide regenerar la foto.
 
 ### pHash
-- DCT 2D separable sobre gris 32×32
-- Submatriz 8×8 de baja frecuencia (sin DC)
-- Mediana como umbral → 64 bits
-- Distancia de Hamming para comparar
+- DCT 2D separable sobre gris 32×32, muestreado por píxel (no por promedio de bloque).
+- Submatriz 8×8 de baja frecuencia, sin la componente continua: 63 bits.
+- Mediana como umbral.
+- Distancia de Hamming dividida por `BITS_PHASH` (63).
 
 ## 5. Score combinado
 
+Los pesos siguen siendo los del motor C y no se modificaron en la fase 2A.5:
+
 ```
-score = 0.15 × scoreHash + 0.40 × scoreColor + 0.25 × scoreGradientes + 0.20 × scoreMomentos
+score = 0.105 × hash + 0.28 × color + 0.175 × gradientes + 0.14 × momentos + 0.30 × layout
 ```
 
 | Componente | Fórmula | Rango |
 |---|---|---|
-| `scoreHash` | 1 − Hamming/64 | 0..1 |
+| `scoreHash` | 1 − Hamming/63 | 0..1 |
 | `scoreColor` | Intersección de histogramas HSV / 3 | 0..1 |
-| `scoreGradientes` | Coseno de histograma de gradientes | 0..1 |
+| `scoreGradientes` | Coseno del histograma de gradientes | 0..1 |
 | `scoreMomentos` | 1 − distEuclídea/√6 | 0..1 |
+| `scoreLayout` | Coseno del layout 3×3 | 0..1 |
 
 **⚠️ El score NO es probabilidad de acierto.** No está calibrado estadísticamente
 sobre un dataset real. Es un indicador de similitud visual para asistir la decisión
@@ -112,17 +112,24 @@ humana.
 
 ## 6. Umbrales de decisión
 
-| Score | Sugerencia | Acción esperada |
+| Condición | Sugerencia | Acción esperada |
 |---|---|---|
-| ≥ 0.82 | `coincidencia_fuerte` | El comerciante confirma que es la misma prenda |
-| 0.55–0.82 | `revisar_candidatos` | Mostrar top-3, el comerciante elige |
-| < 0.55 | `prenda_nueva` | Dar de alta como nueva |
+| Catálogo sin modelos | `catalogo_vacio` | Seguir el ingreso manual. No es una prenda nueva. |
+| Score ≥ 0,82, hay otro modelo y la ventana es ≥ 0,05 | `coincidencia_fuerte` | Destacar el primero. Confirmar igual. No vincular solo. |
+| Un solo modelo, aunque el score sea alto | `revisar_candidatos` | Mostrar ese modelo para confirmar. No es identificación. |
+| Score ≥ 0,55, o dos modelos demasiado parecidos | `revisar_candidatos` | Mostrar hasta 3 modelos. La persona elige. |
+| Score < 0,55 | `prenda_nueva` | No ofrecer un modelo para preseleccionar. Alta manual. |
+
+`requiereConfirmacion` es `true` y no se puede apagar. El ranking agrupa fotos por `modeloId` antes del margen. Solo el primer modelo puede llevar la etiqueta fuerte.
 
 Los umbrales son configurables (`ConfigMotor.umbralFuerte`, `umbralDebil`).
 Están calibrados para imágenes de prueba sintéticas; **deben recalibrarse con
 fotos naturales reales** antes de producción.
 
-## 7. Resultados de pruebas
+## 7. Resultados de pruebas de la versión 1
+
+Estos números son del extractor 1.0.0. No describen el motor 2.1.0.
+La corrida vigente está en `EVALUACION-MOTOR-VISUAL.md` §15.
 
 **Ejecutables:** `node tests/test-motor.mjs`
 **Set de prueba:** imágenes sintéticas (rectángulos de color con textura simulada).
@@ -248,9 +255,10 @@ no debe recibir jamás prendas de otros comercios.
 - **Recomendación:** empezar con comparación lineal, migrar a pgvector si hace falta
 
 ### Serialización
-- `foto_hash`: hex string de 16 caracteres (64 bits → 16 hex)
-- `foto_descriptor`: JSON array `[0.123, -0.456, ...]` (38 floats) o binario
-- `foto_version`: string, para invalidar caches al cambiar extractor
+- El archivo vigente es el JSON de `serializarCaracteristicas` (formato 3):
+  hash, histograma, gradientes, momentos y layout por separado.
+- No hay vector combinado de 38 números ni columna `vector(38)`.
+- `foto_version` guarda el extractor. Un formato distinto de 3 se regenera.
 
 ## 11. Dependencias
 
@@ -269,10 +277,14 @@ Para `package.json`: **no requiere ningún paquete npm adicional.**
 | `calcularSimilitud` (por par) | < 0.1 ms | < 0.1 ms |
 | `buscar` (100 referencias) | < 15 ms | < 40 ms |
 
-Los tiempos son aproximados en PC moderna. En celular modesto esperar ×2–3.
+Los tiempos de esta tabla son de la versión 1. En la 2A.5, sobre Node 24 e
+imágenes sintéticas, extraer una de 512×512 llevó una mediana de 18,2 ms y
+buscar entre 5000 descriptores una mediana de 10,5 ms. En un celular hay que
+volver a medir.
 
-**El procesamiento NO bloquea la UI**: `buscar()` es `async` y usa
-`createImageBitmap` (no bloqueante) para decodificar.
+`createImageBitmap` decodifica fuera del hilo y pide `resizeWidth`. La
+extracción de características que sigue es síncrona. La aplicación no debe
+correrla en medio de un toque largo.
 
 ## 13. Archivos modificados/creados (esta rama)
 
@@ -323,14 +335,13 @@ RLS, autenticación, empleados, onboarding, dashboard, PWA, `package.json`.
 
 Cambios respecto de la versión 1.0.0 documentada arriba:
 
-1. **Layout 3×3 canónico** en `src/layout.ts` (antes solo vivía en los scripts
-   de evaluación y en la demo). 9 celdas × 4 dimensiones (media RGB + magnitud
-   de gradiente), normalización L2, similitud coseno.
-2. **Descriptor combinado con normalización por bloque** (histograma,
-   gradientes, momentos, layout) para que ningún bloque domine por escala.
-3. **Serialización versionada** (`FORMATO_DESCRIPTOR = 2`): los descriptores
-   guardados se reutilizan sin re-descargar fotos; los de formato anterior se
-   regeneran explícitamente desde la foto (error `VERSION_DESCRIPTOR`).
+1. **Layout 3×3 canónico** en `src/layout.ts`. 9 celdas × media RGB (27 números),
+   normalización L2, similitud coseno. La variante con gradiente por celda quedó
+   descartada en 2A.3.
+2. El vector combinado de la 2A.3 se retiró en la 2A.5. Ver el anexo siguiente.
+3. **Serialización versionada**. Desde la 2A.5, `FORMATO_DESCRIPTOR = 3`.
+   Un archivo de formato 1 o 2 responde `VERSION_DESCRIPTOR` y se regenera
+   desde la foto.
 4. **Decisión con ventana mínima**: `coincidencia_fuerte` exige superar al
    segundo candidato por `margenMinimo`. Si no, `revisar_candidatos`.
    `revisar_candidatos` y `prenda_nueva` se mantienen como estados distintos.
@@ -339,5 +350,22 @@ Cambios respecto de la versión 1.0.0 documentada arriba:
 6. **Adaptador de integración** (`src/adaptador.ts`): ver
    `MOTOR-VISUAL-INTEGRACION.md`.
 
-Pesos y umbrales: **PROVISIONALES** (ver `EVALUACION-MOTOR-VISUAL.md` §12).
+Pesos y umbrales: **PROVISIONALES** (ver `EVALUACION-MOTOR-VISUAL.md` §12 y §15).
 No fijar valores definitivos sin fotos propias del comercio.
+
+## Anexo — Fase 2A.5 (correcciones, 2026-12-12)
+
+Rama `trabajo/02a5-motor-visual-correcciones`, encima de `c9a4dbc`. No integra
+`app/` ni cambia migraciones.
+
+- Un catálogo de un solo modelo no produce `coincidencia_fuerte`.
+- El margen se calcula entre modelos, después de quedarse con la mejor foto de cada uno.
+- Fotos del mismo modelo con variantes distintas devuelven `varianteId` null.
+- El adaptador expone `sincronizar`, `cargarCatalogo` y la decisión completa.
+  Una imagen inválida, un catálogo vacío y una prenda sin parecido no comparten respuesta.
+- NaN, Infinity, valores fuera de [0, 1] y el vector combinado se rechazan.
+- El pHash se compara sobre 63 bits.
+- La demo arma el resultado con nodos y `textContent`.
+- `eval-motor.mjs` termina con error si faltan las fotos.
+- Los pesos 0,82 y 0,05 no se movieron. El layout no se reemplazó: las alternativas
+  probadas no separaron las confusiones reales del par de jeans.

@@ -68,8 +68,6 @@
                            
                                                         
                               
-                                                              
-                           
  
 
 // ─── Similitud ─────────────────────────────────────────────────────
@@ -117,15 +115,25 @@
      
                                                                               
                                                                                  
+                                                                            
      
                             
+                                                              
+                         
  
 
 /** Decisión sugerida. El comerciante siempre puede confirmar o rechazar. */
                                 
                          
                         
-                   
+                  
+                     
+
+/**
+ * Hasta cerrar el protocolo con prendas físicas, ninguna asociación se aplica
+ * sola. Un score alto ordena candidatos. No identifica la prenda.
+ */
+export const CONFIRMACION_HUMANA_OBLIGATORIA = true;
 
 /**
  * Versión del formato de serialización de descriptores.
@@ -133,7 +141,11 @@
  * descriptores guardados con formato anterior deben regenerarse desde la foto
  * (ver src/serializacion.ts).
  */
-export const FORMATO_DESCRIPTOR = 2;
+/**
+ * 3: se retiró el vector combinado. No participaba del ranking y aceptaba
+ * arreglos de cualquier largo. El formato 2 se regenera desde la foto.
+ */
+export const FORMATO_DESCRIPTOR = 3;
 
 /** Resultado de una búsqueda de coincidencias. */
                                     
@@ -141,10 +153,12 @@ export const FORMATO_DESCRIPTOR = 2;
                           
                                                               
                           
-                                                                               
+                                                                                
                                  
                                          
                  
+                                                                    
+                             
                                
             
                              

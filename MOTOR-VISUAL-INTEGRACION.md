@@ -1,7 +1,7 @@
 # MOTOR-VISUAL-INTEGRACION.md — Cómo conectar el motor con el inventario
 
 > Rama: `mimo/03-motor-visual-definitivo`
-> Motor: `motor-visual/` (extractor `motor-visual/2.0.0`, formato de descriptor `2`)
+> Motor: `motor-visual/` (extractor `motor-visual/2.1.0`, formato de descriptor `3`)
 > Fecha: 2026-12-13
 > Alcance: Fase 2A.3 — motor definitivo + preparación de integración.
 > **Este documento NO modifica `app/`.** Describe cómo hacerlo cuando Cursor lo decida.
@@ -62,33 +62,41 @@
 > ⚠️ Diferencia que la UI debe respetar: `revisar_candidatos` ≠ `prenda_nueva`.
 > Contar "rechazos correctos" mezclando ambas sería mentir con la métrica.
 
-## 4. Conexión sin modificar `app/` todavía
+## 4. Contrato de integración
 
-El punto reservado de Cursor (`app/lib/inventario/motor.ts`, rama
-`trabajo/02-inventario`) declara:
+Esta fase no modifica `app/`. El punto reservado en
+`app/lib/inventario/motor.ts` (`motorVisual = null`, `sugerir(Blob)` →
+`{ modeloId, confianza }[]`) no alcanza: pierde el estado, no carga catálogo y
+el formulario no llama al motor.
 
-```ts
-export interface SugerenciaDeModelo { modeloId: string; confianza: number; }
-export interface MotorVisual { sugerir(archivo: Blob): Promise<SugerenciaDeModelo[]>; }
-export const motorVisual: MotorVisual | null = null;
-```
-
-El adaptador `crearMotorVisualParaInventario()` de `motor-visual/src/adaptador.ts`
-**ya implementa esa interfaz** (campos extra son compatibles estructuralmente).
-Cuando Cursor decida integrar, el cambio en `app/` es mínimo y localizado:
+Cuando se autorice la integración, el servidor arma el catálogo de **un solo
+comercio** y llama a `MotorInventario`. El navegador no envía el JSON del
+descriptor.
 
 ```ts
-// app/lib/inventario/motor.ts  (único archivo a tocar)
-import { crearMotorVisualParaInventario } from '@/lib/motor-visual/adaptador';
-export const motorVisual = crearMotorVisualParaInventario();
+const motor = crearMotorVisualParaInventario();
+motor.sincronizar(itemsDeEstaTienda); // o motor.cargarCatalogo(jsonDelServidor)
+const resultado = await motor.sugerirDetallado(imageData);
 ```
 
-Mientras `motorVisual` siga siendo `null`, la app continúa pidiendo el modelo a
-mano: **el flujo manual nunca se bloquea**. Si el motor falla, `sugerir()`
-devuelve `[]` y la app sigue igual que hoy.
+| Situación | Cómo se distingue | Qué hace el ingreso |
+|---|---|---|
+| Foto ilegible | `ok: false`, `IMAGEN_INVALIDA` o `PROCESAMIENTO_FALLIDO` | Sigue a mano. No muestra candidatos. |
+| Catálogo sin modelos | `sugerencia: 'catalogo_vacio'` | Sigue a mano. No es una prenda nueva. |
+| Nada parecido | `sugerencia: 'prenda_nueva'`, `sugerencias: []` | Alta de modelo nuevo. No preselecciona. |
+| Hay parecidos | `revisar_candidatos` o `coincidencia_fuerte` | Muestra hasta 3 **modelos**. La persona confirma. |
 
-Para la UI avanzada usar `MotorInventario.sugerirDetallado(entrada)`, que
-además devuelve tiempos separados y el desglose por componente.
+Reglas del contrato:
+
+1. El catálogo sale de la tienda de la sesión. El motor no filtra tenants: si le pasan mezclas, las compara.
+2. Los descriptores se calculan en el servidor, desde la miniatura ya validada por `optimizarFoto`, y se guardan con `tenant_id`, formato y extractor. Hace falta una migración nueva. `0001_init.sql` no se toca.
+3. El ranking es de modelos. Varias fotos del mismo `modeloId` ocupan un puesto.
+4. `requiereConfirmacion` es siempre `true`. `coincidencia_fuerte` destaca; no vincula.
+5. Si el motor falla, el formulario de ingreso queda como está hoy.
+6. En el navegador, `createImageBitmap` pide `resizeWidth` para no decodificar la foto de la cámara a tamaño completo. La extracción que sigue es síncrona: la aplicación no debe correrla en medio de un gesto largo sin ceder el hilo. En el servidor se entra por `ImageData`, porque Node no tiene `createImageBitmap`.
+7. `confianza` del tipo viejo no se usa como probabilidad. El campo vigente es `score`, con `estado` y `motivo`.
+8. `varianteId` solo se copia si todas las fotos de ese modelo declaran la misma. El motor no infiere talle.
+9. `app/lib/vision.ts` no se conecta junto con este módulo.
 
 ### Cómo traer el código del motor a la app
 

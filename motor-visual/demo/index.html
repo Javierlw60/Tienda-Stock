@@ -94,14 +94,30 @@ async function aDescriptor(file) {
   return { caracteristicas: car.valor, ms: performance.now() - t0 };
 }
 
+function vaciar(nodo) {
+  while (nodo.firstChild) nodo.removeChild(nodo.firstChild);
+}
+
+function aviso(nodo, mensaje) {
+  vaciar(nodo);
+  const det = document.createElement('div');
+  det.className = 'det';
+  det.textContent = mensaje;
+  nodo.appendChild(det);
+}
+
 function badge(estado) {
   const map = {
-    coincidencia_fuerte: ['b-fuerte', 'coincidencia fuerte'],
+    coincidencia_fuerte: ['b-fuerte', 'parecido destacado'],
     revisar_candidatos: ['b-revisar', 'revisar candidatos'],
     prenda_nueva: ['b-nueva', 'prenda nueva'],
+    catalogo_vacio: ['b-nueva', 'catálogo vacío'],
   };
   const [cls, txt] = map[estado] ?? ['b-revisar', estado];
-  return `<span class="badge ${cls}">${txt}</span>`;
+  const span = document.createElement('span');
+  span.className = `badge ${cls}`;
+  span.textContent = txt;
+  return span;
 }
 
 $('catalogo').addEventListener('change', async (e) => {
@@ -129,7 +145,7 @@ $('catalogo').addEventListener('change', async (e) => {
 $('consulta').addEventListener('change', async (e) => {
   const file = e.target.files[0];
   if (!file) return;
-  $('thumbConsulta').innerHTML = '';
+  vaciar($('thumbConsulta'));
   const img = document.createElement('img');
   img.src = URL.createObjectURL(file);
   $('thumbConsulta').appendChild(img);
@@ -137,44 +153,60 @@ $('consulta').addEventListener('change', async (e) => {
   try {
     const res = await motor.sugerirDetallado({ blob: file });
     if (!res.ok) {
-      $('candidatos').innerHTML = `<div class="det">Error: ${res.error.detalle}</div>`;
-      $('motivo').textContent = 'Podés continuar manualmente (elegir el modelo a mano).';
+      aviso($('candidatos'), res.error.detalle);
+      $('motivo').textContent = 'La foto no se pudo leer. Podés elegir el modelo a mano.';
       return;
     }
-    const { sugerencias, tiempoExtraccionMs, tiempoBusquedaMs, tiempoTotalMs, candidatosEvaluados } = res.valor;
+    const { sugerencias, sugerencia, motivo, tiempoExtraccionMs, tiempoBusquedaMs, tiempoTotalMs, candidatosEvaluados, puntajeMaximo } = res.valor;
 
-    if (candidatosEvaluados === 0) {
-      $('candidatos').innerHTML = '<div class="det">Cargá primero fotos al catálogo.</div>';
+    if (sugerencia === 'catalogo_vacio') {
+      aviso($('candidatos'), 'El catálogo de este comercio está vacío. El ingreso manual sigue disponible.');
+      $('motivo').textContent = motivo;
       return;
     }
 
-    $('candidatos').innerHTML = sugerencias.length
-      ? sugerencias.map((s, i) => `
-        <div class="cand">
-          <div class="head">
-            <b>#${i + 1} ${s.explicacion.split(' — ')[0]}</b>
-            ${badge(s.estado)}
-          </div>
-          <div class="bar"><i style="width:${Math.round(s.score * 100)}%"></i></div>
-          <div class="det">
-            similitud ${(s.score * 100).toFixed(1)}% ·
-            color ${(s.desglose.scoreColor * 100).toFixed(0)}% ·
-            estructura ${(s.desglose.scoreLayout * 100).toFixed(0)}% ·
-            textura ${(s.desglose.scoreGradientes * 100).toFixed(0)}% ·
-            forma ${(s.desglose.scoreHash * 100).toFixed(0)}% ·
-            paleta ${(s.desglose.scoreMomentos * 100).toFixed(0)}%
-          </div>
-          <div class="det">variante: ${s.varianteId ?? 'sin variante cargada (nunca se infiere talle)'} · ${s.versionDescriptor}</div>
-        </div>`)
-      : '<div class="det">Sin candidatos.</div>';
+    vaciar($('candidatos'));
+    if (sugerencias.length === 0) {
+      const nota = puntajeMaximo == null
+        ? 'No hay modelos para mostrar.'
+        : `Ningún modelo se ofrece para asociar. El parecido más alto fue ${(puntajeMaximo * 100).toFixed(1)}%.`;
+      aviso($('candidatos'), nota);
+    } else {
+      for (const [i, s] of sugerencias.entries()) {
+        const caja = document.createElement('div');
+        caja.className = 'cand';
+        const cabeza = document.createElement('div');
+        cabeza.className = 'head';
+        const titulo = document.createElement('b');
+        titulo.textContent = `#${i + 1} ${s.explicacion.split(' — ')[0]}`;
+        cabeza.append(titulo, badge(s.estado));
+        const barra = document.createElement('div');
+        barra.className = 'bar';
+        const relleno = document.createElement('i');
+        relleno.style.width = `${Math.max(0, Math.min(100, Math.round(s.score * 100)))}%`;
+        barra.append(relleno);
+        const detalle = document.createElement('div');
+        detalle.className = 'det';
+        detalle.textContent =
+          `similitud ${(s.score * 100).toFixed(1)}% · ` +
+          `color ${(s.desglose.scoreColor * 100).toFixed(0)}% · ` +
+          `estructura ${(s.desglose.scoreLayout * 100).toFixed(0)}% · ` +
+          `textura ${(s.desglose.scoreGradientes * 100).toFixed(0)}% · ` +
+          `forma ${(s.desglose.scoreHash * 100).toFixed(0)}% · ` +
+          `paleta ${(s.desglose.scoreMomentos * 100).toFixed(0)}%`;
+        const variante = document.createElement('div');
+        variante.className = 'det';
+        variante.textContent = `variante: ${s.varianteId ?? 'sin variante cargada (nunca se infiere talle)'} · ${s.versionDescriptor}`;
+        caja.append(cabeza, barra, detalle, variante);
+        $('candidatos').append(caja);
+      }
+    }
 
-    $('motivo').textContent = sugerencias[0]
-      ? `Sugerencia: ${sugerencias[0].estado.replace('_', ' ')}. Confirmá siempre antes de asociar la prenda.`
-      : '';
+    $('motivo').textContent = `${motivo} Confirmá siempre antes de asociar la prenda.`;
     $('tiempos').textContent =
-      `Procesamiento: extracción ${tiempoExtraccionMs.toFixed(1)} ms · búsqueda ${tiempoBusquedaMs.toFixed(1)} ms · total ${tiempoTotalMs.toFixed(1)} ms · ${candidatosEvaluados} candidatos evaluados`;
+      `Procesamiento: extracción ${tiempoExtraccionMs.toFixed(1)} ms · búsqueda ${tiempoBusquedaMs.toFixed(1)} ms · total ${tiempoTotalMs.toFixed(1)} ms · ${candidatosEvaluados} fotos evaluadas`;
   } catch (err) {
-    $('candidatos').innerHTML = `<div class="det">Error: ${err.message}</div>`;
+    aviso($('candidatos'), err instanceof Error ? err.message : 'Error desconocido');
   }
 });
 </script>

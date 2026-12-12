@@ -12,9 +12,9 @@
  *    REGENERARSE desde la fotografía original (mecanismo explícito: no se
  *    intenta "adivinar" datos que no están en el archivo).
  *
- * Un descriptor 1.x (sin layout espacial) no puede convertirse a 2.x sin la
- * imagen, porque el layout no se puede reconstruir desde las características
- * globales. Por eso la regeneración es explícita y no silenciosa.
+ * El formato 2 guardaba además un vector combinado que el ranking no usaba.
+ * No se puede asumir que un archivo viejo sigue siendo válido: se regenera
+ * desde la fotografía. La regeneración es explícita y no silenciosa.
  */
 
 import type {
@@ -32,7 +32,7 @@ export interface DescriptorSerializado {
   formato: number;
   /** Versión del extractor que lo produjo. */
   extractor: string;
-  /** pHash como string hex de 16 dígitos (64 bits). */
+  /** pHash como hex. Son 63 bits: la submatriz 8×8 sin la componente continua. */
   hash: string;
   histH: number[];
   histS: number[];
@@ -44,8 +44,6 @@ export interface DescriptorSerializado {
   };
   layout: number[];
   coloresDominantes: string[];
-  /** Vector combinado normalizado. */
-  descriptor: number[];
 }
 
 /** Item de catálogo serializado: descriptor + ids que YA declaró el comercio. */
@@ -87,9 +85,44 @@ function hashAHex(h: HashPerceptual): string {
   return h.toString(16).padStart(16, '0');
 }
 
+const MAX_ITEMS_CATALOGO = 10_000;
+const MAX_ID = 120;
+
 function hexAHash(hex: string): HashPerceptual | null {
   if (typeof hex !== 'string' || !/^[0-9a-fA-F]{1,16}$/.test(hex)) return null;
-  return BigInt('0x' + hex);
+  const hash = BigInt('0x' + hex);
+  if (hash < 0n || hash >= 1n << 63n) return null;
+  return hash;
+}
+
+function vectorEnRango(
+  x: unknown,
+  largo: number,
+  minimo: number,
+  maximo: number
+): Float32Array | null {
+  const vec = aFloat32(x, largo);
+  if (!vec) return null;
+  for (let i = 0; i < vec.length; i++) {
+    if (vec[i] < minimo || vec[i] > maximo) return null;
+  }
+  return vec;
+}
+
+function momentosValidos(mom: unknown): mom is CaracteristicasVisuales['momentosColor'] {
+  if (typeof mom !== 'object' || mom === null) return false;
+  const claves = ['mediaR', 'mediaG', 'mediaB', 'desvioR', 'desvioG', 'desvioB'] as const;
+  for (const clave of claves) {
+    const valor = (mom as Record<string, unknown>)[clave];
+    if (typeof valor !== 'number' || !Number.isFinite(valor) || valor < 0 || valor > 1) {
+      return false;
+    }
+  }
+  return true;
+}
+
+function idValido(valor: unknown): valor is string {
+  return typeof valor === 'string' && valor.length > 0 && valor.length <= MAX_ID;
 }
 
 function aNumero(x: Float32Array | number[]): number[] {
@@ -120,7 +153,6 @@ export function serializarCaracteristicas(
     momentos: { ...car.momentosColor },
     layout: aNumero(car.layout.celdas),
     coloresDominantes: [...car.coloresDominantes],
-    descriptor: aNumero(car.descriptor),
   };
 }
 
@@ -163,30 +195,40 @@ export function deserializarCaracteristicas(
     };
   }
 
+  if (Array.isArray((d as { descriptor?: unknown }).descriptor)) {
+    return {
+      ok: false,
+      error: {
+        codigo: 'DESCRIPTOR_INVALIDO',
+        detalle:
+          'El formato 3 no guarda el vector combinado. Regenerá el descriptor desde la foto.',
+      },
+    };
+  }
+
   const hash = hexAHash(d.hash ?? '');
-  const histH = aFloat32(d.histH, 12);
-  const histS = aFloat32(d.histS, 6);
-  const histV = aFloat32(d.histV, 6);
-  const grad = aFloat32(d.grad, 8);
-  const layoutCeldas = aFloat32(d.layout, 27); // DIMS_LAYOUT (3×3×3)
-  const descriptor = aFloat32(d.descriptor, null);
+  const histH = vectorEnRango(d.histH, 12, 0, 1);
+  const histS = vectorEnRango(d.histS, 6, 0, 1);
+  const histV = vectorEnRango(d.histV, 6, 0, 1);
+  const grad = vectorEnRango(d.grad, 8, 0, 1);
+  const layoutCeldas = vectorEnRango(d.layout, 27, 0, 1);
   const mom = d.momentos;
 
-  const momentosOk =
-    typeof mom === 'object' && mom !== null &&
-    ['mediaR', 'mediaG', 'mediaB', 'desvioR', 'desvioG', 'desvioB'].every(
-      (k) => typeof (mom as Record<string, unknown>)[k] === 'number'
-    );
+  const colores = Array.isArray(d.coloresDominantes) ? d.coloresDominantes : null;
+  const coloresOk =
+    colores !== null &&
+    colores.length <= 8 &&
+    colores.every((c) => typeof c === 'string' && c.length <= 16);
 
   if (
     hash === null || !histH || !histS || !histV || !grad ||
-    !layoutCeldas || !descriptor || !momentosOk
+    !layoutCeldas || !momentosValidos(mom) || !coloresOk
   ) {
     return {
       ok: false,
       error: {
         codigo: 'DESCRIPTOR_INVALIDO',
-        detalle: 'El descriptor está incompleto o corrupto. Regeneralo desde la foto.',
+        detalle: 'El descriptor está incompleto, fuera de rango o corrupto. Regeneralo desde la foto.',
       },
     };
   }
@@ -198,13 +240,10 @@ export function deserializarCaracteristicas(
       formatoVersion: FORMATO_DESCRIPTOR,
       hash,
       histogramaColor: { binsH: histH, binsS: histS, binsV: histV },
-      momentosColor: { ...(mom as CaracteristicasVisuales['momentosColor']) },
+      momentosColor: { ...mom },
       histogramaGradientes: { bins: grad },
       layout: { celdas: layoutCeldas } as DescriptorLayout,
-      coloresDominantes: Array.isArray(d.coloresDominantes)
-        ? d.coloresDominantes.filter((c) => typeof c === 'string')
-        : [],
-      descriptor,
+      coloresDominantes: colores.filter((c) => typeof c === 'string'),
     },
   };
 }
@@ -245,19 +284,37 @@ export function deserializarCatalogo(
       },
     };
   }
-  if (!Array.isArray(cat.items)) {
+  if (!Array.isArray(cat.items) || cat.items.length > MAX_ITEMS_CATALOGO) {
     return {
       ok: false,
-      error: { codigo: 'DESCRIPTOR_INVALIDO', detalle: 'El catálogo no tiene items' },
+      error: { codigo: 'DESCRIPTOR_INVALIDO', detalle: 'El catálogo no tiene una lista de items válida' },
     };
   }
 
   const salida: ItemCatalogoDeserializado[] = [];
   for (const it of cat.items) {
-    const car = deserializarCaracteristicas(it?.caracteristicas);
+    if (!it || typeof it !== 'object' || !idValido(it.referenciaId)) {
+      return {
+        ok: false,
+        error: { codigo: 'DESCRIPTOR_INVALIDO', detalle: 'Un item del catálogo no tiene referenciaId' },
+      };
+    }
+    if (it.modeloId != null && !idValido(it.modeloId)) {
+      return {
+        ok: false,
+        error: { codigo: 'DESCRIPTOR_INVALIDO', detalle: 'modeloId inválido' },
+      };
+    }
+    if (it.varianteId != null && !idValido(it.varianteId)) {
+      return {
+        ok: false,
+        error: { codigo: 'DESCRIPTOR_INVALIDO', detalle: 'varianteId inválido' },
+      };
+    }
+    const car = deserializarCaracteristicas(it.caracteristicas);
     if (!car.ok) return car;
     salida.push({
-      referenciaId: String(it.referenciaId),
+      referenciaId: it.referenciaId,
       modeloId: it.modeloId ?? null,
       varianteId: it.varianteId ?? null,
       metadata: it.metadata,

@@ -24,7 +24,7 @@
             
                     
                     
-import { CONFIG_POR_DEFECTO, FORMATO_DESCRIPTOR } from './types.js';
+import { CONFIG_POR_DEFECTO, CONFIRMACION_HUMANA_OBLIGATORIA, FORMATO_DESCRIPTOR } from './types.js';
 import { normalizarImagen } from './preprocess.js';
 import { extraerCaracteristicas, VERSION_EXTRACTOR } from './features.js';
 import { calcularSimilitud } from './similarity.js';
@@ -143,34 +143,96 @@ export class IndiceVisual {
   )                    {
     const t0 = tiempos.t0 ?? Date.now();
     const tBusqueda = Date.now();
+    const procesoBase = {
+      versionExtractor: VERSION_EXTRACTOR,
+      versionDescriptor: FORMATO_DESCRIPTOR,
+      tiempoExtraccionMs: tiempos.tiempoExtraccionMs ?? 0,
+    };
 
-    const candidatos              = this.referencias.map((ref) => {
-      const similitud = calcularSimilitud(car, ref.caracteristicas, this.config.pesos);
+    if (this.referencias.length === 0) {
       return {
-        referencia: ref,
-        similitud,
-        varianteId: ref.varianteId ?? null,
-        explicacion: explicarSimilitud(ref, similitud),
+        candidatos: [],
+        mejor: null,
+        sugerencia: 'catalogo_vacio',
+        motivo:
+          'Este comercio no tiene modelos en el catálogo visual. ' +
+          'El ingreso manual sigue disponible.',
+        requiereConfirmacion: CONFIRMACION_HUMANA_OBLIGATORIA,
+        proceso: {
+          ...procesoBase,
+          tiempoBusquedaMs: Date.now() - tBusqueda,
+          tiempoMs: Date.now() - t0,
+          candidatosEvaluados: 0,
+        },
+      };
+    }
+
+    const grupos = new Map          
+                       
+                    
+                                    
+      ();
+
+    for (const ref of this.referencias) {
+      const similitud = calcularSimilitud(car, ref.caracteristicas, this.config.pesos);
+      const modeloId = ref.modeloId ?? ref.id;
+      const variante = ref.varianteId ?? null;
+      const grupo = grupos.get(modeloId);
+      if (!grupo) {
+        grupos.set(modeloId, {
+          fotos: 1,
+          variantes: new Set([variante]),
+          mejor: {
+            referencia: ref,
+            similitud,
+            varianteId: variante,
+            fotosAgrupadas: 1,
+            explicacion: explicarSimilitud(ref, similitud),
+          },
+        });
+        continue;
+      }
+      grupo.fotos += 1;
+      grupo.variantes.add(variante);
+      if (similitud.score > grupo.mejor.similitud.score) {
+        grupo.mejor = {
+          referencia: ref,
+          similitud,
+          varianteId: variante,
+          fotosAgrupadas: grupo.fotos,
+          explicacion: explicarSimilitud(ref, similitud),
+        };
+      }
+    }
+
+    const ordenados = [...grupos.values()].sort(
+      (a, b) => b.mejor.similitud.score - a.mejor.similitud.score
+    );
+    const top = ordenados.slice(0, this.config.maxCandidatos).map((grupo) => {
+      const varianteUnica = grupo.variantes.size === 1 ? [...grupo.variantes][0] : null;
+      return {
+        ...grupo.mejor,
+        varianteId: varianteUnica,
+        fotosAgrupadas: grupo.fotos,
       };
     });
-
-    candidatos.sort((a, b) => b.similitud.score - a.similitud.score);
-    const top = candidatos.slice(0, this.config.maxCandidatos);
     const finBusqueda = Date.now();
 
-    const mejor = top.length > 0 ? top[0] : null;
-    const segundo = top.length > 1 ? top[1] : null;
+    const mejor = top[0] ?? null;
+    const segundo = top[1] ?? null;
     const { sugerencia, motivo } = decidir(mejor, segundo, this.config);
+    const publicaMejor = sugerencia === 'prenda_nueva' || sugerencia === 'catalogo_vacio'
+      ? null
+      : mejor;
 
     return {
       candidatos: top,
-      mejor: sugerencia === 'prenda_nueva' ? null : mejor,
+      mejor: publicaMejor,
       sugerencia,
       motivo,
+      requiereConfirmacion: CONFIRMACION_HUMANA_OBLIGATORIA,
       proceso: {
-        versionExtractor: VERSION_EXTRACTOR,
-        versionDescriptor: FORMATO_DESCRIPTOR,
-        tiempoExtraccionMs: tiempos.tiempoExtraccionMs ?? 0,
+        ...procesoBase,
         tiempoBusquedaMs: finBusqueda - tBusqueda,
         tiempoMs: Date.now() - t0,
         candidatosEvaluados: this.referencias.length,
@@ -184,11 +246,10 @@ export class IndiceVisual {
 /**
  * Decide la sugerencia final.
  *
- * coincidencia_fuerte requiere:
- *   1. score >= umbralFuerte, y
- *   2. superar al segundo candidato por al menos `margenMinimo`.
- * Si (2) falla, decae a revisar_candidatos: son candidatos tan parecidos entre
- * sí que decidir por el comerciante sería inventar.
+ * coincidencia_fuerte exige un segundo modelo distinto y una ventana real.
+ * Un catálogo de un solo modelo no puede producirla: no hay contraste, y un
+ * score alto contra esa única referencia no identifica la prenda.
+ * La etiqueta tampoco vincula sola: requiereConfirmacion queda en true.
  */
 function decidir(
   mejor                  ,
@@ -197,29 +258,39 @@ function decidir(
 )                                                     {
   if (!mejor) {
     return {
-      sugerencia: 'prenda_nueva',
-      motivo:
-        'El catálogo está vacío. Registrá el modelo nuevo y cargá sus fotos.',
+      sugerencia: 'catalogo_vacio',
+      motivo: 'No hay modelos para comparar. El ingreso manual sigue disponible.',
     };
   }
 
   const score = mejor.similitud.score;
-  const margen = segundo ? score - segundo.similitud.score : Number.POSITIVE_INFINITY;
+  const hayContraste = segundo != null;
+  const margen = hayContraste ? score - segundo.similitud.score : 0;
 
-  if (score >= config.umbralFuerte) {
-    if (margen >= config.margenMinimo) {
-      return {
-        sugerencia: 'coincidencia_fuerte',
-        motivo:
-          'La foto coincide fuertemente con una prenda registrada y supera ' +
-          'claramente al resto. Confirmá que es la misma antes de asociarla.',
-      };
-    }
+  if (score >= config.umbralFuerte && hayContraste && margen >= config.margenMinimo) {
+    return {
+      sugerencia: 'coincidencia_fuerte',
+      motivo:
+        'Este modelo se separa del resto. No es una identificación automática: ' +
+        'confirmá que es el mismo antes de asociarlo.',
+    };
+  }
+
+  if (score >= config.umbralFuerte && !hayContraste) {
     return {
       sugerencia: 'revisar_candidatos',
       motivo:
-        'Hay más de un candidato casi idéntico (la diferencia es menor a la ' +
-        'ventana mínima). No se puede decidir automáticamente: revisá cuál es.',
+        'El catálogo tiene un solo modelo. Un parecido alto no alcanza para ' +
+        'identificar la prenda: confirmá si es esa o cargala como nueva.',
+    };
+  }
+
+  if (score >= config.umbralFuerte && hayContraste && margen < config.margenMinimo) {
+    return {
+      sugerencia: 'revisar_candidatos',
+      motivo:
+        'Hay más de un modelo casi igual de parecido. No se puede señalar uno: ' +
+        'revisá las alternativas y confirmá.',
     };
   }
 

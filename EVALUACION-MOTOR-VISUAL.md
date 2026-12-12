@@ -382,3 +382,69 @@ mitigación:
   por modelo) y mostrar el desglose por componente en la UI.
 - Mitigación futura: motor semántico (CLIP, §Motor B) como refuerzo. No es
   requisito actual y no se instaló en esta fase.
+
+## 15. Fase 2A.5 — correcciones, sin nueva precisión de producción
+
+Fecha: 2026-12-12. Rama: `trabajo/02a5-motor-visual-correcciones`.
+Extractor `motor-visual/2.1.0`, formato 3. Los umbrales 0,82 / 0,55 / 0,05 no se cambiaron.
+
+### Qué se midió antes, sobre `c9a4dbc`
+
+Componentes de pares que la auditoría había marcado. No es un porcentaje de acierto.
+
+| Par | Global | Color | Layout | Gradiente | Hash | H / S / V |
+|---|---|---|---|---|---|---|
+| poncho vs remera beige | 0,863 | 0,767 | 0,983 | 0,978 | 0,531 | 0,634 / 0,873 / 0,794 |
+| camisa vs campera terracota | 0,856 | 0,724 | 0,974 | 0,979 | 0,594 | 0,785 / 0,668 / 0,718 |
+| campera negra vs pollera | 0,853 | 0,786 | 0,950 | 0,895 | 0,594 | 0,609 / 0,936 / 0,813 |
+| jeans, dos vistas | 0,839 | 0,721 | 0,975 | 0,955 | 0,469 | 0,565 / 0,794 / 0,803 |
+| estampada vs ella con brillo ×1,35 | 0,853 | 0,562 | 0,997 | 0,999 | 1,000 | 0,698 / 0,277 / 0,710 |
+| esa misma con brillo vs short azul | 0,880 | 0,820 | 0,985 | 0,989 | 0,531 | 0,657 / 0,905 / 0,897 |
+
+El layout y el gradiente están saturados cerca de 1 tanto en prendas distintas como en el par verdadero de jeans. El hash separa una foto de sí misma (1,000) y no separa dos vistas del mismo jean (0,469) de un poncho contra una remera (0,531). El brillo ×1,35 hunde la saturación (S = 0,277), no el canal V. Por eso bajar el peso de V no corrige ese caso.
+
+Se compararon tres fórmulas de layout definidas de antemano, sin buscar el número que más convenga:
+
+| Par | Coseno de medias | Euclidiana | Centro con más peso |
+|---|---|---|---|
+| poncho vs remera | 0,983 | 0,855 | 0,960 |
+| jeans, dos vistas | 0,975 | 0,839 | 0,975 |
+| estampada vs su brillo | — | 0,775 | — |
+| estampada con brillo vs short | — | 0,842 | — |
+
+La distancia euclidiana deja el falso par por encima del par de jeans, y deja el short por encima de la misma remera con otro brillo. No se adoptó ninguna de esas fórmulas. No se subieron los umbrales.
+
+### Qué cambió el comportamiento, medido después
+
+| Caso | Antes (`c9a4dbc`) | Después (`2.1.0`) |
+|---|---|---|
+| Catálogo de un poncho, consulta remera beige | `coincidencia_fuerte` 0,863 | `revisar_candidatos` 0,863, confirmación obligatoria |
+| 18 prendas distintas del laboratorio | 0 fuertes, 18 revisar, 0 nuevas. Top-1 entre 0,776 y 0,863 | 0 fuertes. El score del caso poncho/remera sigue en 0,863 |
+| Remera estampada con brillo ×1,35 | puesto 4, primero short 0,880 | puesto 4, primero short 0,879. Sigue sin resolverse |
+| Jeans vista 1 contra vista 2 y refajo | par primero, 0,839, revisar | par primero, 0,838, revisar, confirmación obligatoria |
+| Segundo candidato cuando el primero es fuerte | también etiquetado fuerte (sintético 0,759) | queda en `revisar_candidatos` |
+| Blob inválido en Node | lista vacía | `IMAGEN_INVALIDA` |
+| `eval-motor.mjs` sin píxeles | código 0 | código 1 |
+
+La fase corrige la decisión y el contrato. No declara una precisión nueva: el conjunto sigue siendo chico y el orden de la remera estampada bajo otro brillo no mejoró.
+
+## 16. Protocolo pendiente con prendas físicas
+
+Hasta completar este protocolo, `coincidencia_fuerte` puede ordenar y no puede
+seleccionar una prenda.
+
+1. Veinte prendas del comercio. De cada una, cuatro fotos: frente, dorso, otra
+   luz y un recorte. Quince entran al catálogo. Cinco quedan afuera y no deben
+   asociarse.
+2. Cinco pares de prendas parecidas (mismo color, distinta prenda). Deben
+   quedar en revisión, nunca como coincidencia fuerte de la otra.
+3. Dos comercios de laboratorio. El catálogo de uno no se carga en la sesión
+   del otro.
+4. Una imagen corrupta y un catálogo vacío. El ingreso manual tiene que seguir.
+5. Medir en un celular el tiempo hasta que la pantalla vuelve a responder.
+
+Criterio para volver a pedir autorización de integración: la prenda correcta
+entra en los tres primeros en al menos nueve de cada diez consultas del
+conjunto apartado; ninguna prenda distinta queda como coincidencia fuerte; los
+pares parecidos siguen en revisión. Ese porcentaje se calcula sobre el conjunto
+apartado, no sobre las fotos usadas para mirar el motor en esta fase.

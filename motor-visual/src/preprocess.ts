@@ -29,7 +29,11 @@ export async function normalizarImagen(
 
     // Caso 2: Blob/File (navegador)
     if (typeof createImageBitmap !== 'undefined' && entrada.blob) {
-      const opciones: ImageBitmapOptions = {};
+      const opciones: ImageBitmapOptions = {
+        // El lado mayor queda acotado en el paso siguiente. Pedir un ancho
+        // máximo evita decodificar una foto de celular a tamaño completo.
+        resizeWidth: tamanoMaximo,
+      };
       if (entrada.orientacionExif !== undefined) {
         opciones.imageOrientation =
           entrada.orientacionExif === 1 ? 'none' : 'from-image';
