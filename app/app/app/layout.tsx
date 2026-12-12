@@ -1,4 +1,5 @@
 import { redirect } from 'next/navigation';
+import { laboratorioLocalHabilitado } from '@/lib/laboratorio/habilitacion';
 import { createClient } from '@/lib/supabase/server';
 import Sidebar from './Sidebar';
 
@@ -33,6 +34,7 @@ export default async function AppLayout({
           saludo={perfil.nombre}
           detalle={`${perfil.rol === 'dueno' ? 'Dueño' : 'Empleado'}`}
           rol={perfil.rol}
+          laboratorio={laboratorioLocalHabilitado()}
         />
         <main className="min-w-0 flex-1 bg-[#F6F3FC] px-4 py-5 md:px-6 md:py-6">{children}</main>
       </div>

@@ -7,6 +7,7 @@ import { useEffect, useState } from 'react';
 const LINKS = [
   { href: '/app', label: 'Dashboard', icono: 'panel' },
   { href: '/app/ingreso', label: 'Ingreso de mercadería', icono: 'ingreso' },
+  { href: '/app/laboratorio', label: 'Laboratorio visual', icono: 'laboratorio' },
   { href: '/app/stock', label: 'Stock', icono: 'stock' },
   { href: '/app/ventas', label: 'Ventas', icono: 'ventas' },
   { href: '/app/devoluciones', label: 'Devoluciones', icono: 'vuelta' },
@@ -35,6 +36,7 @@ function Icono({ nombre }: { nombre: (typeof LINKS)[number]['icono'] }) {
     reportes: 'M3 14V8M7.5 14V4M12 14V7M16 14H2',
     equipo: 'M6.5 6a2 2 0 1 0 0.1 0M12 6.5a1.6 1.6 0 1 0 0.1 0M3 14c.4-2 1.8-3 3.5-3s3.1 1 3.5 3M11 11.2c1.2.1 2.2.8 2.6 2.3',
     ajuste: 'M9 6.8a2.2 2.2 0 1 0 0.1 0M9 2.5v2M9 13.5v2M2.5 9h2M13.5 9h2',
+    laboratorio: 'M9 5.2a3.3 3.3 0 1 0 .1 0M9 2.8v1.1M9 14.1v1.1M2.8 9h1.1M14.1 9h1.1',
   };
   return <Trazo d={caminos[nombre]} />;
 }
@@ -44,15 +46,20 @@ export default function Sidebar({
   saludo,
   detalle,
   rol,
+  laboratorio = false,
 }: {
   nombreLocal: string;
   saludo: string;
   detalle: string;
   rol: 'dueno' | 'empleado';
+  laboratorio?: boolean;
 }) {
   const pathname = usePathname();
   const [abierto, setAbierto] = useState(false);
-  const links = LINKS.filter((link) => rol === 'dueno' || !SOLO_DUENO.has(link.href));
+  const links = LINKS.filter((link) => {
+    if (link.href === '/app/laboratorio') return laboratorio && rol === 'dueno';
+    return rol === 'dueno' || !SOLO_DUENO.has(link.href);
+  });
   const inicial = saludo.trim().charAt(0).toUpperCase() || 'T';
 
   useEffect(() => {

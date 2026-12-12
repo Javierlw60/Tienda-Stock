@@ -421,9 +421,23 @@ No se contrató ni se apuntó.
 
 ## Próxima implementación
 
-Integrar el motor visual cuando MiMo entregue su rama, sin mezclarla antes.
-Después siguen la Fase 2B, con vidriera automática y WhatsApp por comercio, y la
-Fase 2C, con Portal Digital. No se fusiona con `main` desde esta etapa.
+El laboratorio visual de la rama `trabajo/02a6-laboratorio-visual` permite
+probar el motor con prendas reales. El ingreso comercial sigue manual. Después
+siguen la Fase 2B, con vidriera automática y WhatsApp por comercio, y la Fase
+2C, con Portal Digital. No se fusiona con `main` desde esta etapa.
+
+## Laboratorio visual 2A.6
+
+Hecho el 12 de diciembre de 2026 sobre `trabajo/02-inventario` (`70bb0e7`).
+El motor se copió desde `dfebaac` (`motor-visual/2.1.0`, formato 3), sin fusionar
+`trabajo/02a5-motor-visual-correcciones`. `motorVisual` sigue en null.
+
+La ruta local es `/app/laboratorio`, solo con `LABORATORIO_VISUAL=local` y
+Supabase en localhost. Calibración y evaluación se registran por separado.
+Las fotos de prueba van a un bucket propio. El detalle de uso y la propuesta
+para el celular, todavía sin túnel ni Cloudflare, están en `LABORATORIO-VISUAL.md`.
+
+La integración al inventario comercial no está hecha y no queda autorizada.
 
 ## Protocolo de sincronización
 

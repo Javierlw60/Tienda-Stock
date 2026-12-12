@@ -1,0 +1,1 @@
+{"name":"eval-semantico","private":true,"version":"1.0.0","description":"Herramienta de evaluación local — no forma parte de la app","dependencies":{"@xenova/transformers":"^2.17.2"}}

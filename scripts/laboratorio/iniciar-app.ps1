@@ -39,6 +39,7 @@ foreach ($proceso in $procesos) {
 $env:NEXT_PUBLIC_SUPABASE_URL = $url
 $env:NEXT_PUBLIC_SUPABASE_ANON_KEY = $valores['NEXT_PUBLIC_SUPABASE_ANON_KEY']
 $env:SUPABASE_SERVICE_ROLE_KEY = $valores['SUPABASE_SERVICE_ROLE_KEY']
+$env:LABORATORIO_VISUAL = 'local'
 
 Write-Host 'Next.js usa http://127.0.0.1:55441. Las claves no se muestran.'
 Set-Location $app
