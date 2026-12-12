@@ -45,14 +45,27 @@ export interface HistogramaGradientes {
   bins: Float32Array; // 8 orientaciones, magnitud acumulada
 }
 
+/**
+ * Descriptor de layout espacial 3×3 (ver src/layout.ts).
+ * 9 celdas × 4 dimensiones (mediaR, mediaG, mediaB, magnitudGradiente),
+ * normalizado por norma L2.
+ */
+export interface DescriptorLayout {
+  celdas: Float32Array;
+}
+
 /** Conjunto completo de características de una imagen. */
 export interface CaracteristicasVisuales {
   /** Versión del extractor (para compatibilidad futura). */
   version: string;
+  /** Versión del formato serializado al que pertenece este descriptor. */
+  formatoVersion: number;
   hash: HashPerceptual;
   histogramaColor: HistogramaColor;
   momentosColor: MomentosColor;
   histogramaGradientes: HistogramaGradientes;
+  /** Distribución espacial gruesa 3×3. */
+  layout: DescriptorLayout;
   /** Colores predominantes en formato hex (#rrggbb). */
   coloresDominantes: string[];
   /** Vector combinado normalizado (para similitud coseno). */
@@ -68,6 +81,7 @@ export interface DesgloseSimilitud {
   scoreColor: number;     // similitud de histogramas HSV
   scoreGradientes: number; // coseno de histograma de gradientes
   scoreMomentos: number;  // inverso de distancia euclídea
+  scoreLayout: number;    // coseno del descriptor de layout 3×3
 }
 
 // ─── Referencias y candidatos ──────────────────────────────────────
@@ -75,6 +89,13 @@ export interface DesgloseSimilitud {
 /** Una prenda de referencia registrada (por el comerciante). */
 export interface PrendaReferencia {
   id: string;
+  /** Identificador del modelo de inventario al que pertenece (si ya existe). */
+  modeloId?: string | null;
+  /**
+   * Identificador de variante SI el catálogo la tiene cargada. El motor NO
+   * infiere talle, color ni variante: solo traslada este id.
+   */
+  varianteId?: string | null;
   /** Datos visuales precalculados. */
   caracteristicas: CaracteristicasVisuales;
   /** Metadata que define el comerciante (talle, variante, etc.). El motor NO la infiere. */
@@ -91,7 +112,28 @@ export interface PrendaReferencia {
 export interface Candidato {
   referencia: PrendaReferencia;
   similitud: DesgloseSimilitud;
+  /** Texto legible que explica por qué se sugiere este candidato. */
+  explicacion: string;
+  /**
+   * Variante asociada SI EL CATÁLOGO LA TIENE CARGADA. El motor NUNCA infiere
+   * talle, color ni variante: solo traslada el id que ya declaró el comerciante.
+   */
+  varianteId: string | null;
 }
+
+/** Decisión sugerida. El comerciante siempre puede confirmar o rechazar. */
+export type EstadoCoincidencia =
+  | 'coincidencia_fuerte'
+  | 'revisar_candidatos'
+  | 'prenda_nueva';
+
+/**
+ * Versión del formato de serialización de descriptores.
+ * Si cambia la composición del descriptor, este número debe aumentar y los
+ * descriptores guardados con formato anterior deben regenerarse desde la foto
+ * (ver src/serializacion.ts).
+ */
+export const FORMATO_DESCRIPTOR = 2;
 
 /** Resultado de una búsqueda de coincidencias. */
 export interface ResultadoBusqueda {
@@ -99,13 +141,20 @@ export interface ResultadoBusqueda {
   candidatos: Candidato[];
   /** Mejor candidato (o null si no hay ninguno aceptable). */
   mejor: Candidato | null;
-  /** Decisión sugerida — el comerciante siempre puede confirmar/rechazar. */
-  sugerencia: 'coincidencia_fuerte' | 'revisar_candidatos' | 'prenda_nueva';
+  /** Decisión sugerida — el comerciante siempre puede confirmar o rechazar. */
+  sugerencia: EstadoCoincidencia;
   /** Motivo legible de la sugerencia. */
   motivo: string;
   /** Metadatos del proceso. */
   proceso: {
     versionExtractor: string;
+    /** Versión del formato de descriptor usado en la comparación. */
+    versionDescriptor: number;
+    /** Milisegundos de normalización + extracción de características. */
+    tiempoExtraccionMs: number;
+    /** Milisegundos de comparación contra el catálogo. */
+    tiempoBusquedaMs: number;
+    /** Total (extracción + búsqueda). */
     tiempoMs: number;
     candidatosEvaluados: number;
   };
@@ -122,21 +171,45 @@ export interface ConfigMotor {
   umbralFuerte: number;
   /** Umbral para sugerir revisar_candidatos (por debajo: prenda_nueva). */
   umbralDebil: number;
-  /** Pesos del score combinado. */
+  /**
+   * Pesos del score combinado.
+   * PROVISIONALES: no están calibrados estadísticamente. Cualquier ajuste debe
+   * hacerse con evidencia de evaluación (ver EVALUACION-MOTOR-VISUAL.md).
+   */
   pesos: {
     hash: number;
     color: number;
     gradientes: number;
     momentos: number;
+    layout: number;
   };
+  /**
+   * Ventana mínima entre el mejor y el segundo candidato para sugerir
+   * coincidencia_fuerte. Si la ventana no se alcanza, la decisión decae a
+   * revisar_candidatos (revisión manual), nunca a coincidencia automática.
+   * PROVISIONAL: requiere evidencia para fijarlo definitivamente.
+   */
+  margenMinimo: number;
 }
 
+/**
+ * Configuración por defecto.
+ * Los pesos equivalen al "Motor C" evaluado en la Fase 2A.2 (0.70 × motor
+ * clásico + 0.30 × layout 3×3) y son PROVISIONALES.
+ */
 export const CONFIG_POR_DEFECTO: ConfigMotor = {
   tamanoMaximo: 512,
   maxCandidatos: 5,
   umbralFuerte: 0.82,
   umbralDebil: 0.55,
-  pesos: { hash: 0.15, color: 0.40, gradientes: 0.25, momentos: 0.20 },
+  pesos: {
+    hash: 0.105,
+    color: 0.28,
+    gradientes: 0.175,
+    momentos: 0.14,
+    layout: 0.30,
+  },
+  margenMinimo: 0.05,
 };
 
 // ─── Errores ───────────────────────────────────────────────────────
@@ -145,7 +218,11 @@ export type ErrorMotor =
   | { codigo: 'IMAGEN_INVALIDA'; detalle: string }
   | { codigo: 'IMAGEN_VACIA'; detalle: string }
   | { codigo: 'DIMENSION_INVALIDA'; detalle: string }
-  | { codigo: 'PROCESAMIENTO_FALLIDO'; detalle: string };
+  | { codigo: 'PROCESAMIENTO_FALLIDO'; detalle: string }
+  /** Descriptor serializado de otra versión de formato: hay que regenerarlo. */
+  | { codigo: 'VERSION_DESCRIPTOR'; detalle: string }
+  /** Datos de descriptor corruptos o incompletos. */
+  | { codigo: 'DESCRIPTOR_INVALIDO'; detalle: string };
 
 export type Resultado<T> =
   | { ok: true; valor: T }

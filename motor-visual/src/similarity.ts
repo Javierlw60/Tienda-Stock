@@ -12,6 +12,7 @@ import type {
   DesgloseSimilitud,
 } from './types';
 import { distanciaHamming } from './features';
+import { similitudLayout } from './layout';
 
 /** Similitud de hash: 1 - hamming/64. */
 export function similitudHash(
@@ -50,7 +51,8 @@ export function similitudGradientes(
     nx += x[i] * x[i];
     ny += y[i] * y[i];
   }
-  if (nx === 0 || ny === 0) return 0;
+  if (nx === 0 && ny === 0) return 1; // ambos sin textura: idénticos
+  if (nx === 0 || ny === 0) return 0; // uno sin textura y el otro no
   return dot / (Math.sqrt(nx) * Math.sqrt(ny));
 }
 
@@ -83,14 +85,17 @@ export function calcularSimilitud(
   const scoreColor = similitudColor(a, b);
   const scoreGradientes = similitudGradientes(a, b);
   const scoreMomentos = similitudMomentos(a, b);
+  const scoreLayout = similitudLayout(a.layout, b.layout);
 
-  const totalPesos = pesos.hash + pesos.color + pesos.gradientes + pesos.momentos;
+  const totalPesos =
+    pesos.hash + pesos.color + pesos.gradientes + pesos.momentos + pesos.layout;
   const score =
     (pesos.hash * scoreHash +
       pesos.color * scoreColor +
       pesos.gradientes * scoreGradientes +
-      pesos.momentos * scoreMomentos) /
+      pesos.momentos * scoreMomentos +
+      pesos.layout * scoreLayout) /
     (totalPesos || 1);
 
-  return { score, scoreHash, scoreColor, scoreGradientes, scoreMomentos };
+  return { score, scoreHash, scoreColor, scoreGradientes, scoreMomentos, scoreLayout };
 }

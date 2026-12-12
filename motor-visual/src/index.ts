@@ -9,6 +9,9 @@
  *   const indice = new IndiceVisual();
  *   indice.agregar({ id: 'pieza-1', caracteristicas: await procesarFoto(foto) });
  *   const resultado = await indice.buscar(nuevaFoto);
+ *
+ * Integración con el inventario: ver src/adaptador.ts y
+ * MOTOR-VISUAL-INTEGRACION.md.
  */
 
 export * from './types';
@@ -27,6 +30,14 @@ export {
   VERSION_EXTRACTOR,
 } from './features';
 export {
+  calcularDescriptorLayout,
+  similitudLayout,
+  normalizarL2,
+  LADO_GRILLA,
+  DIMS_POR_CELDA,
+  DIMS_LAYOUT,
+} from './layout';
+export {
   calcularSimilitud,
   similitudHash,
   similitudColor,
@@ -34,7 +45,32 @@ export {
   similitudMomentos,
 } from './similarity';
 export {
+  serializarCaracteristicas,
+  deserializarCaracteristicas,
+  serializarCatalogo,
+  deserializarCatalogo,
+  requiereRegeneracion,
+} from './serializacion';
+export type {
+  DescriptorSerializado,
+  CatalogoSerializado,
+  ItemCatalogoSerializado,
+  ItemCatalogoEntrada,
+  ItemCatalogoDeserializado,
+} from './serializacion';
+export {
   IndiceVisual,
   procesarFoto,
   compararCaracteristicas,
 } from './matcher';
+export {
+  MotorInventario,
+  crearMotorVisualParaInventario,
+  precalcularDescriptor,
+} from './adaptador';
+export type {
+  ItemCatalogo,
+  SugerenciaModelo,
+  ResultadoSugerencia,
+  MotorVisualInventario,
+} from './adaptador';

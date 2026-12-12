@@ -7,6 +7,11 @@
  *  - Un score alto sugiere; el comerciante confirma siempre.
  *  - No se presentan scores como probabilidades calibradas.
  *  - La búsqueda es SIEMPRE dentro del catálogo de un solo comercio.
+ *  - Una coincidencia solo se sugiere como fuerte si además del score supera
+ *    una ventana mínima respecto del segundo candidato (evita falsas
+ *    coincidencias fuertes cuando hay dos modelos casi idénticos).
+ *  - "revisar_candidatos" y "prenda_nueva" NO son lo mismo: lo primero es
+ *    "hay parecidos, mirá"; lo segundo es "no hay nada parecido".
  */
 
 import type {
@@ -14,14 +19,22 @@ import type {
   CaracteristicasVisuales,
   ConfigMotor,
   EntradaImagen,
+  EstadoCoincidencia,
   PrendaReferencia,
   Resultado,
   ResultadoBusqueda,
 } from './types';
-import { CONFIG_POR_DEFECTO } from './types';
+import { CONFIG_POR_DEFECTO, FORMATO_DESCRIPTOR } from './types';
 import { normalizarImagen } from './preprocess';
 import { extraerCaracteristicas, VERSION_EXTRACTOR } from './features';
 import { calcularSimilitud } from './similarity';
+import type { DesgloseSimilitud } from './types';
+import {
+  deserializarCatalogo,
+  serializarCatalogo,
+  type CatalogoSerializado,
+  type ItemCatalogoEntrada,
+} from './serializacion';
 
 /**
  * Índice en memoria de prendas de referencia.
@@ -33,7 +46,11 @@ export class IndiceVisual {
   private config: ConfigMotor;
 
   constructor(config: Partial<ConfigMotor> = {}) {
-    this.config = { ...CONFIG_POR_DEFECTO, ...config };
+    this.config = {
+      ...CONFIG_POR_DEFECTO,
+      ...config,
+      pesos: { ...CONFIG_POR_DEFECTO.pesos, ...config.pesos },
+    };
   }
 
   /** Registra o reemplaza una prenda de referencia. */
@@ -46,6 +63,40 @@ export class IndiceVisual {
   /** Elimina una referencia por id. */
   eliminar(id: string): void {
     this.referencias = this.referencias.filter((r) => r.id !== id);
+  }
+
+  /** Reemplaza el catálogo completo por descriptores ya precalculados. */
+  reemplazarCatalogo(referencias: PrendaReferencia[]): void {
+    this.referencias = [...referencias];
+  }
+
+  /**
+   * Carga un catálogo serializado (descriptores precalculados).
+   * NO descarga ni procesa fotografías: eso ya se hizo antes.
+   */
+  cargarCatalogoSerializado(dato: unknown): Resultado<number> {
+    const cat = deserializarCatalogo(dato);
+    if (!cat.ok) return cat;
+    this.referencias = cat.valor.map((it) => ({
+      id: it.referenciaId,
+      modeloId: it.modeloId,
+      varianteId: it.varianteId,
+      metadata: it.metadata,
+      caracteristicas: it.caracteristicas,
+    }));
+    return { ok: true, valor: this.referencias.length };
+  }
+
+  /** Exporta el catálogo con descriptores precalculados (JSON serializable). */
+  exportarCatalogo(): CatalogoSerializado {
+    const items: ItemCatalogoEntrada[] = this.referencias.map((r) => ({
+      referenciaId: r.id,
+      modeloId: r.modeloId ?? null,
+      varianteId: r.varianteId ?? null,
+      metadata: r.metadata,
+      caracteristicas: r.caracteristicas,
+    }));
+    return serializarCatalogo(items);
   }
 
   get cantidad(): number {
@@ -68,12 +119,17 @@ export class IndiceVisual {
     const norm = await normalizarImagen(entrada, this.config.tamanoMaximo);
     if (!norm.ok) return norm;
 
+    const tExtrae = Date.now();
     const car = extraerCaracteristicas(norm.valor);
+    const finExtraccion = Date.now();
     if (!car.ok) return car;
 
     return {
       ok: true,
-      valor: this.buscarConCaracteristicas(car.valor, t0),
+      valor: this.buscarConCaracteristicas(car.valor, {
+        t0,
+        tiempoExtraccionMs: finExtraccion - tExtrae,
+      }),
     };
   }
 
@@ -83,36 +139,28 @@ export class IndiceVisual {
    */
   buscarConCaracteristicas(
     car: CaracteristicasVisuales,
-    t0: number = Date.now()
+    tiempos: { t0?: number; tiempoExtraccionMs?: number } = {}
   ): ResultadoBusqueda {
-    const candidatos: Candidato[] = this.referencias.map((ref) => ({
-      referencia: ref,
-      similitud: calcularSimilitud(car, ref.caracteristicas, this.config.pesos),
-    }));
+    const t0 = tiempos.t0 ?? Date.now();
+    const tBusqueda = Date.now();
+
+    const candidatos: Candidato[] = this.referencias.map((ref) => {
+      const similitud = calcularSimilitud(car, ref.caracteristicas, this.config.pesos);
+      return {
+        referencia: ref,
+        similitud,
+        varianteId: ref.varianteId ?? null,
+        explicacion: explicarSimilitud(ref, similitud),
+      };
+    });
 
     candidatos.sort((a, b) => b.similitud.score - a.similitud.score);
     const top = candidatos.slice(0, this.config.maxCandidatos);
+    const finBusqueda = Date.now();
 
     const mejor = top.length > 0 ? top[0] : null;
-    let sugerencia: ResultadoBusqueda['sugerencia'];
-    let motivo: string;
-
-    if (mejor && mejor.similitud.score >= this.config.umbralFuerte) {
-      sugerencia = 'coincidencia_fuerte';
-      motivo =
-        'La foto coincide fuertemente con una prenda registrada. ' +
-        'Confirmá que es la misma antes de asociarla.';
-    } else if (mejor && mejor.similitud.score >= this.config.umbralDebil) {
-      sugerencia = 'revisar_candidatos';
-      motivo =
-        'Hay prendas parecidas pero no se puede decidir automáticamente. ' +
-        'Revisá las alternativas y confirmá cuál es.';
-    } else {
-      sugerencia = 'prenda_nueva';
-      motivo =
-        'No se encontraron coincidencias suficientes. ' +
-        'Probablemente sea una prenda nueva.';
-    }
+    const segundo = top.length > 1 ? top[1] : null;
+    const { sugerencia, motivo } = decidir(mejor, segundo, this.config);
 
     return {
       candidatos: top,
@@ -121,11 +169,91 @@ export class IndiceVisual {
       motivo,
       proceso: {
         versionExtractor: VERSION_EXTRACTOR,
+        versionDescriptor: FORMATO_DESCRIPTOR,
+        tiempoExtraccionMs: tiempos.tiempoExtraccionMs ?? 0,
+        tiempoBusquedaMs: finBusqueda - tBusqueda,
         tiempoMs: Date.now() - t0,
         candidatosEvaluados: this.referencias.length,
       },
     };
   }
+}
+
+// ─── Decisión ──────────────────────────────────────────────────────
+
+/**
+ * Decide la sugerencia final.
+ *
+ * coincidencia_fuerte requiere:
+ *   1. score >= umbralFuerte, y
+ *   2. superar al segundo candidato por al menos `margenMinimo`.
+ * Si (2) falla, decae a revisar_candidatos: son candidatos tan parecidos entre
+ * sí que decidir por el comerciante sería inventar.
+ */
+function decidir(
+  mejor: Candidato | null,
+  segundo: Candidato | null,
+  config: ConfigMotor
+): { sugerencia: EstadoCoincidencia; motivo: string } {
+  if (!mejor) {
+    return {
+      sugerencia: 'prenda_nueva',
+      motivo:
+        'El catálogo está vacío. Registrá el modelo nuevo y cargá sus fotos.',
+    };
+  }
+
+  const score = mejor.similitud.score;
+  const margen = segundo ? score - segundo.similitud.score : Number.POSITIVE_INFINITY;
+
+  if (score >= config.umbralFuerte) {
+    if (margen >= config.margenMinimo) {
+      return {
+        sugerencia: 'coincidencia_fuerte',
+        motivo:
+          'La foto coincide fuertemente con una prenda registrada y supera ' +
+          'claramente al resto. Confirmá que es la misma antes de asociarla.',
+      };
+    }
+    return {
+      sugerencia: 'revisar_candidatos',
+      motivo:
+        'Hay más de un candidato casi idéntico (la diferencia es menor a la ' +
+        'ventana mínima). No se puede decidir automáticamente: revisá cuál es.',
+    };
+  }
+
+  if (score >= config.umbralDebil) {
+    return {
+      sugerencia: 'revisar_candidatos',
+      motivo:
+        'Hay prendas parecidas pero no se puede decidir automáticamente. ' +
+        'Revisá las alternativas y confirmá cuál es.',
+    };
+  }
+
+  return {
+    sugerencia: 'prenda_nueva',
+    motivo:
+      'No se encontraron coincidencias suficientes. ' +
+      'Probablemente sea una prenda nueva.',
+  };
+}
+
+/** Explicación legible de por qué se sugiere un candidato. */
+function explicarSimilitud(ref: PrendaReferencia, s: DesgloseSimilitud): string {
+  const pct = (v: number) => `${Math.round(v * 100)}%`;
+  const partes = [
+    `color ${pct(s.scoreColor)}`,
+    `estructura ${pct(s.scoreLayout)}`,
+    `textura ${pct(s.scoreGradientes)}`,
+    `forma ${pct(s.scoreHash)}`,
+    `paleta ${pct(s.scoreMomentos)}`,
+  ];
+  const nombre = ref.metadata?.nombreGenerico
+    ? `${ref.metadata.nombreGenerico}${ref.metadata.color ? ` ${ref.metadata.color}` : ''}`
+    : ref.id;
+  return `${nombre} — similitud global ${pct(s.score)} (${partes.join(', ')}).`;
 }
 
 // ─── Funciones de conveniencia (API de alto nivel) ─────────────────

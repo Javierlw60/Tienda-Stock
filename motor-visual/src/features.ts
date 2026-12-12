@@ -20,9 +20,11 @@ import type {
   MomentosColor,
   Resultado,
 } from './types';
+import { FORMATO_DESCRIPTOR } from './types';
 import { aEscalaDeGrises } from './preprocess';
+import { calcularDescriptorLayout, normalizarL2 } from './layout';
 
-export const VERSION_EXTRACTOR = 'motor-visual/1.0.0';
+export const VERSION_EXTRACTOR = 'motor-visual/2.0.0';
 
 const BIN_H = 12; // tono
 const BIN_S = 6; // saturación
@@ -228,18 +230,38 @@ export function calcularColoresDominantes(
 function construirDescriptor(
   hist: HistogramaColor,
   grad: HistogramaGradientes,
-  mom: MomentosColor
+  mom: MomentosColor,
+  layoutCeldas: Float32Array
 ): Float32Array {
-  const partes: number[] = [
+  /**
+   * Vector combinado: bloques de histograma HSV, gradientes, momentos y layout.
+   * Cada bloque se normaliza por norma L2 antes de concatenar, para que ningún
+   * bloque domine por mera escala; el vector final se vuelve a normalizar.
+   */
+  const bloqueHist = Float32Array.from([
     ...hist.binsH, ...hist.binsS, ...hist.binsV,
-    ...grad.bins,
+  ]);
+  const bloqueGrad = Float32Array.from([...grad.bins]);
+  const bloqueMom = Float32Array.from([
     mom.mediaR, mom.mediaG, mom.mediaB,
     mom.desvioR, mom.desvioG, mom.desvioB,
-  ];
-  const vec = new Float32Array(partes);
-  // Normalizar por norma L2
-  const norma = Math.sqrt(vec.reduce((a, v) => a + v * v, 0));
-  if (norma > 0) for (let i = 0; i < vec.length; i++) vec[i] /= norma;
+  ]);
+  const bloqueLayout = Float32Array.from(layoutCeldas);
+
+  normalizarL2(bloqueHist);
+  normalizarL2(bloqueGrad);
+  normalizarL2(bloqueMom);
+  normalizarL2(bloqueLayout);
+
+  const vec = new Float32Array(
+    bloqueHist.length + bloqueGrad.length + bloqueMom.length + bloqueLayout.length
+  );
+  let off = 0;
+  for (const bloque of [bloqueHist, bloqueGrad, bloqueMom, bloqueLayout]) {
+    vec.set(bloque, off);
+    off += bloque.length;
+  }
+  normalizarL2(vec);
   return vec;
 }
 
@@ -258,26 +280,41 @@ export function extraerCaracteristicas(
         },
       };
     }
+    if (img.pixels.length !== img.width * img.height * 4) {
+      return {
+        ok: false,
+        error: {
+          codigo: 'DIMENSION_INVALIDA',
+          detalle:
+            `Buffer inconsistente: ${img.pixels.length} bytes para ` +
+            `${img.width}x${img.height} (se esperaban ${img.width * img.height * 4})`,
+        },
+      };
+    }
 
     const hash = calcularPHash(img);
     const histogramaColor = calcularHistogramaColor(img);
     const momentosColor = calcularMomentosColor(img);
     const histogramaGradientes = calcularHistogramaGradientes(img);
     const coloresDominantes = calcularColoresDominantes(img);
+    const layout = calcularDescriptorLayout(img);
     const descriptor = construirDescriptor(
       histogramaColor,
       histogramaGradientes,
-      momentosColor
+      momentosColor,
+      layout.celdas
     );
 
     return {
       ok: true,
       valor: {
         version: VERSION_EXTRACTOR,
+        formatoVersion: FORMATO_DESCRIPTOR,
         hash,
         histogramaColor,
         momentosColor,
         histogramaGradientes,
+        layout,
         coloresDominantes,
         descriptor,
       },
