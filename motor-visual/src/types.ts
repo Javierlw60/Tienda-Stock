@@ -47,7 +47,7 @@ export interface HistogramaGradientes {
 
 /**
  * Descriptor de layout espacial 3×3 (ver src/layout.ts).
- * 9 celdas × 4 dimensiones (mediaR, mediaG, mediaB, magnitudGradiente),
+ * 9 celdas × 3 dimensiones (mediaR, mediaG, mediaB),
  * normalizado por norma L2.
  */
 export interface DescriptorLayout {

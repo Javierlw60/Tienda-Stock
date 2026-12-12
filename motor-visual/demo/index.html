@@ -1,386 +1,182 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="es">
 <head>
-<meta charset="UTF-8" />
-<meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>Motor Visual Tienda-Stock — Demo v2 (fotos reales)</title>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Tienda-Stock · Motor Visual (demo)</title>
 <style>
-  :root { --violeta: #6d28d9; --lavanda: #a78bfa; --fondo: #faf5ff; --texto: #1e1b4b; }
-  * { margin: 0; padding: 0; box-sizing: border-box; }
-  body { font-family: system-ui, sans-serif; background: var(--fondo); color: var(--texto); padding: 1.25rem; }
-  h1 { color: var(--violeta); font-size: 1.5rem; margin-bottom: 0.25rem; }
-  .sub { color: #6b7280; margin-bottom: 1.25rem; max-width: 750px; font-size: 0.95rem; }
-  .panel { background: #fff; border: 1px solid #e5e7eb; border-radius: 12px; padding: 1.15rem; margin-bottom: 1.15rem; }
-  .panel h2 { color: var(--violeta); font-size: 1.05rem; margin-bottom: 0.65rem; }
-  button { background: var(--violeta); color: #fff; border: none; border-radius: 8px; padding: 0.6rem 1.2rem; font-size: 0.92rem; cursor: pointer; }
-  button:hover { background: #5b21b6; }
-  button.sec { background: #e5e7eb; color: #1f2937; }
-  button.ok { background: #16a34a; }
-  button.no { background: #dc2626; }
-  input[type="file"] { display: none; }
-  .etq { display: inline-block; background: var(--lavanda); color: #fff; border-radius: 6px; padding: 0.35rem 0.85rem; cursor: pointer; margin: 0.2rem 0.2rem 0.2rem 0; font-size: 0.9rem; }
-  .galeria { display: flex; gap: 0.65rem; flex-wrap: wrap; margin-top: 0.65rem; }
-  .galeria .it { text-align: center; width: 120px; }
-  .galeria img { width: 120px; height: 120px; object-fit: cover; border-radius: 8px; border: 2px solid #e5e7eb; }
-  .galeria .cap { font-size: 0.72rem; color: #6b7280; margin-top: 0.2rem; word-break: break-all; }
-  canvas.oculto { display: none; }
-  .candidato { display: flex; gap: 0.85rem; align-items: center; padding: 0.7rem; border: 1px solid #e5e7eb; border-radius: 10px; margin-bottom: 0.6rem; background: #fff; }
-  .candidato.top1 { border: 2px solid var(--violeta); background: #f5f3ff; }
-  .candidato img { width: 84px; height: 84px; object-fit: cover; border-radius: 6px; }
-  .candidato .info { flex: 1; min-width: 0; }
-  .barra { background: #e5e7eb; border-radius: 99px; height: 9px; margin: 0.3rem 0; overflow: hidden; }
-  .barra > div { height: 100%; border-radius: 99px; background: var(--violeta); }
-  .badge { display: inline-block; border-radius: 6px; padding: 0.3rem 0.75rem; font-size: 0.85rem; font-weight: 600; }
-  .badge.fuerte { background: #dcfce7; color: #166534; }
-  .badge.revisar { background: #fef9c3; color: #854d0e; }
-  .badge.nueva { background: #fee2e2; color: #991b1b; }
-  .nota { background: #f3f4f6; border-left: 4px solid var(--lavanda); padding: 0.8rem; border-radius: 6px; margin-top: 0.75rem; font-size: 0.86rem; color: #374151; }
-  .metrica { display: inline-block; background: #f3f4f6; border-radius: 8px; padding: 0.45rem 0.9rem; margin: 0.2rem; text-align: center; }
-  .metrica .v { font-size: 1.25rem; font-weight: 700; color: var(--violeta); }
-  .metrica .l { font-size: 0.72rem; color: #6b7280; }
-  .comparacion { display: flex; gap: 0.75rem; align-items: center; flex-wrap: wrap; }
-  .comparacion figure { text-align: center; }
-  .comparacion img { width: 150px; height: 150px; object-fit: cover; border-radius: 10px; border: 2px solid var(--lavanda); }
-  .comparacion figcaption { font-size: 0.78rem; color: #6b7280; margin-top: 0.25rem; }
-  .vs { font-size: 1.5rem; font-weight: 700; color: var(--violeta); }
+  :root { --bg:#0f1115; --card:#1a1e26; --txt:#e8eaf0; --dim:#9aa3b2; --ok:#35c46b; --warn:#e8b339; --new:#5aa2f0; --line:#2a303c; }
+  * { box-sizing: border-box; }
+  body { margin:0; font:15px/1.5 system-ui,-apple-system,Segoe UI,Roboto,sans-serif; background:var(--bg); color:var(--txt); }
+  header { padding:18px 22px; border-bottom:1px solid var(--line); }
+  h1 { font-size:19px; margin:0 0 4px; }
+  .sub { color:var(--dim); font-size:13px; }
+  main { display:grid; grid-template-columns: 1fr 1fr; gap:18px; padding:18px 22px; max-width:1100px; margin:0 auto; }
+  @media (max-width: 860px) { main { grid-template-columns: 1fr; } }
+  section { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:16px; }
+  h2 { font-size:15px; margin:0 0 10px; color:var(--dim); text-transform:uppercase; letter-spacing:.05em; }
+  .drop { border:1px dashed var(--line); border-radius:10px; padding:14px; text-align:center; color:var(--dim); cursor:pointer; }
+  .drop:hover { border-color:var(--new); }
+  input[type=file] { display:none; }
+  .thumbs { display:flex; flex-wrap:wrap; gap:8px; margin-top:10px; }
+  .thumbs img { width:64px; height:64px; object-fit:cover; border-radius:8px; border:1px solid var(--line); }
+  .cand { border:1px solid var(--line); border-radius:10px; padding:10px 12px; margin-bottom:10px; }
+  .cand .head { display:flex; justify-content:space-between; align-items:center; gap:10px; }
+  .badge { font-size:11px; padding:2px 8px; border-radius:999px; white-space:nowrap; }
+  .b-fuerte { background:rgba(53,196,107,.15); color:var(--ok); }
+  .b-revisar { background:rgba(232,179,57,.15); color:var(--warn); }
+  .b-nueva { background:rgba(90,162,240,.15); color:var(--new); }
+  .bar { height:8px; background:#232937; border-radius:6px; overflow:hidden; margin:8px 0 4px; }
+  .bar > i { display:block; height:100%; background:var(--new); }
+  .det { color:var(--dim); font-size:12px; }
+  .motivo { color:var(--dim); font-size:13px; margin-top:10px; }
+  .meta { color:var(--dim); font-size:12px; margin-top:8px; }
+  .ok-note { color:var(--ok); font-size:12px; }
+  canvas { display:none; }
 </style>
 </head>
 <body>
-
-<h1>🔍 Motor Visual — Demo v2 con fotos reales</h1>
-<p class="sub">
-  Prototipo independiente de reconocimiento de prendas. Motor híbrido:
-  pHash DCT + histograma HSV + gradientes + momentos + layout 3×3.
-  Todo el procesamiento es local en el navegador. Sin Supabase, sin inventario, sin datos comerciales.
-</p>
-
-<div class="panel">
-  <h2>📸 1. Referencias — fotos de prendas conocidas</h2>
-  <p style="font-size:0.88rem;color:#6b7280;margin-bottom:0.65rem;">
-    Subí fotos <strong>reales</strong> de prendas (desde tu celular o galería).
-    Contra estas se comparará la consulta. Tip: cargá 2 fotos de la misma prenda (frente/dorso) para probar el matching multi-ángulo.
-  </p>
-  <label class="etq">📁 Cargar referencias…
-    <input type="file" id="inputRef" accept="image/*" multiple />
-  </label>
-  <button class="sec" id="btnLimpiar">🗑 Limpiar todo</button>
-  <div class="galeria" id="galeriaRef"></div>
-  <canvas class="oculto" id="canvasProc"></canvas>
-</div>
-
-<div class="panel">
-  <h2>🔎 2. Consulta — foto de la prenda a identificar</h2>
-  <div style="display:flex;gap:1.5rem;flex-wrap:wrap;align-items:flex-start;">
-    <div>
-      <label class="etq">📷 Tomar foto / seleccionar
-        <input type="file" id="inputConsulta" accept="image/*" capture="environment" />
-      </label>
-      <div id="previewConsulta" style="margin-top:0.65rem;">
-        <p style="color:#9ca3af;font-size:0.88rem;">Sin foto todavía.</p>
-      </div>
-    </div>
-    <div>
-      <button id="btnProcesar" disabled>⚡ Procesar y buscar</button>
-      <div id="estado" style="margin-top:0.6rem;font-size:0.88rem;color:#6b7280;"></div>
-    </div>
+<header>
+  <h1>Motor Visual — Tienda-Stock</h1>
+  <div class="sub">
+    Demo del motor canónico (<code>motor-visual/src</code>, generado a <code>demo/motor/</code>).
+    Procesamiento local en el navegador · sin APIs pagas · sin WebGPU · sin CLIP.
   </div>
-</div>
+</header>
+<main>
+  <section>
+    <h2>1 · Catálogo del comercio (fotos de referencia)</h2>
+    <label class="drop" for="catalogo">
+      Elegí fotos de prendas ya registradas<br /><span class="ok-note">se extraen descriptores, no se sube nada</span>
+      <input id="catalogo" type="file" accept="image/*" multiple />
+    </label>
+    <div class="thumbs" id="thumbsCatalogo"></div>
+    <div class="meta" id="estadoCatalogo">Catálogo vacío.</div>
 
-<div class="panel" id="panelComp" style="display:none;">
-  <h2>🆚 Comparación visual (consulta vs mejor candidato)</h2>
-  <div class="comparacion" id="zonaComparacion"></div>
-</div>
+    <h2 style="margin-top:18px">2 · Foto a identificar</h2>
+    <label class="drop" for="consulta">
+      Elegí (o sacá) la foto de la prenda<br /><span class="ok-note">cámara o galería</span>
+      <input id="consulta" type="file" accept="image/*" capture="environment" />
+    </label>
+    <div class="thumbs" id="thumbConsulta"></div>
+    <div class="motivo" id="motivo"></div>
+    <div class="meta" id="tiempos"></div>
+    <div class="meta">
+      ⚠️ El score es similitud visual, <b>no</b> probabilidad de acierto.
+      El motor no infiere talles ni registra stock: eso lo confirma siempre el comerciante.
+    </div>
+  </section>
 
-<div class="panel" id="panelRes" style="display:none;">
-  <h2>📋 3. Resultados</h2>
-  <div id="sugerencia"></div>
-  <div id="metricas" style="margin:0.65rem 0;"></div>
-  <div id="listaCandidatos"></div>
-  <div class="nota">
-    ⚠️ Los scores son <strong>similitud visual</strong>, NO probabilidades de acierto.
-    El motor no infiere talle, variante ni cantidad. La confirmación siempre es del comerciante.
-    El motor <strong>nunca</strong> modifica el stock automáticamente.
-  </div>
-</div>
-
-<div class="panel" id="panelSesion" style="display:none;">
-  <h2>📊 4. Sesión</h2>
-  <div id="metricasSesion"></div>
-</div>
+  <section>
+    <h2>Candidatos (top 3)</h2>
+    <div id="candidatos"><div class="det">Todavía sin consulta.</div></div>
+  </section>
+</main>
 
 <script type="module">
-// ─── Motor híbrido v2 (pHash + HSV + gradientes + momentos + layout 3×3) ───
-const VERSION = 'motor-visual/2.0.0-demo';
-const UMBRAL_FUERTE = 0.78, UMBRAL_DEBIL = 0.55;
+import {
+  MotorInventario,
+  normalizarImagen,
+  extraerCaracteristicas,
+} from './motor/index.js';
 
-function aGris(d, w, h) {
-  const s = new Float32Array(w * h);
-  for (let i = 0, j = 0; i < d.length; i += 4, j++) s[j] = 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2];
-  return s;
-}
-
-function pHash(d, w, h) {
-  const N = 32, g = aGris(d, w, h), b = new Float32Array(N * N), rx = w / N, ry = h / N;
-  for (let y = 0; y < N; y++) for (let x = 0; x < N; x++)
-    b[y * N + x] = g[Math.min(h - 1, Math.floor(y * ry)) * w + Math.min(w - 1, Math.floor(x * rx))];
-  const c = new Float32Array(N * N);
-  for (let u = 0; u < N; u++) for (let t = 0; t < N; t++) c[u * N + t] = Math.cos(((2 * t + 1) * u * Math.PI) / (2 * N));
-  const m = new Float32Array(N * N), o = new Float32Array(N * N);
-  for (let y = 0; y < N; y++) for (let u = 0; u < N; u++) { let s = 0; for (let t = 0; t < N; t++) s += b[y * N + t] * c[u * N + t]; m[y * N + u] = s; }
-  for (let x = 0; x < N; x++) for (let v = 0; v < N; v++) { let s = 0; for (let t = 0; t < N; t++) s += m[t * N + x] * c[v * N + t]; o[v * N + x] = s; }
-  const cf = [];
-  for (let y = 0; y < 8; y++) for (let x = 0; x < 8; x++) { if (!x && !y) continue; cf.push(o[y * N + x]); }
-  const so = [...cf].sort((a, b2) => a - b2), md = so[Math.floor(so.length / 2)];
-  let hh = 0n; for (const v of cf) { hh <<= 1n; if (v > md) hh |= 1n; }
-  return hh;
-}
-
-function hamming(a, b) { let x = a ^ b, c = 0; while (x) { c += Number(x & 1n); x >>= 1n; } return c; }
-
-function hsv(d) {
-  const H = new Float32Array(12), S = new Float32Array(6), V = new Float32Array(6), n = d.length / 4;
-  for (let i = 0; i < d.length; i += 4) {
-    const r = d[i] / 255, g = d[i + 1] / 255, b = d[i + 2] / 255;
-    const mx = Math.max(r, g, b), mn = Math.min(r, g, b), df = mx - mn;
-    let hh = 0;
-    if (df > 0) { if (mx === r) hh = ((g - b) / df) % 6; else if (mx === g) hh = (b - r) / df + 2; else hh = (r - g) / df + 4; hh /= 6; if (hh < 0) hh += 1; }
-    H[Math.min(11, Math.floor(hh * 12))]++; S[Math.min(5, Math.floor((mx === 0 ? 0 : df / mx) * 6))]++; V[Math.min(5, Math.floor(mx * 6))]++;
-  }
-  for (let i = 0; i < 12; i++) H[i] /= n;
-  for (let i = 0; i < 6; i++) { S[i] /= n; V[i] /= n; }
-  return { H, S, V };
-}
-
-function gradientes(d, w, h) {
-  const g = aGris(d, w, h), bins = new Float32Array(8);
-  for (let y = 1; y < h - 1; y++) for (let x = 1; x < w - 1; x++) {
-    const i = y * w + x, gx = g[i + 1] - g[i - 1], gy = g[i + w] - g[i - w];
-    const mag = Math.sqrt(gx * gx + gy * gy);
-    if (mag < 8) continue;
-    let ang = Math.atan2(gy, gx); if (ang < 0) ang += Math.PI;
-    bins[Math.min(7, Math.floor((ang / Math.PI) * 8))] += mag;
-  }
-  const s = bins.reduce((a, b) => a + b, 0);
-  if (s > 0) for (let i = 0; i < 8; i++) bins[i] /= s;
-  return bins;
-}
-
-function momentos(d) {
-  const n = d.length / 4;
-  let sr = 0, sg = 0, sb = 0;
-  for (let i = 0; i < d.length; i += 4) { sr += d[i]; sg += d[i + 1]; sb += d[i + 2]; }
-  const mR = sr / n, mG = sg / n, mB = sb / n;
-  let vR = 0, vG = 0, vB = 0;
-  for (let i = 0; i < d.length; i += 4) { vR += (d[i] - mR) ** 2; vG += (d[i + 1] - mG) ** 2; vB += (d[i + 2] - mB) ** 2; }
-  return [mR / 255, mG / 255, mB / 255, Math.sqrt(vR / n) / 255, Math.sqrt(vG / n) / 255, Math.sqrt(vB / n) / 255];
-}
-
-function layout(d, w, h) {
-  const G = 3, cw = Math.floor(w / G), ch = Math.floor(h / G), v = [];
-  for (let cy = 0; cy < G; cy++) for (let cx = 0; cx < G; cx++) {
-    let sr = 0, sg = 0, sb = 0, n = 0;
-    for (let y = cy * ch; y < (cy + 1) * ch; y++) for (let x = cx * cw; x < (cx + 1) * cw; x++) {
-      const i = (y * w + x) * 4; sr += d[i]; sg += d[i + 1]; sb += d[i + 2]; n++;
-    }
-    v.push(sr / n / 255, sg / n / 255, sb / n / 255);
-  }
-  const vec = new Float32Array(v), nm = Math.sqrt(vec.reduce((a, x) => a + x * x, 0));
-  if (nm > 0) for (let i = 0; i < vec.length; i++) vec[i] /= nm;
-  return vec;
-}
-
-function extraer(d, w, h) {
-  return { hash: pHash(d, w, h), hsv: hsv(d), grad: gradientes(d, w, h), mom: momentos(d), lay: layout(d, w, h) };
-}
-
-function similitud(a, b) {
-  const sHash = 1 - hamming(a.hash, b.hash) / 64;
-  const it = (x, y) => { let s = 0; for (let i = 0; i < x.length; i++) s += Math.min(x[i], y[i]); return s; };
-  const sColor = (it(a.hsv.H, b.hsv.H) + it(a.hsv.S, b.hsv.S) + it(a.hsv.V, b.hsv.V)) / 3;
-  let dp = 0, nx = 0, ny = 0;
-  for (let i = 0; i < 8; i++) { dp += a.grad[i] * b.grad[i]; nx += a.grad[i] * a.grad[i]; ny += b.grad[i] * b.grad[i]; }
-  const sGrad = (nx && ny) ? dp / (Math.sqrt(nx) * Math.sqrt(ny)) : 0;
-  const d = Math.sqrt(a.mom.reduce((acc, v, i) => acc + (v - b.mom[i]) ** 2, 0));
-  const sMom = Math.max(0, 1 - d / Math.sqrt(6));
-  let dp2 = 0; for (let i = 0; i < a.lay.length; i++) dp2 += a.lay[i] * b.lay[i];
-  const sLay = Math.max(0, Math.min(1, dp2));
-  const score = 0.12 * sHash + 0.33 * sColor + 0.15 * sGrad + 0.15 * sMom + 0.25 * sLay;
-  return { score, sHash, sColor, sGrad, sMom, sLay };
-}
-
-// ─── Estado ────────────────────────────────────────────────────────
-const referencias = [];
-let datosConsulta = null;
-const stats = { procesadas: 0, fuertes: 0, revisiones: 0, nuevas: 0, tiempoTotal: 0, confirmadas: 0, rechazadas: 0 };
+const motor = new MotorInventario();
+const catalogo = [];
 
 const $ = (id) => document.getElementById(id);
-const canvas = $('canvasProc');
 
-function cargarEnCanvas(img) {
-  const escala = Math.min(1, 512 / Math.max(img.width, img.height));
-  const w = Math.round(img.width * escala), h = Math.round(img.height * escala);
-  canvas.width = w; canvas.height = h;
-  canvas.getContext('2d').drawImage(img, 0, 0, w, h);
-  return { w, h };
+async function aDescriptor(file) {
+  const t0 = performance.now();
+  const norm = await normalizarImagen({ blob: file });
+  if (!norm.ok) throw new Error(norm.error.detalle);
+  const car = extraerCaracteristicas(norm.valor);
+  if (!car.ok) throw new Error(car.error.detalle);
+  return { caracteristicas: car.valor, ms: performance.now() - t0 };
 }
 
-function fileToImage(file) {
-  return new Promise((res, rej) => {
-    const img = new Image();
-    img.onload = () => { URL.revokeObjectURL(img.src); res(img); };
-    img.onerror = rej;
-    img.src = URL.createObjectURL(file);
-  });
+function badge(estado) {
+  const map = {
+    coincidencia_fuerte: ['b-fuerte', 'coincidencia fuerte'],
+    revisar_candidatos: ['b-revisar', 'revisar candidatos'],
+    prenda_nueva: ['b-nueva', 'prenda nueva'],
+  };
+  const [cls, txt] = map[estado] ?? ['b-revisar', estado];
+  return `<span class="badge ${cls}">${txt}</span>`;
 }
 
-$('inputRef').addEventListener('change', async (e) => {
+$('catalogo').addEventListener('change', async (e) => {
   for (const file of e.target.files) {
-    const img = await fileToImage(file);
-    const { w, h } = cargarEnCanvas(img);
-    const ctx = canvas.getContext('2d');
-    const d = ctx.getImageData(0, 0, w, h).data;
-    referencias.push({
-      id: `ref-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
-      nombre: file.name, url: URL.createObjectURL(file),
-      car: extraer(d, w, h),
-    });
+    try {
+      const { caracteristicas, ms } = await aDescriptor(file);
+      catalogo.push({
+        referenciaId: `ref-${catalogo.length + 1}`,
+        modeloId: `modelo-${catalogo.length + 1}`,
+        metadata: { nombreGenerico: file.name.replace(/\.[^.]+$/, '') },
+        caracteristicas,
+      });
+      const img = document.createElement('img');
+      img.src = URL.createObjectURL(file);
+      $('thumbsCatalogo').appendChild(img);
+    } catch (err) {
+      alert(`No se pudo procesar ${file.name}: ${err.message}`);
+    }
   }
-  renderRef();
-  e.target.value = '';
+  motor.sincronizar(catalogo);
+  $('estadoCatalogo').textContent =
+    `Catálogo: ${motor.cantidad} referencia(s), descriptores en memoria (no se descargan fotos).`;
 });
 
-function renderRef() {
-  $('galeriaRef').innerHTML = referencias.map((r) => `
-    <div class="it"><img src="${r.url}" alt="${r.nombre}" /><div class="cap">${r.nombre}</div></div>
-  `).join('') || '<p style="color:#9ca3af;">Sin referencias.</p>';
-  actualizarBoton();
-}
-
-$('btnLimpiar').addEventListener('click', () => {
-  referencias.length = 0; datosConsulta = null;
-  $('galeriaRef').innerHTML = '<p style="color:#9ca3af;">Sin referencias.</p>';
-  $('previewConsulta').innerHTML = '<p style="color:#9ca3af;font-size:0.88rem;">Sin foto todavía.</p>';
-  $('panelRes').style.display = 'none';
-  $('panelComp').style.display = 'none';
-  actualizarBoton();
-});
-
-$('inputConsulta').addEventListener('change', async (e) => {
+$('consulta').addEventListener('change', async (e) => {
   const file = e.target.files[0];
   if (!file) return;
-  const img = await fileToImage(file);
-  const url = URL.createObjectURL(file);
-  const { w, h } = cargarEnCanvas(img);
-  const ctx = canvas.getContext('2d');
-  const d = ctx.getImageData(0, 0, w, h).data;
-  datosConsulta = { nombre: file.name, url, car: extraer(d, w, h) };
-  $('previewConsulta').innerHTML = `
-    <img src="${url}" style="width:170px;height:170px;object-fit:cover;border-radius:10px;border:2px solid var(--violeta);" />
-    <div style="font-size:0.82rem;color:#6b7280;margin-top:0.3rem;">${file.name} (${w}×${h}px)</div>`;
-  actualizarBoton();
-});
+  $('thumbConsulta').innerHTML = '';
+  const img = document.createElement('img');
+  img.src = URL.createObjectURL(file);
+  $('thumbConsulta').appendChild(img);
 
-function actualizarBoton() {
-  $('btnProcesar').disabled = !(datosConsulta && referencias.length > 0);
-}
+  try {
+    const res = await motor.sugerirDetallado({ blob: file });
+    if (!res.ok) {
+      $('candidatos').innerHTML = `<div class="det">Error: ${res.error.detalle}</div>`;
+      $('motivo').textContent = 'Podés continuar manualmente (elegir el modelo a mano).';
+      return;
+    }
+    const { sugerencias, tiempoExtraccionMs, tiempoBusquedaMs, tiempoTotalMs, candidatosEvaluados } = res.valor;
 
-$('btnProcesar').addEventListener('click', () => {
-  if (!datosConsulta || !referencias.length) return;
-  const t0 = performance.now();
+    if (candidatosEvaluados === 0) {
+      $('candidatos').innerHTML = '<div class="det">Cargá primero fotos al catálogo.</div>';
+      return;
+    }
 
-  const resultados = referencias
-    .map((r) => ({ ...r, sim: similitud(datosConsulta.car, r.car) }))
-    .sort((a, b) => b.sim.score - a.sim.score);
+    $('candidatos').innerHTML = sugerencias.length
+      ? sugerencias.map((s, i) => `
+        <div class="cand">
+          <div class="head">
+            <b>#${i + 1} ${s.explicacion.split(' — ')[0]}</b>
+            ${badge(s.estado)}
+          </div>
+          <div class="bar"><i style="width:${Math.round(s.score * 100)}%"></i></div>
+          <div class="det">
+            similitud ${(s.score * 100).toFixed(1)}% ·
+            color ${(s.desglose.scoreColor * 100).toFixed(0)}% ·
+            estructura ${(s.desglose.scoreLayout * 100).toFixed(0)}% ·
+            textura ${(s.desglose.scoreGradientes * 100).toFixed(0)}% ·
+            forma ${(s.desglose.scoreHash * 100).toFixed(0)}% ·
+            paleta ${(s.desglose.scoreMomentos * 100).toFixed(0)}%
+          </div>
+          <div class="det">variante: ${s.varianteId ?? 'sin variante cargada (nunca se infiere talle)'} · ${s.versionDescriptor}</div>
+        </div>`)
+      : '<div class="det">Sin candidatos.</div>';
 
-  const ms = performance.now() - t0;
-  const mejor = resultados[0];
-
-  let sugerencia, badge, motivo;
-  if (mejor && mejor.sim.score >= UMBRAL_FUERTE) {
-    sugerencia = 'coincidencia_fuerte'; badge = 'fuerte';
-    motivo = 'La foto coincide fuertemente con una prenda registrada. Confirmá que es la misma antes de asociarla.';
-    stats.fuertes++;
-  } else if (mejor && mejor.sim.score >= UMBRAL_DEBIL) {
-    sugerencia = 'revisar_candidatos'; badge = 'revisar';
-    motivo = 'Hay prendas parecidas pero no se puede decidir automáticamente. Revisá las alternativas y confirmá cuál es.';
-    stats.revisiones++;
-  } else {
-    sugerencia = 'prenda_nueva'; badge = 'nueva';
-    motivo = 'No se encontraron coincidencias suficientes. Probablemente sea una prenda nueva.';
-    stats.nuevas++;
+    $('motivo').textContent = sugerencias[0]
+      ? `Sugerencia: ${sugerencias[0].estado.replace('_', ' ')}. Confirmá siempre antes de asociar la prenda.`
+      : '';
+    $('tiempos').textContent =
+      `Procesamiento: extracción ${tiempoExtraccionMs.toFixed(1)} ms · búsqueda ${tiempoBusquedaMs.toFixed(1)} ms · total ${tiempoTotalMs.toFixed(1)} ms · ${candidatosEvaluados} candidatos evaluados`;
+  } catch (err) {
+    $('candidatos').innerHTML = `<div class="det">Error: ${err.message}</div>`;
   }
-
-  stats.procesadas++; stats.tiempoTotal += ms;
-  $('panelRes').style.display = 'block';
-  $('panelSesion').style.display = 'block';
-
-  $('sugerencia').innerHTML = `
-    <div class="badge ${badge}" style="font-size:1rem;margin-bottom:0.5rem;">
-      ${sugerencia === 'coincidencia_fuerte' ? '✅ Posible coincidencia' : sugerencia === 'revisar_candidatos' ? '🤔 Revisar candidatos' : '🆕 Probable prenda nueva'}
-    </div>
-    <p style="margin-bottom:0.65rem;">${motivo}</p>`;
-
-  $('metricas').innerHTML = `
-    <div class="metrica"><div class="v">${ms.toFixed(1)}ms</div><div class="l">Tiempo</div></div>
-    <div class="metrica"><div class="v">${referencias.length}</div><div class="l">Evaluados</div></div>
-    <div class="metrica"><div class="v">${(mejor.sim.score * 100).toFixed(0)}%</div><div class="l">Mejor score</div></div>`;
-
-  // Comparación visual
-  if (mejor) {
-    $('panelComp').style.display = 'block';
-    $('zonaComparacion').innerHTML = `
-      <figure><img src="${datosConsulta.url}" alt="consulta" /><figcaption>Consulta: ${datosConsulta.nombre}</figcaption></figure>
-      <div class="vs">VS</div>
-      <figure><img src="${mejor.url}" alt="${mejor.nombre}" /><figcaption>Mejor: ${mejor.nombre}<br/>score ${(mejor.sim.score * 100).toFixed(1)}%</figcaption></figure>`;
-  }
-
-  $('listaCandidatos').innerHTML = resultados.slice(0, 5).map((r, i) => `
-    <div class="candidato ${i === 0 ? 'top1' : ''}">
-      <img src="${r.url}" alt="${r.nombre}" />
-      <div class="info">
-        <strong>${i === 0 ? '🥇' : i === 1 ? '🥈' : i === 2 ? '🥉' : `#${i + 1}`} ${r.nombre}</strong>
-        <div class="barra"><div style="width:${(r.sim.score * 100).toFixed(0)}%"></div></div>
-        <div style="font-size:0.78rem;color:#6b7280;">
-          score: <strong>${(r.sim.score * 100).toFixed(1)}%</strong> ·
-          hash ${(r.sim.sHash * 100).toFixed(0)}% · color ${(r.sim.sColor * 100).toFixed(0)}% ·
-          textura ${(r.sim.sGrad * 100).toFixed(0)}% · layout ${(r.sim.sLay * 100).toFixed(0)}%
-        </div>
-      </div>
-      <div style="display:flex;gap:0.35rem;">
-        <button class="ok" style="font-size:0.78rem;padding:0.35rem 0.65rem;" data-ok="${r.nombre}">✅ Es esta</button>
-        <button class="no" style="font-size:0.78rem;padding:0.35rem 0.65rem;" data-no="${r.nombre}">❌ No es</button>
-      </div>
-    </div>`).join('') || '<p style="color:#9ca3af;">Sin candidatos.</p>';
-
-  $('listaCandidatos').querySelectorAll('[data-ok]').forEach((b) =>
-    b.addEventListener('click', () => {
-      stats.confirmadas++;
-      b.textContent = '✅ Confirmada';
-      b.disabled = true;
-      renderSesion(ms);
-    }));
-  $('listaCandidatos').querySelectorAll('[data-no]').forEach((b) =>
-    b.addEventListener('click', () => {
-      stats.rechazadas++;
-      b.textContent = '❌ Rechazada';
-      b.disabled = true;
-      renderSesion(ms);
-    }));
-
-  renderSesion(ms);
 });
-
-function renderSesion() {
-  $('metricasSesion').innerHTML = `
-    <div class="metrica"><div class="v">${stats.procesadas}</div><div class="l">Procesadas</div></div>
-    <div class="metrica"><div class="v">${stats.fuertes}</div><div class="l">Fuertes</div></div>
-    <div class="metrica"><div class="v">${stats.revisiones}</div><div class="l">A revisar</div></div>
-    <div class="metrica"><div class="v">${stats.nuevas}</div><div class="l">Nuevas</div></div>
-    <div class="metrica"><div class="v">${stats.confirmadas}</div><div class="l">Confirmadas</div></div>
-    <div class="metrica"><div class="v">${stats.rechazadas}</div><div class="l">Rechazadas</div></div>
-    <div class="metrica"><div class="v">${stats.procesadas ? (stats.tiempoTotal / stats.procesadas).toFixed(1) : 0}ms</div><div class="l">Tiempo prom.</div></div>
-    <div class="metrica"><div class="v">${VERSION}</div><div class="l">Versión</div></div>`;
-}
 </script>
 </body>
 </html>

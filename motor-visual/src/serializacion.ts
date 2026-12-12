@@ -168,7 +168,7 @@ export function deserializarCaracteristicas(
   const histS = aFloat32(d.histS, 6);
   const histV = aFloat32(d.histV, 6);
   const grad = aFloat32(d.grad, 8);
-  const layoutCeldas = aFloat32(d.layout, 36);
+  const layoutCeldas = aFloat32(d.layout, 27); // DIMS_LAYOUT (3×3×3)
   const descriptor = aFloat32(d.descriptor, null);
   const mom = d.momentos;
 

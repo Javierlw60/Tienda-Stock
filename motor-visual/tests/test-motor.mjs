@@ -117,7 +117,7 @@ console.log('1. Consistencia básica');
   const b = extraer(prenda({ color: [200, 40, 40], fondo: [240, 240, 240] }));
   verificar('misma prenda, misma foto', score(a, b) > 0.99, `score=${score(a, b).toFixed(3)}`);
   verificar('descriptor combinado normalizado', Math.abs(Math.hypot(...a.descriptor) - 1) < 1e-4, 'norma L2 = 1');
-  verificar('layout tiene 36 dims', a.layout.celdas.length === DIMS_LAYOUT, `${a.layout.celdas.length}`);
+  verificar('layout tiene las dims canónicas', a.layout.celdas.length === DIMS_LAYOUT, `${a.layout.celdas.length}`);
 
   const c = extraer(prenda({ color: [200, 40, 40], fondo: [240, 240, 240] }));
   verificar('determinista', score(a, c) === score(a, b), 'mismo score en corridas idénticas');

@@ -1,10 +1,10 @@
 # MOTOR-VISUAL.md — Documentación técnica del Motor de Reconocimiento Visual
 
 > Módulo: `motor-visual/`
-> Versión: `motor-visual/1.0.0`
-> Rama: `mimo/02-motor-visual`
-> Autor: MiMo (Fase 2A)
-> Fecha: 2026-12-01
+> Versión: `motor-visual/2.0.0` (formato de descriptor `2`)
+> Rama: `mimo/03-motor-visual-definitivo` (Fase 2A.3, 2026-12-13)
+> Historia: `mimo/02-motor-visual` (Fase 2A, 2026-12-01)
+> Autor: MiMo
 
 ---
 
@@ -26,19 +26,35 @@ una sugerencia de decisión (coincidencia fuerte / revisar / prenda nueva).
 
 ```
 motor-visual/
-├── src/
-│   ├── types.ts          Interfaces públicas (tipos de datos)
+├── src/                        ← IMPLEMENTACIÓN CANÓNICA (única)
+│   ├── types.ts          Interfaces públicas + FORMATO_DESCRIPTOR + config
 │   ├── preprocess.ts     Normalización de imagen (resize, orientación, RGBA)
-│   ├── features.ts       Extracción de características (pHash, HSV, gradientes, momentos)
-│   ├── similarity.ts     Métricas de similitud (hash, color, gradientes, momentos)
-│   ├── matcher.ts        Índice visual, búsqueda, ranking, umbrales, decisión
+│   ├── layout.ts         Descriptor espacial 3×3 (canónico)
+│   ├── features.ts       Extracción: pHash, HSV, gradientes, momentos + layout
+│   ├── similarity.ts     Similitud: hash, color, gradientes, momentos, layout
+│   ├── serializacion.ts  Serialización versionada de descriptores y catálogos
+│   ├── matcher.ts        Índice, ranking, ventana mínima, decisión
+│   ├── adaptador.ts      Puente con app/lib/inventario/motor.ts
 │   └── index.ts          API pública del módulo
 ├── demo/
-│   └── index.html        Prototipo standalone (sin build, sin dependencias)
+│   ├── index.html        Demo en navegador (consume demo/motor/)
+│   └── motor/*.js        GENERADO desde src/ por scripts/build-demo.mjs
+├── scripts/
+│   └── build-demo.mjs    Genera demo/motor/ desde src/ (sin copiar lógica)
 ├── tests/
-│   └── test-motor.mjs    Pruebas ejecutables con Node.js puro
-└── MOTOR-VISUAL.md       Este documento
+│   ├── ts-loader.mjs     Permite correr los tests contra src/ (TS canónico)
+│   ├── smoke.mjs         Prueba de humo
+│   ├── test-motor.mjs    Robustez (sintético)
+│   ├── rendimiento.mjs   Escala 100–5000 modelos (sintético)
+│   ├── eval-motor.mjs    Fotos reales (calibración/evaluación separadas)
+│   └── fotos/            Dataset de evaluación (no va en Git; ver PRESENCIA.md)
+├── MOTOR-VISUAL.md                     Este documento
+└── ../../MOTOR-VISUAL-INTEGRACION.md   Cómo conectar con el inventario
 ```
+
+> **Principio de unicidad:** los tests y la demo consumen SIEMPRE el mismo
+> algoritmo (`src/`). `demo/motor/` es un artefacto generado por
+> `scripts/build-demo.mjs`; no contiene lógica propia.
 
 **Principio de desacoplamiento:** el módulo NO importa nada de `app/`, no accede
 a Supabase, no conoce la base de datos, ni autenticación, ni inventario. Se
@@ -49,10 +65,10 @@ comunica solo mediante sus tipos públicos (`PrendaReferencia`, `ResultadoBusque
 ```
 Foto (File/Blob/ImageData)
   → normalizarImagen()         resize proporcional, orientación EXIF, RGBA
-  → extraerCaracteristicas()   pHash + HSV + gradientes + momentos + colores dominantes
-  → calcularSimilitud()        score ponderado vs cada referencia
-  → buscar()                   ranking + umbrales + sugerencia
-  → ResultadoBusqueda          candidatos[], mejor, sugerencia, motivo
+  → extraerCaracteristicas()   pHash + HSV + gradientes + momentos + layout 3×3
+  → calcularSimilitud()        score ponderado vs cada referencia (con desglose)
+  → buscar()                   ranking + ventana mínima + sugerencia
+  → ResultadoBusqueda          candidatos[], mejor, sugerencia, motivo, tiempos
 ```
 
 ## 4. Características extraídas
@@ -300,3 +316,28 @@ RLS, autenticación, empleados, onboarding, dashboard, PWA, `package.json`.
 - No mezcla datos de diferentes comercios
 - No confirma coincidencias automáticamente
 - No presenta scores como probabilidades
+
+---
+
+## Anexo — Fase 2A.3 (motor definitivo, 2026-12-13)
+
+Cambios respecto de la versión 1.0.0 documentada arriba:
+
+1. **Layout 3×3 canónico** en `src/layout.ts` (antes solo vivía en los scripts
+   de evaluación y en la demo). 9 celdas × 4 dimensiones (media RGB + magnitud
+   de gradiente), normalización L2, similitud coseno.
+2. **Descriptor combinado con normalización por bloque** (histograma,
+   gradientes, momentos, layout) para que ningún bloque domine por escala.
+3. **Serialización versionada** (`FORMATO_DESCRIPTOR = 2`): los descriptores
+   guardados se reutilizan sin re-descargar fotos; los de formato anterior se
+   regeneran explícitamente desde la foto (error `VERSION_DESCRIPTOR`).
+4. **Decisión con ventana mínima**: `coincidencia_fuerte` exige superar al
+   segundo candidato por `margenMinimo`. Si no, `revisar_candidatos`.
+   `revisar_candidatos` y `prenda_nueva` se mantienen como estados distintos.
+5. **Tiempos separados** de extracción y búsqueda, explicación por candidato,
+   y `varianteId` solo trasladado desde el catálogo (nunca inferido).
+6. **Adaptador de integración** (`src/adaptador.ts`): ver
+   `MOTOR-VISUAL-INTEGRACION.md`.
+
+Pesos y umbrales: **PROVISIONALES** (ver `EVALUACION-MOTOR-VISUAL.md` §12).
+No fijar valores definitivos sin fotos propias del comercio.

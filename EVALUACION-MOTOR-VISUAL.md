@@ -195,6 +195,190 @@ la rama original `mimo/02-motor-visual`.
 - **Casos no cubiertos aún:** misma prenda doblada vs colgada; estampados
   muy similares entre sí; talles distintos del mismo modelo (el motor NO debe
   distinguirlos: eso lo define el comerciante).
-- `src/features.ts` y `src/matcher.ts` quedaron sin el descriptor de layout en
-  TypeScript canónico; el algoritmo está probado en los harness y la demo v2.
-  Integración pendiente: agregar `layout()` a `features.ts` y actualizar pesos.
+- ~~`src/features.ts` y `src/matcher.ts` quedaron sin el descriptor de layout en
+  TypeScript canónico~~ → **RESUELTO en Fase 2A.3** (ver §11).
+
+---
+
+# Fase 2A.3 — Motor C definitivo en TypeScript canónico (2026-12-13)
+
+Rama: `mimo/03-motor-visual-definitivo` (desde `05acbf2`).
+Extractor: `motor-visual/2.0.0` · formato de descriptor: `2`.
+
+## 11. Qué cambió respecto de esta evaluación
+
+El algoritmo "Motor C" (clásico + layout 3×3) que aquí se evaluó vive en los
+scripts **pasó a ser la implementación canónica** en `motor-visual/src/`:
+
+- `src/layout.ts` — descriptor espacial 3×3 (9 celdas × media RGB + magnitud de
+  gradiente, normalización L2, similitud coseno). Es la única implementación.
+- `src/features.ts` — el descriptor combinado ahora incluye layout, con
+  normalización por bloque (histograma, gradientes, momentos, layout) y luego
+  L2 global.
+- `src/types.ts` — `FORMATO_DESCRIPTOR = 2`, pesos con `layout` y ventana
+  mínima `margenMinimo` entre 1° y 2° candidato. **Pesos y umbrales siguen
+  siendo PROVISIONALES** (ver §12 para lo que haría falta para fijarlos).
+- `src/serializacion.ts` — descriptores serializados con versión; formato
+  anterior → regeneración explícita desde la foto.
+- `src/matcher.ts` — `coincidencia_fuerte` exige superar al segundo candidato
+  por `margenMinimo`; si no, `revisar_candidatos`.
+- **Todos los tests y la demo consumen ese mismo motor** (`tests/ts-loader.mjs`
+  resuelve los imports en Node; `scripts/build-demo.mjs` genera `demo/motor/`
+  desde `src/`). No quedan copias independientes del algoritmo.
+
+## 12. Resultados REALES de esta fase (salida de los harness)
+
+> ⚠️ Honestidad metodológica: lo que sigue es la salida literal de las
+> corridas en este entorno. Las suites sintéticas y de rendimiento corrieron;
+> la evaluación con fotos reales depende de tener el dataset descargado (ver §13).
+
+### 12.1 Suites sintéticas (`node --import ./tests/ts-loader.mjs tests/test-motor.mjs`)
+
+26/26 verificaciones ✅. Contratos probados (no números mágicos):
+
+| Caso | Score | Estado resultante |
+|---|---|---|
+| Misma foto idéntica | 1.000 | coincidencia_fuerte |
+| Cambio de iluminación (+35%) | 0.926 | coincidencia_fuerte |
+| Cambio de fondo (claro→oscuro) | 0.795 | revisar_candidatos (sigue siendo top-1) |
+| Distinta distancia (prenda al 70%) | 0.841 | coincidencia_fuerte |
+| Baja calidad (ruido + desenfoque) | 0.974 | coincidencia_fuerte |
+| Prenda doblada/desplazada | 0.920 | coincidencia_fuerte |
+| Dos candidatos casi idénticos (margen 0.004) | — | revisar_candidatos (no decide sola) |
+| Prenda desconocida (color/forma distintos) | 0.703 | **nunca** coincidencia_fuerte |
+| Prenda muy distinta | 0.528 | prenda_nueva (sin "mejor" sugerido) |
+| Descriptor viejo (formato 1) | — | error `VERSION_DESCRIPTOR` + regeneración |
+| Descriptor corrupto / imagen 0×0 / buffer inconsistente | — | errores tipados, sin excepciones |
+
+También se verifica explícitamente que **no se infiere talle/variante**
+(`varianteId === null` sin dato del catálogo).
+
+### 12.2 Rendimiento (`tests/rendimiento.mjs`) — SINTÉTICO
+
+Pipeline completo (normalizar + extraer), imágenes generadas:
+
+| Tamaño de entrada | Extracción (promedio) |
+|---|---|
+| 512×512 | 34 ms |
+| 1024×768 | 21 ms |
+| 2048×1536 | 20 ms (se redimensiona a 512 antes de extraer) |
+
+Búsqueda (fuerza bruta, descriptores sintéticos, Node 22 desktop):
+
+| Modelos en catálogo | Búsqueda promedio | Peor caso |
+|---|---|---|
+| 100 | 0,6 ms | 2,3 ms |
+| 500 | 1,6 ms | 7,5 ms |
+| 1.000 | 2,8 ms | 4,1 ms |
+| 5.000 | 14,9 ms | 21,4 ms |
+
+En celular gama media esperar del orden de 3–5× estos valores. No se usó
+WebGPU, WASM ni dependencias externas.
+
+### 12.3 Evaluación con fotos reales (`tests/eval-motor.mjs`)
+
+El harness quedó reescrito para consumir el motor canónico y separar:
+
+- Top-1 / Top-3 sobre consultas con pareja real.
+- **Falsas coincidencias fuertes** (prenda única → grupo equivocado).
+- Rechazos de prenda única, **distinguiendo** `prenda_nueva` de
+  `revisar_candidatos` (esto último es revisión manual, NO rechazo correcto).
+- Consultas ambiguas (ventana entre 1° y 2° < margen).
+- Tiempos de extracción y de búsqueda por consulta.
+
+Con el split declarado (calibración: sujetador/remera/poncho — evaluación:
+jeans/refajo/campera). Salida literal de la corrida de esta fase contra `src/`
+(`node --import ./tests/ts-loader.mjs tests/eval-motor.mjs`, 8 fotos):
+
+```
+Fotos evaluadas: 8   Extracción: promedio 25.0 ms | mediana 23.8 ms
+
+CALIBRACIÓN (no son métricas):
+  mismo grupo: 0.807   distinto grupo: min 0.663 .. max 0.753 (n=5)
+
+EVALUACIÓN:
+  Consultas: 4 (con pareja real: 2, prendas únicas: 2)
+  Top-1: 2/2   Top-3: 2/2
+  Falsas coincidencias fuertes (prenda única → grupo equivocado): 0
+  Rechazos de prenda única: 0 como 'prenda_nueva' + 2 como 'revisar_candidatos'
+  Consultas ambiguas (ventana < 0.05): 4
+  Búsqueda: promedio 0.15 ms/consulta (catálogo de 7)
+
+  07-jeans-vista1: par real en posición 1 (0.824) | revisar_candidatos
+  08-jeans-vista2: par real en posición 1 (0.824) | revisar_candidatos
+  11-refajo      [única]: mejor=jeans-tommy (0.816) | revisar_candidatos
+  12-campera     [única]: mejor=sujetador-negro (0.776) | revisar_candidatos
+```
+
+Lectura honesta:
+
+- **Top-1 2/2 y Top-3 2/2** (consistente con el Motor C de la Fase 2A.2).
+- **0 falsas coincidencias fuertes.** La ventana mínima es deliberadamente
+  conservadora: las 4 consultas quedaron en `revisar_candidatos` porque el 2°
+  candidato queda a < 0.05 del primero (en 07-jeans la diferencia con el poncho
+  es de 0.001). Es el comportamiento deseado ante ambigüedad, pero implica que
+  con este dataset el motor casi nunca sugiere `coincidencia_fuerte` solo.
+- **Rechazos de prenda única:** ninguna cayó en `prenda_nueva`; ambas quedaron
+  en `revisar_candidatos` (revisión manual). Con este dataset pequeño no se
+  puede estimar la tasa de `prenda_nueva` correcta: hace falta fotos de prendas
+  realmente nuevas frente a catálogos grandes.
+- `margenMinimo = 0.05` es **provisional**: con más pares reales se verá si
+  conviene aflojarlo para que aparezcan coincidencias fuertes automáticas.
+
+### 12.4 Experimento de descriptor (evidencia para NO cambiar el layout)
+
+Se prototipó una variante de layout "Δcolor" (color relativo a la media
+global + gradiente) para intentar separar mejor "mismo modelo / distinto
+color" vs "mismo color / distinto modelo". Resultado sobre casos sintéticos:
+
+| Caso (sintético) | RGB+grad (36 dims) | Δcolor+grad | RGB puro (27 dims) ✅ |
+|---|---|---|---|
+| misma, luz distinta | 0.926 | 0.919 | 0.926 |
+| misma, fondo distinto | 0.795 | 0.520 | 0.795 |
+| misma, más lejos | 0.841 | 0.831 | 0.841 |
+| mismo modelo, color distinto | 0.824 | 0.769 | 0.824 |
+| mismo color, modelo distinto | 0.834 | 0.796 | 0.834 |
+| desconocida | 0.703 | 0.630 | 0.703 |
+
+Y sobre el dataset **real** (8 fotos, consultas con pareja):
+
+| Variante de layout | Top-1 | Top-3 |
+|---|---|---|
+| RGB+gradiente (36 dims) | 1/2 | 2/2 |
+| Δcolor+gradiente | (descartada antes) | — |
+| **RGB puro (27 dims) — elegida** | **2/2** | **2/2** |
+
+Decisión (con evidencia, no por capricho): **la implementación canónica usa
+media RGB por celda (27 dims)**, que además reproduce exactamente el "Motor C"
+evaluado en la Fase 2A.2. Las variantes quedan documentadas aquí; el
+experimento se corrió con un script temporal (no se incorpora al repositorio,
+las salidas están en estas tablas).
+
+## 13. Limitaciones declaradas
+
+- **Fotos reales:** se descargaron las 8 del conjunto base (Wikimedia Commons)
+  y se evaluaron (§12.3). Las 4 fotos Andino (buzo/camiseta frente-dorso, dos
+  pares más de misma prenda) siguen pendientes por rate-limit HTTP 429; el
+  harness las incorpora solas al regenerar `manifest.json`. **Las fotos NO se
+  suben a Git ni al bundle** (se recuperan con `bash tests/fotos/descargar.sh` +
+  `python3 tests/preparar_fotos.py`; la ruta usa `Special:FilePath` porque la
+  ruta directa a `upload.wikimedia.org` responde 429 desde IPs de nube).
+- **Dataset pequeño** (8 fotos, 2 pares de misma prenda física). Insuficiente
+  para fijar pesos o umbrales definitivos.
+- **Fotos no propias** (Wikimedia Commons). Faltan capturas del comercio real:
+  percha, mostrador, dobladas, distintas luces y fondos.
+- **Rendimiento medido en Node desktop**, no en celular real.
+
+## 14. Limitación conocida del motor clásico (medida, no oculta)
+
+Sobre casos sintéticos: `mismo color / distinto modelo` (0.834) puede quedar
+por encima de `mismo modelo / distinto color` (0.824). El motor clásico pondera
+color (los descriptores de layout también llevan color). Consecuencias y
+mitigación:
+
+- El top-3 suele contener a ambos candidatos; la ventana mínima fuerza
+  `revisar_candidatos` cuando son casi idénticos → el comerciante decide.
+- Mitigación recomendada: agrupar fotos por `modeloId` (varias fotos/variantes
+  por modelo) y mostrar el desglose por componente en la UI.
+- Mitigación futura: motor semántico (CLIP, §Motor B) como refuerzo. No es
+  requisito actual y no se instaló en esta fase.

@@ -1,35 +1,38 @@
 /**
  * Descriptor de layout espacial 3×3 — implementación canónica.
  *
- * Divide la imagen normalizada en una grilla de 3×3 y resume cada celda con:
- *   - media de color (R, G, B en 0..1)
- *   - magnitud media de gradiente (textura local, 0..1)
- *
- * Eso produce un vector de 9 celdas × 4 dimensiones = 36 números, que se
- * normaliza por norma L2. La comparación entre dos descriptores de layout es
+ * Divide la imagen normalizada en una grilla de 3×3 y resume cada celda con su
+ * media de color (R, G, B en 0..1). Eso produce un vector de 9 × 3 = 27 números
+ * normalizados por norma L2. La comparación entre dos descriptores de layout es
  * similitud coseno recortada a 0..1.
  *
  * POR QUÉ EXISTE: los descriptores globales (histograma, momentos) describen
  * "qué colores hay" pero no "dónde están". El layout captura distribución
- * espacial gruesa (prenda centrada, cuello arriba, bolsillos abajo), lo que
- * ayuda a separar prendas de color similar con distinto modelo y a tolerar
- * cambios de fondo cuando la prenda mantiene su posición.
+ * espacial gruesa (prenda centrada, cuello arriba, fondo alrededor), lo que
+ * ayuda a separar prendas de color similar con distinto modelo.
+ *
+ * POR QUÉ SOLO COLOR POR CELDA (evidencia): se prototipó una variante con
+ * magnitud de gradiente por celda (36 dims) y otra "Δcolor" (color relativo a
+ * la media global). Medidas sobre el dataset real (7 fotos), variante RGB pura:
+ *   - RGB 27 dims:        Top-1 2/2, Top-3 2/2
+ *   - RGB + gradiente:    Top-1 1/2, Top-3 2/2
+ *   - Δcolor + gradiente: empeora la robustez de fondo (0.52 vs 0.80 sintético)
+ * Por eso la implementación canónica es RGB puro. Detalle en
+ * EVALUACION-MOTOR-VISUAL.md §12.
  *
  * LIMITACIONES CONOCIDAS (documentadas, no ocultas):
- *  - Es sensible a desplazamientos grandes de la prenda dentro del encuadre y
- *    a prendas dobladas vs colgadas (la distribución espacial cambia).
+ *  - Sensible a desplazamientos grandes de la prenda y a doblada vs colgada.
  *  - Es un descriptor grueso: no sustituye a la revisión humana.
  *  - Los pesos que lo usan en el score combinado son PROVISIONALES.
  */
 
 import type { DescriptorLayout, ImagenNormalizada } from './types';
-import { aEscalaDeGrises } from './preprocess';
 
 /** Lado de la grilla (3×3 = 9 celdas). */
 export const LADO_GRILLA = 3;
 
-/** Dimensiones por celda: mediaR, mediaG, mediaB, magnitudGradiente. */
-export const DIMS_POR_CELDA = 4;
+/** Dimensiones por celda: mediaR, mediaG, mediaB. */
+export const DIMS_POR_CELDA = 3;
 
 /** Dimensión total del descriptor de layout. */
 export const DIMS_LAYOUT = LADO_GRILLA * LADO_GRILLA * DIMS_POR_CELDA;
@@ -40,7 +43,6 @@ export const DIMS_LAYOUT = LADO_GRILLA * LADO_GRILLA * DIMS_POR_CELDA;
  */
 export function calcularDescriptorLayout(img: ImagenNormalizada): DescriptorLayout {
   const { pixels, width, height } = img;
-  const gris = aEscalaDeGrises(img);
   const celdas = new Float32Array(DIMS_LAYOUT);
 
   const anchoCelda = Math.max(1, Math.floor(width / LADO_GRILLA));
@@ -53,20 +55,13 @@ export function calcularDescriptorLayout(img: ImagenNormalizada): DescriptorLayo
       const x1 = cx === LADO_GRILLA - 1 ? width : (cx + 1) * anchoCelda;
       const y1 = cy === LADO_GRILLA - 1 ? height : (cy + 1) * altoCelda;
 
-      let sr = 0, sg = 0, sb = 0, sGrad = 0, n = 0;
+      let sr = 0, sg = 0, sb = 0, n = 0;
       for (let y = y0; y < y1; y++) {
         for (let x = x0; x < x1; x++) {
-          const i = y * width + x;
-          sr += pixels[i * 4];
-          sg += pixels[i * 4 + 1];
-          sb += pixels[i * 4 + 2];
-
-          // Magnitud de gradiente central (bordes internos de la imagen).
-          if (x > 0 && x < width - 1 && y > 0 && y < height - 1) {
-            const gx = gris[i + 1] - gris[i - 1];
-            const gy = gris[i + width] - gris[i - width];
-            sGrad += Math.sqrt(gx * gx + gy * gy);
-          }
+          const i = (y * width + x) * 4;
+          sr += pixels[i];
+          sg += pixels[i + 1];
+          sb += pixels[i + 2];
           n++;
         }
       }
@@ -76,8 +71,6 @@ export function calcularDescriptorLayout(img: ImagenNormalizada): DescriptorLayo
       celdas[base] = (sr * inv) / 255;
       celdas[base + 1] = (sg * inv) / 255;
       celdas[base + 2] = (sb * inv) / 255;
-      // La magnitud de gradiente se acota a 0..1 (255 es el máximo teórico).
-      celdas[base + 3] = Math.min(1, (sGrad * inv) / 255);
     }
   }
 
