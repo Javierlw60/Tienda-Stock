@@ -419,11 +419,57 @@ sigan.
 Dominio comercial elegido: `tiendas-stock.com.ar`. Falta confirmar la activación.
 No se contrató ni se apuntó.
 
+## Auditoría 2A.4 del motor visual
+
+Hecha el 12 de diciembre de 2026, a las 19:39 (ART), en la rama
+`auditoria/02a4-motor-visual`. `trabajo/02-inventario` sigue en `70bb0e7` y no
+se modificó. No hubo merge, ni despliegue, ni conexión a Supabase de producción.
+
+Se revisaron, en un worktree aparte, las tres entregas de MiMo:
+
+- `mimo/02-motor-visual` — `a71af91`
+- `mimo/02-motor-visual-validacion` — `05acbf2`
+- `mimo/03-motor-visual-definitivo` — `c9a4dbc` (incluye `b52ffe3`)
+
+Las tres coinciden con `origin`. La base común con el inventario es `c622d58`.
+Desde ahí, MiMo solo agregó `motor-visual/` y su documentación. Un merge de
+rutas sería limpio. No se hizo.
+
+El motor canónico es el extractor `motor-visual/2.0.0`, formato de descriptor 2:
+pHash, histograma HSV, gradientes, momentos y layout 3×3 de color. No tiene
+dependencias, no escribe stock y no infiere talle. `app/lib/vision.ts` es otro
+algoritmo y el ingreso no lo usa. `motorVisual` sigue en `null`.
+
+Las pruebas sintéticas se reprodujeron: 26/26, con los mismos scores que publicó
+MiMo. La búsqueda de 5.000 descriptores tardó 8,5 ms en esta PC. `eval-motor.mjs`
+sin las fotos terminó con código 0. Las ocho fotos de Wikimedia se volvieron a
+bajar y se decodificaron con sharp, porque Pillow no está instalado: el desenlace
+coincide con el informe de MiMo (Top-1 2/2, cero coincidencias fuertes, cuatro
+consultas ambiguas) y el par de jeans (0,839) queda a 0,010 de un refajo que no
+es el mismo objeto (0,829).
+
+Sobre las 18 fotos distintas del laboratorio, las 18 consultas quedaron en
+revisión y ninguna en prenda nueva. El primer puesto puntuó entre 0,776 y 0,863.
+Con el catálogo reducido al poncho, la remera beige obtuvo `coincidencia_fuerte`
+con 0,863. El adaptador etiquetó como fuerte también a un segundo candidato de
+0,759. `crearMotorVisualParaInventario()` no puede cargar un catálogo, y en Node
+un JPEG real devuelve una lista vacía porque no existe `createImageBitmap`.
+
+El laboratorio local estaba en marcha, con los contenedores healthy en los
+puertos 55441–55447. No se reinició ni se borraron volúmenes.
+
+Veredicto: **aprobado con correcciones**. No se integra hasta corregir la
+decisión, persistir el descriptor del lado del servidor con `tenant_id`, exigir
+confirmación en el formulario y correr un protocolo de fotos reales de las
+mismas prendas. El detalle, las tablas y las salidas están en
+`evidencias/laboratorio/capturas/002_2026-12-12_19-39/00_RESUMEN.md`.
+
 ## Próxima implementación
 
-Integrar el motor visual cuando MiMo entregue su rama, sin mezclarla antes.
-Después siguen la Fase 2B, con vidriera automática y WhatsApp por comercio, y la
-Fase 2C, con Portal Digital. No se fusiona con `main` desde esta etapa.
+Esta etapa se detiene en la auditoría. La integración del motor no está
+autorizada. Cuando esa integración se autorice, siguen la Fase 2B, con vidriera
+automática y WhatsApp por comercio, y la Fase 2C, con Portal Digital. No se
+fusiona con `main` desde esta etapa.
 
 ## Protocolo de sincronización
 
