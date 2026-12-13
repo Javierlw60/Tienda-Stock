@@ -43,20 +43,30 @@ node --import ../motor-visual/tests/ts-loader.mjs tests/laboratorio-visual.mjs
 
 El aislamiento por comercio está en `tests/laboratorio-aislamiento.sql`. Corre dentro de una transacción que hace `rollback`.
 
-## Acceso desde el celular, para autorizar después
+## Acceso desde el celular
 
-No hay túnel, ni cambio en Cloudflare, ni puertos públicos abiertos. PostgreSQL (55442), Studio (55443), Mailpit (55444) y analytics (55447) no se publican.
+Cloudflare Access ya protege `https://lab.tiendas-stock.com.ar`. El túnel `tienda-stock-laboratorio` apunta a `http://127.0.0.1:3000` y sigue inactivo: no hay conector corriendo. PostgreSQL (55442), Studio (55443), Mailpit (55444) y analytics (55447) no se publican.
 
-Hoy el navegador recibe `NEXT_PUBLIC_SUPABASE_URL=http://127.0.0.1:55441`. En el teléfono, esa dirección es el propio celular, no esta computadora. Por eso un túnel que solo publique Next no alcanza para iniciar sesión.
+En esta máquina el navegador sigue usando `http://127.0.0.1:55441`. En el teléfono, el cliente de Supabase usa el origen de la página (`https://lab.tiendas-stock.com.ar`). Next reenvía solo estas rutas a Kong local:
 
-Propuesta, cuando se autorice:
+- `/auth/v1` para iniciar y cerrar sesión, sin la API administrativa.
+- `/rest/v1` solo sobre el esquema `public`.
+- `/storage/v1/object` para leer, firmar y guardar fotos.
 
-1. Cloudflare Tunnel publica únicamente el proceso de Next, como `https://lab.tiendas-stock.com.ar`.
-2. Cloudflare Access queda delante, con la identidad del dueño. Sin esa puerta el nombre no responde.
-3. Next, en el servidor, sigue hablando con Supabase en `http://127.0.0.1:55441`. El teléfono no abre 55441.
-4. El navegador del teléfono necesita llegar a Auth, REST y Storage. El camino previsto es un proxy del mismo Next, en el mismo nombre y detrás de Access, hacia Kong local. No se crea un subdominio abierto para Studio ni para Postgres.
-5. `origenSolicitud` ya respeta `x-forwarded-proto: https` cuando el host no es local. Las redirecciones de login no se fuerzan a `http://127.0.0.1` en ese caso.
-6. La bandera `LABORATORIO_VISUAL=local` no se enciende en producción. Un acceso por el túnel exigirá una bandera distinta, revisada en ese momento, y seguirá exigiendo sesión de dueño.
-7. Cookies de sesión, CORS y la cámara: la cámara entra por el selector del sistema (`capture`), que pide permiso en el momento. La PWA actual puede abrir la ruta cuando el origen sea el del túnel. Las fotos siguen privadas y con la política del comercio.
+El proxy rechaza otro host, otro destino, la clave `service_role`, S3, la administración de baldes y las redirecciones. Las URLs firmadas que vería el celular salen por `https://lab.tiendas-stock.com.ar`, no por `127.0.0.1`. En el escritorio local siguen saliendo por el puerto 55441.
 
-Hasta esa autorización, el laboratorio se usa en esta máquina.
+La cookie de sesión se llama `sb-tienda-stock-auth` en el servidor y en el navegador. Lleva `Secure` solo cuando `x-forwarded-proto` es `https`.
+
+`LABORATORIO_VISUAL=local` sigue exigiendo que la URL interna sea el Kong de esta máquina. Además, la ruta del laboratorio solo responde en `localhost`, `127.0.0.1` o `lab.tiendas-stock.com.ar`. Un proyecto `supabase.co` no la habilita. Sigue haciendo falta sesión de dueño. La cámara y la galería siguen en el selector del sistema.
+
+### Activar el túnel, cuando se autorice
+
+No pegar el token en Cursor, en archivos, en la documentación ni en GitHub. No ejecutar `cloudflared service install`.
+
+Con el laboratorio y Next ya iniciados, en una terminal nueva:
+
+```
+& "C:\Program Files (x86)\cloudflared\cloudflared.exe" tunnel run --token <TOKEN>
+```
+
+El token se copia en ese momento desde el túnel `tienda-stock-laboratorio` de Zero Trust. El proceso queda en primer plano. Ctrl+C lo detiene. El celular entra por `https://lab.tiendas-stock.com.ar`, pasa el PIN de Access y usa la misma aplicación.

@@ -1,14 +1,33 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
+import { reescribirUrlFirmada } from '@/lib/acceso-movil';
+
+async function origenParaFirmas(): Promise<string | null> {
+  try {
+    const { headers } = await import('next/headers');
+    const encabezados = await headers();
+    const host = (encabezados.get('x-forwarded-host') || encabezados.get('host') || '')
+      .split(',')[0]
+      .trim()
+      .toLowerCase();
+    if (host === 'lab.tiendas-stock.com.ar' || host.startsWith('lab.tiendas-stock.com.ar:')) {
+      return 'https://lab.tiendas-stock.com.ar';
+    }
+    return null;
+  } catch {
+    return null;
+  }
+}
 
 const BALDE = 'prendas';
 
 export async function firmarRutas(supabase: SupabaseClient, rutas: string[]) {
   const mapa = new Map<string, string>();
+  const origen = await origenParaFirmas();
   const unicas = [...new Set(rutas.filter(Boolean))];
   await Promise.all(
     unicas.map(async (ruta) => {
       const { data } = await supabase.storage.from(BALDE).createSignedUrl(ruta, 60 * 30);
-      if (data?.signedUrl) mapa.set(ruta, data.signedUrl);
+      if (data?.signedUrl) mapa.set(ruta, reescribirUrlFirmada(data.signedUrl, origen));
     })
   );
   return mapa;

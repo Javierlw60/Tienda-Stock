@@ -587,3 +587,58 @@ laboratorio en el celular y consistencia de los componentes.
 El parecido entre prendas distintas sigue alto. La remera estampada con otro
 brillo puede quedar detrás del short. No hay porcentajes de producción. El
 conjunto físico de 20 prendas no se cargó.
+
+## Fase 2A.7 — Acceso móvil seguro (13/12/2026)
+
+Rama nueva: `trabajo/02a7-acceso-movil-seguro`, creada desde
+`e8a7db32f74c62563af2e0d06c2f08b49a131e54`. `trabajo/02a6-laboratorio-visual`
+sigue en ese commit. No se fusionó nada con `main` ni con el inventario.
+
+Worktree: `D:\Proyectos\Tienda-Stock-wt-02a6`.
+
+El laboratorio local se reanudó con los volúmenes existentes. Tienda Alfa sigue
+con 29 prendas en stock, 3 personas y 18 fotografías. Tienda Beta sigue con 3
+prendas. Las migraciones locales llegan a `0008`. No se reseteó la base ni se
+tocó Supabase remoto.
+
+### Qué cambió
+
+El celular ya no necesita abrir `127.0.0.1:55441`. Si la página está en
+`lab.tiendas-stock.com.ar`, el navegador habla con ese mismo origen. Next
+reenvía Auth, REST y Storage de objetos hacia Kong en `127.0.0.1:55441`.
+El escritorio local sigue usando el puerto 55441 directo.
+
+La clave administrativa no atraviesa el proxy. Tampoco Studio, Postgres,
+Mailpit, analytics, S3 ni la API admin de Auth. Las cookies de sesión usan el
+mismo nombre en el servidor y en el navegador, y llevan `Secure` solo bajo
+HTTPS. Las fotos firmadas del celular salen por el origen de la página.
+
+La migración `0008` hace que los triggers de fotos y pruebas del laboratorio
+puedan comprobar el comercio. Antes una carga de fotografía fallaba con
+permiso denegado, aunque el aislamiento por RLS siguiera activo. El algoritmo
+del motor no se modificó.
+
+### Laboratorio y túnel
+
+Next está en `http://127.0.0.1:3000` con `LABORATORIO_VISUAL=local`.
+Supabase local está en marcha y los otros laboratorios Docker no se detuvieron.
+
+`cloudflared` 2026.12.0 está instalado en
+`C:\Program Files (x86)\cloudflared\cloudflared.exe`. No hay servicio de
+Windows ni conector activo. El túnel sigue apagado.
+
+Para activarlo después, con Next y el laboratorio ya corriendo, y sin guardar
+el token:
+
+```
+& "C:\Program Files (x86)\cloudflared\cloudflared.exe" tunnel run --token <TOKEN>
+```
+
+El token se toma en ese momento del túnel `tienda-stock-laboratorio`. No se
+pega en Cursor ni se versiona. No usar `cloudflared service install`.
+
+### Próximo paso
+
+Probar desde un celular físico, después de autorizar el túnel. No integrar el
+motor al inventario. El parecido entre prendas distintas sigue pendiente y el
+conjunto físico de 20 prendas no se cargó.

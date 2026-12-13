@@ -1,6 +1,7 @@
 // Middleware de sesión — refresca tokens y protege rutas privadas
-import { createServerClient } from '@supabase/ssr';
+import { createServerClient, type CookieOptions } from '@supabase/ssr';
 import { NextResponse, type NextRequest } from 'next/server';
+import { NOMBRE_COOKIE_SESION, cookieSegura, hostPermitido, urlSupabaseInterna } from '@/lib/acceso-movil';
 
 const RUTAS_PRIVADAS = ['/app', '/onboarding'];
 const RUTAS_PUBLICAS = ['/login', '/registro'];
@@ -17,30 +18,47 @@ function redirigir(_request: NextRequest, origen: NextResponse, pathname: string
 }
 
 export async function middleware(request: NextRequest) {
-  let response = NextResponse.next({ request });
+  const url = urlSupabaseInterna();
+  const anon = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+  if (!url || !anon) {
+    return new NextResponse('Supabase interno no disponible.', { status: 503 });
+  }
 
-  const supabase = createServerClient(
-    process.env.NEXT_PUBLIC_SUPABASE_URL!,
-    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
-    {
-      cookies: {
-        getAll() {
-          return request.cookies.getAll();
-        },
-        setAll(cookiesToSet) {
-          cookiesToSet.forEach(({ name, value }) => request.cookies.set(name, value));
-          response = NextResponse.next({ request });
-          cookiesToSet.forEach(({ name, value, options }) => response.cookies.set(name, value, options));
-        },
+  let response = NextResponse.next({ request });
+  const proto = request.headers.get('x-forwarded-proto');
+  const asegurar = (options: CookieOptions): CookieOptions =>
+    cookieSegura(proto) ? { ...options, secure: true, sameSite: 'lax' } : options;
+
+  const supabase = createServerClient(url, anon, {
+    cookieOptions: {
+      name: NOMBRE_COOKIE_SESION,
+      path: '/',
+      sameSite: 'lax',
+      secure: cookieSegura(proto),
+    },
+    cookies: {
+      getAll() {
+        return request.cookies.getAll();
       },
-    }
-  );
+      setAll(cookiesToSet) {
+        cookiesToSet.forEach(({ name, value }) => request.cookies.set(name, value));
+        response = NextResponse.next({ request });
+        cookiesToSet.forEach(({ name, value, options }) =>
+          response.cookies.set(name, value, asegurar(options))
+        );
+      },
+    },
+  });
 
   const {
     data: { user },
   } = await supabase.auth.getUser();
 
   const { pathname } = request.nextUrl;
+  if (pathname.startsWith('/app/laboratorio') || pathname.startsWith('/api/laboratorio')) {
+    const host = request.headers.get('x-forwarded-host') || request.headers.get('host');
+    if (!hostPermitido(host)) return new NextResponse('No encontrado', { status: 404 });
+  }
   const esPrivada = RUTAS_PRIVADAS.some((ruta) => pathname.startsWith(ruta));
   const esPublica = RUTAS_PUBLICAS.some((ruta) => pathname.startsWith(ruta));
 
@@ -92,5 +110,5 @@ export async function middleware(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ['/((?!_next/static|_next/image|favicon.ico|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ico)$).*)'],
+  matcher: ['/((?!_next/static|_next/image|favicon.ico|auth/v1|rest/v1|storage/v1|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ico)$).*)'],
 };

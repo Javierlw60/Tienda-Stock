@@ -6,7 +6,9 @@ function esPrivada(ruta) {
     ruta.startsWith('/app') ||
     ruta.startsWith('/onboarding') ||
     ruta.startsWith('/api') ||
-    ruta.startsWith('/auth')
+    ruta.startsWith('/auth') ||
+    ruta.startsWith('/rest/') ||
+    ruta.startsWith('/storage/')
   );
 }
 

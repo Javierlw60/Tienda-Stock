@@ -1,4 +1,6 @@
+import { headers } from 'next/headers';
 import { notFound, redirect } from 'next/navigation';
+import { hostPermitido } from '@/lib/acceso-movil';
 import { leerLaboratorio } from '@/lib/laboratorio/catalogo';
 import { laboratorioLocalHabilitado } from '@/lib/laboratorio/habilitacion';
 import { createClient } from '@/lib/supabase/server';
@@ -7,7 +9,9 @@ import Mesa from './mesa';
 export const dynamic = 'force-dynamic';
 
 export default async function PaginaLaboratorio() {
-  if (!laboratorioLocalHabilitado()) notFound();
+  const encabezados = await headers();
+  const host = encabezados.get('x-forwarded-host') || encabezados.get('host');
+  if (!laboratorioLocalHabilitado() || !hostPermitido(host)) notFound();
 
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();

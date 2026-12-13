@@ -1,9 +1,13 @@
+import { headers } from 'next/headers';
 import { NextResponse } from 'next/server';
+import { hostPermitido } from '@/lib/acceso-movil';
 import { createClient } from '@/lib/supabase/server';
 import { laboratorioLocalHabilitado } from './habilitacion';
 
 export async function exigirLaboratorio() {
-  if (!laboratorioLocalHabilitado()) {
+  const encabezados = await headers();
+  const host = encabezados.get('x-forwarded-host') || encabezados.get('host');
+  if (!laboratorioLocalHabilitado() || !hostPermitido(host)) {
     return {
       ok: false as const,
       respuesta: NextResponse.json(
