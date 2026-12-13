@@ -455,3 +455,135 @@ merge a `main` sin aprobación. No commitear `.env.local`, comprimidos,
 
 `main` y `origin/main` siguen en `141be2b`. `trabajo/02-laboratorio` y
 `trabajo/03-seguridad` ya están publicadas. `0001_init.sql` no se edita.
+
+## Cierre del 12 de diciembre de 2026
+
+Hora local del cierre: 21:08. No se abrió otra fase. No se fusionó ninguna rama
+y no se modificó `main`.
+
+### Ramas
+
+Local y remoto coinciden. Ningún worktree tenía cambios pendientes.
+
+| Rama | Commit | Worktree |
+|---|---|---|
+| `main` | `141be2b7c2021a0237347b5e26a4905513eb28f7` | no está checked out |
+| `trabajo/02-inventario` | `70bb0e76e64a6ef16477c58796763f42cd6143cc` | `D:\Proyectos\Tienda-Stock` |
+| `mimo/02-motor-visual` | `a71af91c7f168c87f9dddf11003cb88f0666ad99` | no está checked out |
+| `mimo/02-motor-visual-validacion` | `05acbf225ed48fcd96b53a300af682ffd1308277` | no está checked out |
+| `mimo/03-motor-visual-definitivo` | `c9a4dbc186dce67ad516ad74fe8edf082de9de63` | `D:\Proyectos\Tienda-Stock-wt-mimo3` (HEAD suelto) |
+| `auditoria/02a4-motor-visual` | `e4394b240781f1e1e7176e85dfd1f5f2b61fbf6f` | `D:\Proyectos\Tienda-Stock-wt-auditoria` |
+| `trabajo/02a5-motor-visual-correcciones` | `dfebaac4811ba0cbbf05d7c13e4e53d4c8890014` | `D:\Proyectos\Tienda-Stock-wt-02a5` |
+| `trabajo/02a6-laboratorio-visual` | el commit de este cierre | `D:\Proyectos\Tienda-Stock-wt-02a6` |
+
+El commit anterior de esta rama, antes de este documento, es
+`b69acdab2c6770933b2963e0a401e58188230c3a`.
+
+### Qué quedó aceptado
+
+El propietario revisó el tablero, el ingreso, el laboratorio visual, el
+inventario, los empleados y la configuración. Tienda Alfa seguía con 29 prendas
+en stock y 3 personas con acceso. El reconocimiento sigue desconectado del
+ingreso. El laboratorio visual queda como herramienta experimental. No está
+aprobado para producción. Faltan las pruebas con prendas físicas y con el celular.
+
+### Laboratorio y puertos
+
+Al cierre, Docker Desktop estaba en marcha. El proyecto
+`tienda-stock-lab-local` tenía sus contenedores activos y estos volúmenes:
+
+- `supabase_db_tienda-stock-lab-local`
+- `supabase_storage_tienda-stock-lab-local`
+
+Migraciones aplicadas en esa base: `0001` a `0007`. La `0007`
+(`laboratorio_visual`) está en esta rama y en la base actual. No está en
+`trabajo/02-inventario`. No se resetea la base para emparejarlas.
+
+El puerto 3010 servía el laboratorio visual en
+http://127.0.0.1:3010/app/laboratorio . El puerto 3000 no estaba en uso.
+Después del respaldo verificado, los Next.js de Tienda-Stock y el Supabase de
+este laboratorio se detienen conservando los volúmenes.
+
+### Cómo reanudar
+
+1. Docker Desktop en marcha.
+2. Desde `D:\Proyectos\Tienda-Stock-wt-02a6`:
+
+```
+powershell -File scripts\laboratorio\iniciar.ps1
+powershell -File scripts\laboratorio\iniciar-app.ps1
+```
+
+El primero levanta el mismo proyecto `tienda-stock-lab-local` sin borrar
+volúmenes. El segundo abre la aplicación en http://127.0.0.1:3000 y define
+`LABORATORIO_VISUAL=local`. El laboratorio queda en
+http://127.0.0.1:3000/app/laboratorio .
+
+Para el inventario comercial, sin el laboratorio visual, el mismo `iniciar.ps1`
+puede correrse desde `D:\Proyectos\Tienda-Stock` y después
+`scripts\laboratorio\iniciar-app.ps1` de esa rama. Ese script no enciende la
+ruta del laboratorio.
+
+Para detener, `scripts\laboratorio\detener.ps1`. No usar `docker compose down -v`,
+`docker volume prune` ni `supabase db reset`.
+
+### Respaldo de esta jornada
+
+Carpeta nueva, sin pisar `2026-11-29-141be2b`:
+
+`D:\Proyectos_respaldos\Tienda-Stock\2026-12-12_21-08`
+
+Ahí están el volcado de PostgreSQL, el tar del volumen de Storage, la copia del
+bundle de MiMo, `env.lab` y el manifiesto con SHA-256. `env.lab` no se publica.
+El bundle de Git se regenera después de este commit para incluirlo. Su hash
+queda en `MANIFIESTO.txt` de esa carpeta.
+
+SHA-256 del volcado `postgres-laboratorio.dump`:
+`06E1CCCB118E5672D963256553B9590F399FA770896E1394FFC96E9768D8598D`
+
+SHA-256 del archivo `storage-laboratorio.tar`:
+`B84BEA9EC10692707DF2D1CCED7B9BC39D7510C32E4103BD52560DBDD006E000`
+
+SHA-256 de la copia de `tienda-stock-fase-2a.3.bundle`:
+`AACE78BEF4E3B1A139EA0EB8D1C97046D76D8434C884642EBCD8E0D7A88C6E40`
+
+`pg_restore --list` leyó el volcado y mostró `auth`, `storage`, tiendas,
+usuarios, piezas, modelos, variantes, movimientos, fotografías y las tablas del
+laboratorio visual. No se restauró sobre la base actual. La restauración
+completa todavía no fue probada.
+
+El original de MiMo sigue en
+`C:\Users\serme\Downloads\tienda-stock-fase-2a.3.bundle`.
+
+### Cloudflare
+
+Dominio `tiendas-stock.com.ar`, vencimiento 30/11/2027, plan gratuito.
+DNS en NIC Argentina: `jerry.ns.cloudflare.com` y `ziggy.ns.cloudflare.com`.
+La última comprobación dejó la propagación pendiente. No se crearon túneles,
+registros ni publicaciones. El subdominio previsto, cuando se autorice, es
+`lab.tiendas-stock.com.ar`.
+
+### Próxima jornada
+
+1. Verificar este respaldo y que las ramas sigan en los commits de arriba.
+2. Comprobar si el dominio ya propagó en Cloudflare.
+3. Reiniciar el laboratorio con los scripts de arriba, sin borrar volúmenes.
+4. Preparar el acceso móvil con Cloudflare Access y Tunnel.
+5. Resolver el proxy de Supabase local a través de Next.js.
+6. Verificar autenticación, cookies, almacenamiento privado, aislamiento entre
+   comercios y permiso de cámara.
+7. Probar desde un celular físico.
+8. Incorporar fotografías reales al laboratorio visual.
+9. Ejecutar el protocolo de reconocimiento y la evaluación independiente.
+10. Decidir mejoras del motor con esa evidencia.
+11. No integrar el motor al inventario hasta una autorización expresa.
+
+Mejoras visuales anotadas y no hechas: menú lateral fijo al desplazarse, mejor
+uso del tablero, presentación de las fotos del inventario, ergonomía del
+laboratorio en el celular y consistencia de los componentes.
+
+### Pendientes que ya estaban
+
+El parecido entre prendas distintas sigue alto. La remera estampada con otro
+brillo puede quedar detrás del short. No hay porcentajes de producción. El
+conjunto físico de 20 prendas no se cargó.
