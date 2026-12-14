@@ -207,15 +207,17 @@ sigue en la rama independiente de MiMo y todavía no se integra.
 
 ### FASE 2B — Vidriera digital inteligente
 La primera versión, 2B.1, está en la rama `trabajo/02b1-vidriera-digital`.
-Reutiliza el inventario, publica en `/tienda/[slug]` sin cuenta de Tienda-Stock
-y no descuenta stock ni vende. Quedan para una etapa posterior la API de
-WhatsApp Business, los avisos automáticos, las plantillas de Meta, las alertas
-de reposición y las estadísticas de demanda.
+Los ajustes de uso y de la ficha, 2B.1.1, están en
+`trabajo/02b1-1-ajustes-vidriera`. Reutiliza el inventario, publica en
+`/tienda/[slug]` sin cuenta de Tienda-Stock y no descuenta stock ni vende.
+Quedan para una etapa posterior la API de WhatsApp Business, los avisos
+automáticos, las plantillas de Meta, las alertas de reposición y las
+estadísticas de demanda.
 
 - Una sola carga de mercadería.
-- Si el comercio tiene la vidriera habilitada, las prendas se publican solas.
-- No hace falta una segunda carga ni una publicación manual de cada pieza.
-- El dueño puede ocultar, destacar y ordenar productos.
+- Activar la vidriera no publica sola los productos. El dueño elige cuáles
+  pasan a `listo`; un ingreso nuevo permanece en borrador hasta esa decisión.
+- El dueño puede publicar u ocultar varios a la vez, destacar y ordenar.
 - Precio y disponibilidad se sincronizan solos.
 - Estados previstos: agotado, últimas unidades y próximamente.
 - Fecha estimada de reposición.

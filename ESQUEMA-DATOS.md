@@ -169,9 +169,13 @@ comercial y la variante se agregan encima, sin fusionar prendas ya cargadas.
 - `modelos`: nombre, categoría, marca, descripción e identidad estable. La
   vidriera reutiliza `estado_publicacion`, `oculto`, `destacado` y
   `reposicion_prevista`. `orden_vidriera` define el orden de presentación.
+  El catálogo público exige `estado_publicacion = 'listo'` y `oculto` falso.
+  Un ingreso nuevo queda en borrador hasta que el dueño lo publica.
 - `vidrieras`: una fila por comercio, con activación, nombre comercial, slug
   público, descripción, contacto, WhatsApp, horarios y las opciones de precio,
-  cantidad y falta de stock. La visita anónima no lee esta tabla.
+  cantidad, falta de stock y `ocultar_sin_foto`. La visita anónima no lee
+  esta tabla. Si `ocultar_sin_foto` está activo, el catálogo omite los
+  modelos que no tienen fotografía.
 - `variantes`: talle y color de un modelo. Una reposición del mismo talle y color
   no crea otro modelo.
 - `fotografias`: rutas privadas del bucket `prendas`, separadas por tienda.

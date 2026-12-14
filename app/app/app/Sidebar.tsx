@@ -69,8 +69,8 @@ export default function Sidebar({
   }, [pathname]);
 
   return (
-    <aside className="flex flex-col bg-[#32275F] text-white lg:w-[232px] lg:shrink-0">
-      <div className="flex items-center gap-2 px-3 py-3 lg:px-4 lg:pb-3 lg:pt-5">
+    <aside className="relative z-30 flex shrink-0 flex-col bg-[#32275F] text-white lg:h-full lg:w-[232px] lg:overflow-hidden">
+      <div className="relative z-30 flex shrink-0 items-center gap-2 px-3 py-3 lg:px-4 lg:pb-3 lg:pt-5">
         <button
           type="button"
           className="grid h-11 w-11 shrink-0 place-items-center rounded-xl hover:bg-white/10 lg:hidden"
@@ -106,10 +106,19 @@ export default function Sidebar({
         </div>
       </div>
 
+      {abierto ? (
+        <button
+          type="button"
+          className="fixed inset-0 z-20 bg-[#1b1840]/45 lg:hidden"
+          aria-label="Cerrar menú"
+          onClick={() => setAbierto(false)}
+        />
+      ) : null}
+
       <nav
         id="menu-tienda"
         aria-label="Secciones"
-        className={`${abierto ? 'flex' : 'hidden'} flex-col gap-1 px-3 pb-3 lg:flex lg:flex-1`}
+        className={`${abierto ? 'flex' : 'hidden'} absolute inset-x-0 top-full z-30 max-h-[calc(100dvh-4.5rem)] flex-col gap-1 overflow-y-auto overflow-x-hidden bg-[#32275F] px-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] shadow-xl lg:static lg:z-auto lg:flex lg:max-h-none lg:min-h-0 lg:flex-1 lg:overflow-y-auto lg:pb-3 lg:shadow-none`}
       >
         {links.map((link) => {
           const activo = link.href === '/app' ? pathname === '/app' : pathname.startsWith(link.href);
@@ -129,7 +138,7 @@ export default function Sidebar({
         })}
       </nav>
 
-      <form action="/auth/salir" method="post" className="mt-auto hidden border-t border-white/10 p-3 lg:block">
+      <form action="/auth/salir" method="post" className="hidden shrink-0 border-t border-white/10 p-3 lg:block">
         <button type="submit" className="min-h-11 w-full rounded-xl px-3 text-left text-sm text-[#E7E2FF] hover:bg-white/10">
           Cerrar sesión
         </button>

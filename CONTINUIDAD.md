@@ -948,3 +948,50 @@ Queda para después, sin implementar: API de WhatsApp Business, notificaciones
 automáticas, plantillas de Meta y suscripciones a alertas de reposición.
 Tampoco se integran Mercado Pago ni Portal Digital. No iniciar otra fase sin
 autorización. La fase visual 2A.10.3 sigue preparada y sin ejecutar.
+
+## Fase 2B.1.1 — Ajustes de la vidriera — 14/12/2026
+
+Rama `trabajo/02b1-1-ajustes-vidriera`, creada desde `4281f75`. No se movieron
+`main`, producción, Cloudflare ni el motor visual. Antes de la migración
+`0011` se guardó
+`D:\Proyectos_respaldos\Tienda-Stock\2026-12-14_18-25\laboratorio.dump`.
+
+La publicación deja de ser automática. Un producto se ve en la vidriera solo si
+`oculto` es falso y `estado_publicacion` es `listo`. Un ingreso nuevo sigue
+naciendo en borrador y espera la decisión del dueño. La migración pasó a
+`listo` los 23 borradores que ya estaban visibles, así que el laboratorio
+conservó sus 24 productos publicados. El buzo gris sigue destacado.
+
+`vidrieras.ocultar_sin_foto` es opcional y quedó en falso. Si el dueño lo
+activa, el catálogo y las fotos públicas omiten los modelos sin fotografía.
+El dueño puede publicar u ocultar varios productos en una sola operación y
+filtrar el panel por categoría, estado y fotografía.
+
+El menú administrativo queda fijo en el layout general: en escritorio no se
+va con el contenido y, en el celular, el encabezado y el acceso al menú
+permanecen visibles. La vidriera pública no usa ese menú. En el celular los
+filtros públicos se agrupan detrás de un control y se pueden limpiar de una
+vez. Las etiquetas de disponibilidad se leen: Disponible, Última unidad,
+Agotado y Reposición prevista. Las fotos se muestran completas, sin recorte.
+
+La ficha individual, en el celular, reserva cerca del 42 % de la altura
+visible para la foto y deja nombre, precio, disponibilidad, talle y contacto
+en la misma pantalla. Al tocarla, la foto se amplía y se cierra con un botón.
+En escritorio la foto queda a la izquierda y los datos a la derecha. El
+dashboard y su paleta no se modificaron.
+
+Pruebas hechas: menú fijo al desplazar el panel, menú móvil abierto con el
+cierre de sesión visible, ocultar y volver a publicar dos productos,
+persistencia de `ocultar_sin_foto` activada y luego dejada en falso, filtros
+del panel y de la vidriera, limpieza de filtros, dos columnas en 412 px,
+destacado único, ficha en 412×915 y en 360×740, ampliación de la foto, ficha
+de escritorio en dos columnas, aislamiento con reversión y TypeScript sin
+errores. El laboratorio quedó con 24 publicados, la opción sin foto apagada
+y el WhatsApp vacío.
+
+En el laboratorio ningún producto publicado tiene más de una fotografía, así
+que el deslizamiento de la galería queda escrito y sin una prueba visual con
+varias imágenes. Tampoco se cargó un archivo real de logotipo en esta pasada.
+Siguen sin implementar la API de WhatsApp Business, los avisos, las plantillas
+de Meta, las alertas de reposición, las ventas y la caja. No iniciar otra fase
+sin autorización.

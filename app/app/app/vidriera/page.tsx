@@ -43,7 +43,8 @@ export default async function PaginaVidriera() {
     id: modelo.id,
     nombre: modelo.nombre,
     categoria: modelo.categoria,
-    publicado: !modelo.oculto && modelo.estado_publicacion !== 'oculto',
+    publicado: !modelo.oculto && modelo.estado_publicacion === 'listo',
+    conFoto: miniPorModelo.has(modelo.id),
     destacado: modelo.destacado,
     orden: modelo.orden_vidriera,
     reposicion: modelo.reposicion_prevista,
@@ -63,6 +64,7 @@ export default async function PaginaVidriera() {
     mostrarPrecio: vidriera?.mostrar_precio ?? true,
     mostrarCantidad: vidriera?.mostrar_cantidad ?? false,
     sinStock: vidriera?.sin_stock === 'ocultar' ? 'ocultar' : 'mostrar',
+    ocultarSinFoto: Boolean(vidriera?.ocultar_sin_foto),
     logo: Boolean(vidriera?.logo_ruta),
     clave: vidriera?.updated_at ?? 'nueva',
   };

@@ -45,7 +45,7 @@ export async function guardarVidriera(formulario: FormData): Promise<Resultado> 
     if (archivo.size > 4_000_000) return { error: 'El logotipo supera 4 MB.' };
     const webp = await sharp(Buffer.from(await archivo.arrayBuffer()))
       .rotate()
-      .resize(512, 512, { fit: 'cover' })
+      .resize(512, 512, { fit: 'inside', withoutEnlargement: true })
       .webp({ quality: 82 })
       .toBuffer();
     if (webp.length > 900_000) return { error: 'El logotipo quedó demasiado pesado. Probá con otra imagen.' };
@@ -67,6 +67,7 @@ export async function guardarVidriera(formulario: FormData): Promise<Resultado> 
     horarios,
     mostrar_precio: formulario.get('mostrar_precio') === 'si',
     mostrar_cantidad: formulario.get('mostrar_cantidad') === 'si',
+    ocultar_sin_foto: formulario.get('ocultar_sin_foto') === 'si',
     sin_stock: sinStock,
     logo_ruta: logo,
     updated_at: new Date().toISOString(),
@@ -85,10 +86,18 @@ export async function guardarVidriera(formulario: FormData): Promise<Resultado> 
   return { ok: 'Vidriera guardada.' };
 }
 
+function idsPublicacion(formulario: FormData) {
+  return formulario
+    .getAll('id')
+    .map((valor) => String(valor))
+    .filter((id) => /^[0-9a-f-]{36}$/i.test(id));
+}
+
 export async function cambiarPublicacion(formulario: FormData): Promise<void> {
   const sesion = await dueno();
   if (sesion.error) return;
-  const id = String(formulario.get('id') ?? '');
+  const ids = idsPublicacion(formulario);
+  if (ids.length === 0) return;
   const publicado = formulario.get('publicado') === 'si';
   await sesion.supabase
     .from('modelos')
@@ -96,7 +105,7 @@ export async function cambiarPublicacion(formulario: FormData): Promise<void> {
       oculto: !publicado,
       estado_publicacion: publicado ? 'listo' : 'oculto',
     })
-    .eq('id', id);
+    .in('id', ids);
   await refrescar(sesion.supabase);
 }
 

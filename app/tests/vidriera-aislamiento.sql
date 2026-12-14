@@ -20,7 +20,8 @@ insert into public.modelos (id, tenant_id, nombre, categoria, descripcion, estad
 values
   ('00000000-0000-4000-8000-0000000000a2', '00000000-0000-4000-8000-0000000000a1', 'Remera visible', 'Remera', 'Lista para la vidriera', 'listo', false, true, 0, null),
   ('00000000-0000-4000-8000-0000000000a3', '00000000-0000-4000-8000-0000000000a1', 'Campera oculta', 'Campera', 'No debe salir', 'oculto', true, false, 1, null),
-  ('00000000-0000-4000-8000-0000000000a4', '00000000-0000-4000-8000-0000000000a1', 'Buzo agotado', 'Buzo', null, 'borrador', false, false, 2, '2026-12-20'),
+  ('00000000-0000-4000-8000-0000000000a4', '00000000-0000-4000-8000-0000000000a1', 'Buzo agotado', 'Buzo', null, 'listo', false, false, 2, '2026-12-20'),
+  ('00000000-0000-4000-8000-0000000000ab', '00000000-0000-4000-8000-0000000000a1', 'Sin autorizar', 'Remera', null, 'borrador', false, false, 3, null),
   ('00000000-0000-4000-8000-0000000000b2', '00000000-0000-4000-8000-0000000000b1', 'Pantalon beta', 'Pantalón', null, 'listo', false, false, 0, null);
 
 insert into public.variantes (id, tenant_id, modelo_id, talle, color)
@@ -66,6 +67,9 @@ begin
   end if;
   if alfa::text like '%Campera oculta%' or alfa::text like '%00000000-0000-4000-8000-0000000000a3%' then
     raise exception 'el producto oculto sigue publicado';
+  end if;
+  if alfa::text like '%Sin autorizar%' then
+    raise exception 'un borrador se publico sin decision del dueno';
   end if;
   if alfa::text like '%precio_compra%' or alfa::text like '%coeficiente%' or alfa::text like '%17.13%' or alfa::text like '%"codigo"%' then
     raise exception 'la respuesta publica incluye datos internos';
@@ -131,7 +135,25 @@ begin
 end $$;
 
 reset role;
-update public.vidrieras set activa = false where slug = 'alfa-prueba-vidriera';
+update public.vidrieras
+   set activa = true, sin_stock = 'mostrar', ocultar_sin_foto = true
+ where slug = 'alfa-prueba-vidriera';
+set local role anon;
+
+do $$
+declare
+  alfa jsonb := public.vidriera_catalogo('alfa-prueba-vidriera');
+begin
+  if alfa::text like '%Buzo agotado%' then
+    raise exception 'un producto sin foto sigue visible';
+  end if;
+  if alfa::text not like '%Remera visible%' then
+    raise exception 'se oculto un producto que tiene foto';
+  end if;
+end $$;
+
+reset role;
+update public.vidrieras set activa = false, ocultar_sin_foto = false where slug = 'alfa-prueba-vidriera';
 set local role anon;
 
 do $$

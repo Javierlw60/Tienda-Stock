@@ -3,7 +3,8 @@
 import Link from 'next/link';
 import { useMemo, useState } from 'react';
 import type { CatalogoPublico, ProductoPublico } from '@/lib/vidriera/leer';
-import { enlaceWhatsapp, etiquetaDisponibilidad, etiquetaPrecio, etiquetaReposicion, textoConsulta } from '@/lib/vidriera/texto';
+import { enlaceWhatsapp, etiquetaPrecio, etiquetaReposicion } from '@/lib/vidriera/texto';
+import { MarcaDisponibilidad } from '../marca';
 
 const campo = 'min-h-12 w-full rounded-xl border border-line bg-white px-4 text-base';
 
@@ -12,6 +13,7 @@ export function Vitrina({ slug, catalogo }: { slug: string; catalogo: CatalogoPu
   const [categoria, setCategoria] = useState('');
   const [talle, setTalle] = useState('');
   const [color, setColor] = useState('');
+  const [filtrosAbiertos, setFiltrosAbiertos] = useState(false);
   const categorias = unicos(catalogo.productos.map((producto) => producto.categoria));
   const talles = unicos(catalogo.productos.flatMap((producto) => producto.variantes.map((variante) => variante.talle ?? '')));
   const colores = unicos(catalogo.productos.flatMap((producto) => producto.variantes.map((variante) => variante.color ?? '')));
@@ -21,6 +23,7 @@ export function Vitrina({ slug, catalogo }: { slug: string; catalogo: CatalogoPu
   );
   const destacados = visibles.filter((producto) => producto.destacado);
   const consulta = enlaceWhatsapp(catalogo.whatsapp, `Hola, escribo desde la vidriera de ${catalogo.nombre}.`);
+  const filtrosActivos = [categoria, talle, color, busqueda.trim()].filter(Boolean).length;
 
   return (
     <main className="min-h-screen bg-white text-ink">
@@ -28,7 +31,7 @@ export function Vitrina({ slug, catalogo }: { slug: string; catalogo: CatalogoPu
         <div className="mx-auto flex max-w-5xl flex-col gap-4 px-4 py-6 sm:flex-row sm:items-center sm:justify-between">
           <div className="flex min-w-0 items-center gap-4">
             {catalogo.logo ? (
-              <img src={`/tienda/${slug}/logo`} alt="" className="h-16 w-16 shrink-0 rounded-2xl object-cover" />
+              <img src={`/tienda/${slug}/logo`} alt="" className="h-16 w-16 shrink-0 rounded-2xl bg-[#F3F1FA] object-contain" />
             ) : (
               <span className="grid h-16 w-16 shrink-0 place-items-center rounded-2xl bg-[#F3F1FA] text-xl font-semibold">
                 {catalogo.nombre.trim().charAt(0).toUpperCase()}
@@ -52,22 +55,48 @@ export function Vitrina({ slug, catalogo }: { slug: string; catalogo: CatalogoPu
         <p className="mx-auto max-w-5xl px-4 pt-4 text-sm text-warn">Esta vista previa todavía no está visible para tus clientes.</p>
       ) : null}
 
-      <section className="mx-auto grid max-w-5xl gap-3 px-4 py-4 sm:grid-cols-4">
-        <label className="sm:col-span-4">
-          <span className="sr-only">Buscar</span>
-          <input value={busqueda} onChange={(evento) => setBusqueda(evento.target.value)} placeholder="Buscar producto" className={campo} />
-        </label>
-        <Filtro etiqueta="Categoría" valor={categoria} opciones={categorias} onChange={setCategoria} />
-        <Filtro etiqueta="Talle" valor={talle} opciones={talles} onChange={setTalle} />
-        <Filtro etiqueta="Color" valor={color} opciones={colores} onChange={setColor} />
+      <section className="mx-auto max-w-5xl px-4 py-3">
+        <div className="flex gap-2">
+          <label className="min-w-0 flex-1">
+            <span className="sr-only">Buscar</span>
+            <input value={busqueda} onChange={(evento) => setBusqueda(evento.target.value)} placeholder="Buscar producto" className={campo} />
+          </label>
+          <button
+            type="button"
+            className="min-h-12 rounded-xl border border-line px-3 text-sm font-semibold sm:hidden"
+            aria-expanded={filtrosAbiertos}
+            onClick={() => setFiltrosAbiertos((valor) => !valor)}
+          >
+            Filtros{filtrosActivos > 0 ? ` ${filtrosActivos}` : ''}
+          </button>
+        </div>
+        <div className={`${filtrosAbiertos ? 'mt-3 grid' : 'hidden'} gap-3 sm:mt-3 sm:grid sm:grid-cols-3`}>
+          <Filtro etiqueta="Categoría" valor={categoria} opciones={categorias} onChange={setCategoria} />
+          <Filtro etiqueta="Talle" valor={talle} opciones={talles} onChange={setTalle} />
+          <Filtro etiqueta="Color" valor={color} opciones={colores} onChange={setColor} />
+          {filtrosActivos > 0 ? (
+            <button
+              type="button"
+              className="min-h-12 rounded-xl text-left text-sm font-semibold text-muted sm:col-span-3"
+              onClick={() => {
+                setBusqueda('');
+                setCategoria('');
+                setTalle('');
+                setColor('');
+              }}
+            >
+              Limpiar filtros
+            </button>
+          ) : null}
+        </div>
       </section>
 
       {destacados.length > 0 ? (
         <section className="mx-auto max-w-5xl px-4 pb-2">
           <h2 className="text-lg font-semibold">Destacados</h2>
-          <div className="mt-3 flex gap-3 overflow-x-auto pb-2">
+          <div className={destacados.length === 1 ? 'mt-3 max-w-56' : 'mt-3 flex gap-3 overflow-x-auto pb-2'}>
             {destacados.map((producto) => (
-              <Tarjeta key={producto.id} slug={slug} producto={producto} mostrarPrecio={catalogo.mostrarPrecio} compacta />
+              <Tarjeta key={producto.id} slug={slug} producto={producto} mostrarPrecio={catalogo.mostrarPrecio} compacta={destacados.length > 1} />
             ))}
           </div>
         </section>
@@ -108,18 +137,18 @@ function Tarjeta({ slug, producto, mostrarPrecio, compacta = false }: { slug: st
   return (
     <Link href={`/tienda/${slug}/producto/${producto.id}`} className={`block overflow-hidden rounded-2xl border border-line bg-white ${compacta ? 'w-44 shrink-0' : ''}`}>
       {foto ? (
-        <img src={`/tienda/${slug}/foto/${foto}?tamano=mini`} alt="" className="aspect-square w-full object-cover" />
+        <img src={`/tienda/${slug}/foto/${foto}?tamano=mini`} alt="" className="aspect-[3/4] w-full bg-[#F3F1FA] object-contain" />
       ) : (
-        <span className="grid aspect-square w-full place-items-center bg-[#F3F1FA] text-sm text-muted">Sin foto</span>
+        <span className="grid aspect-[3/4] w-full place-items-center bg-[#F3F1FA] text-sm text-muted">Sin foto</span>
       )}
       <span className="block p-3">
         <span className="block text-sm font-semibold leading-5">{producto.nombre}</span>
         <span className="mt-1 block text-xs text-muted">{producto.categoria}</span>
         {precio ? <span className="mt-2 block text-sm font-semibold">{precio}</span> : null}
-        <span className={`mt-2 inline-flex rounded-full px-2 py-1 text-xs font-medium ${producto.estado === 'agotado' ? 'bg-[#F8EAEA] text-[#9F2D2D]' : 'bg-[#F3F1FA] text-ink'}`}>
-          {etiquetaDisponibilidad(producto.estado)}
+        <span className="mt-2 flex flex-wrap gap-1">
+          <MarcaDisponibilidad estado={producto.estado} />
+          {reposicion ? <span className="inline-flex rounded-full bg-[#E7F1FA] px-2 py-0.5 text-xs font-medium text-[#1F4E79]">{reposicion}</span> : null}
         </span>
-        {reposicion ? <span className="mt-2 block text-xs text-muted">{reposicion}</span> : null}
       </span>
     </Link>
   );
