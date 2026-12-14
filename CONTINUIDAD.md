@@ -642,3 +642,91 @@ pega en Cursor ni se versiona. No usar `cloudflared service install`.
 Probar desde un celular físico, después de autorizar el túnel. No integrar el
 motor al inventario. El parecido entre prendas distintas sigue pendiente y el
 conjunto físico de 20 prendas no se cargó.
+
+## Fase 2A.9 — Corrección del motor visual (13/12/2026)
+
+Rama `trabajo/02a9-mejora-motor-visual`, creada desde
+`69e600c081f8d0bea46dba239f7385abdf790a94` (`trabajo/02a7-acceso-movil-seguro`).
+Esa rama y `trabajo/02a6-laboratorio-visual` no se movieron. No se fusionó
+nada con `main`. `motorVisual` sigue en null. No hay migración nueva.
+
+El túnel y Cloudflare no se tocaron. Next sigue en `http://127.0.0.1:3000`.
+Las seis fotografías reales y las consultas ya guardadas se conservaron. Solo
+se reescribieron los descriptores de esas fotos, de formato 3 a formato 4.
+Siguen 32 piezas, 2 modelos de laboratorio y 6 fotos.
+
+### Causa
+
+En la consulta del celular, la remera correcta quedaba en 90 % y el bóxer
+distinto en 80 %. El color ya los separaba (89 % contra 56 %). Estructura,
+textura y paleta no. La estructura comparaba con coseno una grilla de color
+medio: dos encuadres parecidos daban casi 100 % aunque el tono fuera otro.
+La textura usaba el coseno de un histograma de bordes y el cuarto (silla,
+piso, alacenas) se parecía tanto como la tela. La paleta dividía la distancia
+por un techo que incluía los desvíos, así que dos fotos de interior no podían
+bajar de alrededor de 90 %. Esos tres términos, con los pesos que ya había,
+dejaban un piso cerca de 80 % para prendas distintas. El fondo verde de la
+cocina también teñía el color de la remera. Subir el umbral no corregía esa
+medida.
+
+### Qué cambió
+
+El extractor vigente es `motor-visual/2.2.0`, formato 4. `motor-visual/anterior/`
+conserva el 2.1.0 y las pruebas lo ejecutan sobre los mismos píxeles.
+
+La foto se recorta por color de las esquinas cuando hay una región grande que
+toca el centro. Si el recorte no es confiable, se usa la imagen entera. El
+color, la textura, la paleta, el pHash y la grilla se calculan sobre esa
+región. La grilla guarda color y ocupación, y compara tono por celda en lugar
+del coseno. La textura promedia la intersección de orientaciones y la de
+variación local. La paleta compara solo las medias RGB, con negro contra
+blanco como distancia máxima. Los pesos siguen en 0,105 / 0,28 / 0,175 /
+0,14 / 0,30. Los umbrales siguen en 0,82 y 0,55, con margen 0,05. La
+confirmación humana sigue obligatoria. No hay asociación automática.
+
+### Comparación con las seis fotos
+
+Dejar una foto afuera y buscarla entre las otras cinco. El primer número es
+la misma prenda y el segundo es la otra.
+
+| Consulta | Motor 2.1.0 | Motor 2.2.0 |
+| --- | --- | --- |
+| Bóxer 6879b85c | 91,7 / 79,1 | 77,6 / 51,5 |
+| Bóxer 99cad94f | 90,6 / 78,3 | 78,0 / 54,3 |
+| Bóxer afbe4579 | 91,7 / 80,3 | 78,0 / 56,6 |
+| Remera 3e67b672 | 91,0 / 80,2 | 68,5 / 56,6 |
+| Remera 778370f7 | 90,3 / 78,4 | 73,4 / 50,7 |
+| Remera 0371b6ca | 91,0 / 80,3 | 73,4 / 55,0 |
+
+La separación media pasó de 0,116 a 0,207. En las seis la prenda correcta
+quedó primera y la distinta bajó. El puntaje de la prenda correcta también
+bajó: el 91 % anterior incluía el cuarto. Estas dos prendas calibran el
+cambio. No son una medida de precisión.
+
+### Pruebas
+
+Regresión de la auditoría: 20 de 20. Pruebas sintéticas del motor: 28 de 28.
+La calibración contra el 2.1.0 pasó. Una remera y un pantalón del mismo azul
+sintético piden revisión y no se deciden solos. La extracción sobre las fotos
+guardadas tardó entre 89 y 271 ms. La búsqueda de miles de descriptores sigue
+en milisegundos. No se repitió la auditoría general ni se tocó el inventario.
+
+### Límites
+
+El pHash sigue cerca del 50 % tanto en la prenda correcta como en la otra, y
+no se le subió el peso. Dos prendas de color parecido y silueta parecida, por
+ejemplo dos remeras grises, siguen fuera del alcance de estos descriptores.
+Un embedding aprendido sería otra fase y no se instaló. El recorte depende de
+que el fondo aparezca en las esquinas. La remera correcta más débil quedó en
+68,5 %, todavía por encima del bóxer y por encima del umbral de revisión.
+
+### Anotado y no hecho
+
+El propietario aprobó conservar la identidad violeta (`#32275F`) en toda la
+aplicación y usar una paleta multicolor distinta solo en el gráfico de stock
+por categoría. Hoy ese gráfico usa violetas `#5B4BB5`, `#7A6AD4`, `#A394E6`
+y `#C7BEF2`. No se cambió en esta fase.
+
+No se inicia otra fase. El siguiente uso es repetir la prueba física desde el
+celular, con las mismas fotos ya regeneradas. El conjunto de 20 prendas sigue
+sin cargar. El motor no entra al ingreso de mercadería.

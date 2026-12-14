@@ -201,7 +201,7 @@ export function deserializarCaracteristicas(
       error: {
         codigo: 'DESCRIPTOR_INVALIDO',
         detalle:
-          'El formato 3 no guarda el vector combinado. Regenerá el descriptor desde la foto.',
+          'Este formato no guarda el vector combinado. Regenerá el descriptor desde la foto.',
       },
     };
   }
@@ -210,8 +210,8 @@ export function deserializarCaracteristicas(
   const histH = vectorEnRango(d.histH, 12, 0, 1);
   const histS = vectorEnRango(d.histS, 6, 0, 1);
   const histV = vectorEnRango(d.histV, 6, 0, 1);
-  const grad = vectorEnRango(d.grad, 8, 0, 1);
-  const layoutCeldas = vectorEnRango(d.layout, 27, 0, 1);
+  const grad = vectorEnRango(d.grad, 12, 0, 1);
+  const layoutCeldas = vectorEnRango(d.layout, 36, 0, 1);
   const mom = d.momentos;
 
   const colores = Array.isArray(d.coloresDominantes) ? d.coloresDominantes : null;

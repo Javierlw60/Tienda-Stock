@@ -40,15 +40,14 @@ export interface MomentosColor {
   desvioR: number; desvioG: number; desvioB: number;
 }
 
-/** Histograma de orientación de gradientes (textura/forma). */
+/** Orientación de gradientes (8) y variación local de la tela (4). */
 export interface HistogramaGradientes {
-  bins: Float32Array; // 8 orientaciones, magnitud acumulada
+  bins: Float32Array;
 }
 
 /**
  * Descriptor de layout espacial 3×3 (ver src/layout.ts).
- * 9 celdas × 3 dimensiones (mediaR, mediaG, mediaB),
- * normalizado por norma L2.
+ * 9 celdas × 4 dimensiones (mediaR, mediaG, mediaB, ocupación).
  */
 export interface DescriptorLayout {
   celdas: Float32Array;
@@ -77,9 +76,9 @@ export interface DesgloseSimilitud {
   score: number;
   scoreHash: number;      // 1 - distanciaHamming/64
   scoreColor: number;     // similitud de histogramas HSV
-  scoreGradientes: number; // coseno de histograma de gradientes
-  scoreMomentos: number;  // inverso de distancia euclídea
-  scoreLayout: number;    // coseno del descriptor de layout 3×3
+  scoreGradientes: number; // orientación y variación local
+  scoreMomentos: number;  // distancia de la media RGB
+  scoreLayout: number;    // color y ocupación por celda
 }
 
 // ─── Referencias y candidatos ──────────────────────────────────────
@@ -142,10 +141,11 @@ export const CONFIRMACION_HUMANA_OBLIGATORIA = true;
  * (ver src/serializacion.ts).
  */
 /**
- * 3: se retiró el vector combinado. No participaba del ranking y aceptaba
- * arreglos de cualquier largo. El formato 2 se regenera desde la foto.
+ * 3: se retiró el vector combinado. El formato 2 se regenera desde la foto.
+ * 4: la prenda se separa del fondo. El layout guarda ocupación y la textura
+ *     suma la variación por bloque. El formato 3 se regenera desde la foto.
  */
-export const FORMATO_DESCRIPTOR = 3;
+export const FORMATO_DESCRIPTOR = 4;
 
 /** Resultado de una búsqueda de coincidencias. */
 export interface ResultadoBusqueda {

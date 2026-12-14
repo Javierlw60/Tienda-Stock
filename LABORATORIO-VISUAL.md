@@ -1,7 +1,7 @@
 # Laboratorio visual experimental
 
 Rama `trabajo/02a6-laboratorio-visual`, creada desde `trabajo/02-inventario` (`70bb0e7`).
-El motor copiado es el de `trabajo/02a5-motor-visual-correcciones` (`dfebaac`), extractor 2.1.0, descriptor formato 3. No se fusionó esa rama y el ingreso de mercadería sigue con `motorVisual = null`.
+El motor vigente en esta rama es el extractor 2.2.0, descriptor formato 4. La copia 2.1.0 quedó en `motor-visual/anterior/` para comparar. No se fusionó con el inventario y el ingreso de mercadería sigue con `motorVisual = null`.
 
 ## Cómo abrirlo
 

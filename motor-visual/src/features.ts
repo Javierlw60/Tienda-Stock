@@ -24,8 +24,9 @@ import type {
 import { FORMATO_DESCRIPTOR } from './types';
 import { aEscalaDeGrises } from './preprocess';
 import { calcularDescriptorLayout } from './layout';
+import { estimarMascara } from './segmento';
 
-export const VERSION_EXTRACTOR = 'motor-visual/2.1.0';
+export const VERSION_EXTRACTOR = 'motor-visual/2.2.0';
 
 /** Bits reales del pHash: la submatriz 8×8 sin la componente continua. */
 export const BITS_PHASH = 63;
@@ -34,11 +35,23 @@ const BIN_H = 12; // tono
 const BIN_S = 6; // saturación
 const BIN_V = 6; // brillo
 const BIN_GRAD = 8; // orientaciones de gradiente
+const BIN_ENERGIA = 4; // variación local de la tela
 
 // ─── pHash (DCT 8x8 sobre 32x32 gris) ─────────────────────────────
 
-export function calcularPHash(img: ImagenNormalizada): HashPerceptual {
+export function calcularPHash(img: ImagenNormalizada, mascara?: Uint8Array | null): HashPerceptual {
   const gris = aEscalaDeGrises(img);
+  if (mascara) {
+    let suma = 0;
+    let cuenta = 0;
+    for (let i = 0; i < mascara.length; i++) {
+      if (!mascara[i]) continue;
+      suma += gris[i];
+      cuenta++;
+    }
+    const media = cuenta > 0 ? suma / cuenta : 128;
+    for (let i = 0; i < mascara.length; i++) if (!mascara[i]) gris[i] = media;
+  }
   // Reducir a 32x32 por promedio de bloques
   const N = 32;
   const bloque = new Float32Array(N * N);
@@ -112,14 +125,16 @@ export function distanciaHamming(a: bigint, b: bigint): number {
 
 // ─── Histograma HSV ────────────────────────────────────────────────
 
-export function calcularHistogramaColor(img: ImagenNormalizada): HistogramaColor {
+export function calcularHistogramaColor(img: ImagenNormalizada, mascara?: Uint8Array | null): HistogramaColor {
   const { pixels } = img;
   const binsH = new Float32Array(BIN_H);
   const binsS = new Float32Array(BIN_S);
   const binsV = new Float32Array(BIN_V);
-  const total = pixels.length / 4;
+  let total = 0;
 
-  for (let i = 0; i < pixels.length; i += 4) {
+  for (let i = 0, p = 0; i < pixels.length; i += 4, p++) {
+    if (mascara && !mascara[p]) continue;
+    total++;
     const [h, s, v] = rgbAHsv(pixels[i], pixels[i + 1], pixels[i + 2]);
     binsH[Math.min(BIN_H - 1, Math.floor(h * BIN_H))]++;
     binsS[Math.min(BIN_S - 1, Math.floor(s * BIN_S))]++;
@@ -153,18 +168,22 @@ function normalizar(bins: Float32Array, total: number): void {
 
 // ─── Momentos de color ─────────────────────────────────────────────
 
-export function calcularMomentosColor(img: ImagenNormalizada): MomentosColor {
+export function calcularMomentosColor(img: ImagenNormalizada, mascara?: Uint8Array | null): MomentosColor {
   const { pixels } = img;
-  const n = pixels.length / 4;
+  let n = 0;
   let sr = 0, sg = 0, sb = 0;
-  for (let i = 0; i < pixels.length; i += 4) {
+  for (let i = 0, p = 0; i < pixels.length; i += 4, p++) {
+    if (mascara && !mascara[p]) continue;
+    n++;
     sr += pixels[i];
     sg += pixels[i + 1];
     sb += pixels[i + 2];
   }
+  if (n === 0) n = 1;
   const mediaR = sr / n, mediaG = sg / n, mediaB = sb / n;
   let vr = 0, vg = 0, vb = 0;
-  for (let i = 0; i < pixels.length; i += 4) {
+  for (let i = 0, p = 0; i < pixels.length; i += 4, p++) {
+    if (mascara && !mascara[p]) continue;
     vr += (pixels[i] - mediaR) ** 2;
     vg += (pixels[i + 1] - mediaG) ** 2;
     vb += (pixels[i + 2] - mediaB) ** 2;
@@ -180,15 +199,17 @@ export function calcularMomentosColor(img: ImagenNormalizada): MomentosColor {
 // ─── Histograma de gradientes ──────────────────────────────────────
 
 export function calcularHistogramaGradientes(
-  img: ImagenNormalizada
+  img: ImagenNormalizada,
+  mascara?: Uint8Array | null,
 ): HistogramaGradientes {
   const gris = aEscalaDeGrises(img);
   const { width: w, height: h } = img;
-  const bins = new Float32Array(BIN_GRAD);
+  const bins = new Float32Array(BIN_GRAD + BIN_ENERGIA);
 
   for (let y = 1; y < h - 1; y++) {
     for (let x = 1; x < w - 1; x++) {
       const i = y * w + x;
+      if (mascara && (!mascara[i] || !mascara[i - 1] || !mascara[i + 1] || !mascara[i - w] || !mascara[i + w])) continue;
       const gx = gris[i + 1] - gris[i - 1];
       const gy = gris[i + w] - gris[i - w];
       const mag = Math.sqrt(gx * gx + gy * gy);
@@ -199,8 +220,47 @@ export function calcularHistogramaGradientes(
       bins[bin] += mag;
     }
   }
-  const suma = bins.reduce((a, b) => a + b, 0);
-  if (suma > 0) normalizar(bins, suma);
+  let suma = 0;
+  for (let i = 0; i < BIN_GRAD; i++) suma += bins[i];
+  if (suma > 0) {
+    for (let i = 0; i < BIN_GRAD; i++) bins[i] /= suma;
+  }
+
+  const lado = Math.max(8, Math.floor(Math.min(w, h) / 16));
+  for (let y0 = 0; y0 < h; y0 += lado) {
+    for (let x0 = 0; x0 < w; x0 += lado) {
+      let sumaGris = 0;
+      let cuenta = 0;
+      const y1 = Math.min(h, y0 + lado);
+      const x1 = Math.min(w, x0 + lado);
+      for (let y = y0; y < y1; y++) {
+        for (let x = x0; x < x1; x++) {
+          const i = y * w + x;
+          if (mascara && !mascara[i]) continue;
+          sumaGris += gris[i];
+          cuenta++;
+        }
+      }
+      if (cuenta < (lado * lado) / 5) continue;
+      const media = sumaGris / cuenta;
+      let variacion = 0;
+      for (let y = y0; y < y1; y++) {
+        for (let x = x0; x < x1; x++) {
+          const i = y * w + x;
+          if (mascara && !mascara[i]) continue;
+          variacion += (gris[i] - media) ** 2;
+        }
+      }
+      const desvio = Math.sqrt(variacion / cuenta);
+      const clase = desvio < 8 ? 0 : desvio < 18 ? 1 : desvio < 35 ? 2 : 3;
+      bins[BIN_GRAD + clase]++;
+    }
+  }
+  let bloques = 0;
+  for (let i = 0; i < BIN_ENERGIA; i++) bloques += bins[BIN_GRAD + i];
+  if (bloques > 0) {
+    for (let i = 0; i < BIN_ENERGIA; i++) bins[BIN_GRAD + i] /= bloques;
+  }
   return { bins };
 }
 
@@ -208,11 +268,13 @@ export function calcularHistogramaGradientes(
 
 export function calcularColoresDominantes(
   img: ImagenNormalizada,
-  cantidad = 3
+  cantidad = 3,
+  mascara?: Uint8Array | null,
 ): string[] {
   const { pixels } = img;
   const conteo = new Map<number, number>();
-  for (let i = 0; i < pixels.length; i += 4) {
+  for (let i = 0, p = 0; i < pixels.length; i += 4, p++) {
+    if (mascara && !mascara[p]) continue;
     // Cuantizar a 4 bits por canal → 12 bits
     const key =
       ((pixels[i] >> 4) << 8) | ((pixels[i + 1] >> 4) << 4) | (pixels[i + 2] >> 4);
@@ -256,12 +318,13 @@ export function extraerCaracteristicas(
       };
     }
 
-    const hash = calcularPHash(img);
-    const histogramaColor = calcularHistogramaColor(img);
-    const momentosColor = calcularMomentosColor(img);
-    const histogramaGradientes = calcularHistogramaGradientes(img);
-    const coloresDominantes = calcularColoresDominantes(img);
-    const layout = calcularDescriptorLayout(img);
+    const mascara = estimarMascara(img);
+    const hash = calcularPHash(img, mascara);
+    const histogramaColor = calcularHistogramaColor(img, mascara);
+    const momentosColor = calcularMomentosColor(img, mascara);
+    const histogramaGradientes = calcularHistogramaGradientes(img, mascara);
+    const coloresDominantes = calcularColoresDominantes(img, 3, mascara);
+    const layout = calcularDescriptorLayout(img, mascara);
 
     return {
       ok: true,

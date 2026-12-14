@@ -38,25 +38,42 @@ export function similitudColor(
   return (sH + sS + sV) / 3;
 }
 
-/** Similitud de gradientes: coseno (0..1). */
+function interseccion(x: Float32Array, y: Float32Array, desde: number, hasta: number): number {
+  let suma = 0;
+  let ax = 0;
+  let ay = 0;
+  for (let i = desde; i < hasta; i++) {
+    suma += Math.min(x[i], y[i]);
+    ax += x[i];
+    ay += y[i];
+  }
+  if (ax === 0 && ay === 0) return 1;
+  if (ax === 0 || ay === 0) return 0;
+  return suma;
+}
+
+/**
+ * Textura: intersección de orientaciones y de la variación por bloque.
+ * El coseno de las orientaciones se saturaba cerca de 1 en cualquier tela
+ * arrugada fotografiada en una habitación.
+ */
 export function similitudGradientes(
   a: CaracteristicasVisuales,
   b: CaracteristicasVisuales
 ): number {
   const x = a.histogramaGradientes.bins;
   const y = b.histogramaGradientes.bins;
-  let dot = 0, nx = 0, ny = 0;
-  for (let i = 0; i < x.length; i++) {
-    dot += x[i] * y[i];
-    nx += x[i] * x[i];
-    ny += y[i] * y[i];
-  }
-  if (nx === 0 && ny === 0) return 1; // ambos sin textura: idénticos
-  if (nx === 0 || ny === 0) return 0; // uno sin textura y el otro no
-  return dot / (Math.sqrt(nx) * Math.sqrt(ny));
+  if (x.length < 12 || y.length < 12) return 0;
+  const orientacion = interseccion(x, y, 0, 8);
+  const energia = interseccion(x, y, 8, 12);
+  return (orientacion + energia) / 2;
 }
 
-/** Similitud de momentos: inverso de distancia euclídea normalizada. */
+/**
+ * Paleta: distancia euclídea de las medias RGB, sobre negro contra blanco.
+ * Antes se dividía por sqrt(6), incluyendo desvíos, y dos fotos distintas de
+ * un cuarto quedaban por encima de 0,90.
+ */
 export function similitudMomentos(
   a: CaracteristicasVisuales,
   b: CaracteristicasVisuales
@@ -66,13 +83,9 @@ export function similitudMomentos(
   const d = Math.sqrt(
     (ma.mediaR - mb.mediaR) ** 2 +
     (ma.mediaG - mb.mediaG) ** 2 +
-    (ma.mediaB - mb.mediaB) ** 2 +
-    (ma.desvioR - mb.desvioR) ** 2 +
-    (ma.desvioG - mb.desvioG) ** 2 +
-    (ma.desvioB - mb.desvioB) ** 2
+    (ma.mediaB - mb.mediaB) ** 2
   );
-  // Distancia máxima posible ≈ sqrt(6); se mapea a 0..1
-  return Math.max(0, 1 - d / Math.sqrt(6));
+  return Math.max(0, 1 - d / Math.sqrt(3));
 }
 
 /** Score combinado ponderado + desglose completo. */

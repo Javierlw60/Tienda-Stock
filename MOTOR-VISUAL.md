@@ -1,7 +1,7 @@
 # MOTOR-VISUAL.md — Documentación técnica del Motor de Reconocimiento Visual
 
 > Módulo: `motor-visual/`
-> Versión: `motor-visual/2.1.0` (formato de descriptor `3`)
+> Versión vigente: `motor-visual/2.2.0` (formato de descriptor `4`). El cuerpo de este documento describe el diseño hasta 2.1.0. La comparación y el motivo del cambio están en `CONTINUIDAD.md`, sección 2A.9. La copia ejecutable 2.1.0 está en `motor-visual/anterior/`.
 > Rama: `mimo/03-motor-visual-definitivo` (Fase 2A.3, 2026-12-13)
 > Historia: `mimo/02-motor-visual` (Fase 2A, 2026-12-01)
 > Autor: MiMo
