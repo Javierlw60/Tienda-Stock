@@ -9,6 +9,7 @@ const LINKS = [
   { href: '/app/ingreso', label: 'Ingreso de mercadería', icono: 'ingreso' },
   { href: '/app/laboratorio', label: 'Laboratorio visual', icono: 'laboratorio' },
   { href: '/app/stock', label: 'Stock', icono: 'stock' },
+  { href: '/app/vidriera', label: 'Vidriera digital', icono: 'vidriera' },
   { href: '/app/ventas', label: 'Ventas', icono: 'ventas' },
   { href: '/app/devoluciones', label: 'Devoluciones', icono: 'vuelta' },
   { href: '/app/reportes', label: 'Reportes', icono: 'reportes' },
@@ -16,7 +17,7 @@ const LINKS = [
   { href: '/app/configuracion', label: 'Configuración', icono: 'ajuste' },
 ] as const;
 
-const SOLO_DUENO = new Set(['/app/reportes', '/app/empleados', '/app/configuracion']);
+const SOLO_DUENO = new Set(['/app/reportes', '/app/empleados', '/app/configuracion', '/app/vidriera']);
 
 function Trazo({ d }: { d: string }) {
   return (
@@ -37,6 +38,7 @@ function Icono({ nombre }: { nombre: (typeof LINKS)[number]['icono'] }) {
     equipo: 'M6.5 6a2 2 0 1 0 0.1 0M12 6.5a1.6 1.6 0 1 0 0.1 0M3 14c.4-2 1.8-3 3.5-3s3.1 1 3.5 3M11 11.2c1.2.1 2.2.8 2.6 2.3',
     ajuste: 'M9 6.8a2.2 2.2 0 1 0 0.1 0M9 2.5v2M9 13.5v2M2.5 9h2M13.5 9h2',
     laboratorio: 'M9 5.2a3.3 3.3 0 1 0 .1 0M9 2.8v1.1M9 14.1v1.1M2.8 9h1.1M14.1 9h1.1',
+    vidriera: 'M3 8.5 9 3.5l6 5M4.5 7.8V15h9V7.8M7.2 15v-3.2h3.6V15',
   };
   return <Trazo d={caminos[nombre]} />;
 }
@@ -125,18 +127,7 @@ export default function Sidebar({
             </Link>
           );
         })}
-        <div className="mt-2 rounded-2xl bg-gradient-to-br from-[#6D5BD0] to-[#8A6FE0] p-4 lg:hidden">
-          <p className="font-semibold">Vidriera digital</p>
-          <p className="mt-1 text-xs leading-5 text-white/90">El catálogo público llega en la Fase 2B.</p>
-          <p className="mt-3 inline-flex rounded-full bg-white/20 px-3 py-1 text-xs font-medium">Próximamente</p>
-        </div>
       </nav>
-
-      <div className="m-3 hidden rounded-2xl bg-gradient-to-br from-[#6D5BD0] to-[#8A6FE0] p-4 lg:block">
-        <p className="font-semibold">Vidriera digital</p>
-        <p className="mt-1 text-xs leading-5 text-white/90">El catálogo público llega en la Fase 2B.</p>
-        <p className="mt-3 inline-flex rounded-full bg-white/20 px-3 py-1 text-xs font-medium">Próximamente</p>
-      </div>
 
       <form action="/auth/salir" method="post" className="mt-auto hidden border-t border-white/10 p-3 lg:block">
         <button type="submit" className="min-h-11 w-full rounded-xl px-3 text-left text-sm text-[#E7E2FF] hover:bg-white/10">

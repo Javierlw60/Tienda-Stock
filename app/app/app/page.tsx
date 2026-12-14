@@ -2,7 +2,31 @@ import { createClient } from '@/lib/supabase/server';
 import { firmarRutas } from '@/lib/inventario/fotos';
 import { PanelTienda, type PartePanel, type PrendaPanel } from './panel-tienda';
 
-const PORCIONES = ['#5B4BB5', '#7A6AD4', '#A394E6', '#C7BEF2'];
+const COLORES_CATEGORIA: Record<string, string> = {
+  remera: '#2F6FED',
+  pantalon: '#1F8A4C',
+  campera: '#E07A1F',
+  buzo: '#6D5BD0',
+  camisa: '#3BA7D6',
+  vestido: '#D45A9A',
+  pollera: '#D64545',
+  short: '#E2B31F',
+  poncho: '#1AA6A6',
+  traje: '#1E3A8A',
+};
+const COLORES_EXTRA = ['#7A4E2D', '#4E6B2F', '#8A4B6B', '#3D5C6B', '#6B5A2A', '#3F4C8A'];
+
+function colorCategoria(nombre: string, indice: number) {
+  const clave = nombre
+    .toLowerCase()
+    .replaceAll('á', 'a')
+    .replaceAll('é', 'e')
+    .replaceAll('í', 'i')
+    .replaceAll('ó', 'o')
+    .replaceAll('ú', 'u')
+    .replaceAll('ü', 'u');
+  return COLORES_CATEGORIA[clave] ?? COLORES_EXTRA[indice % COLORES_EXTRA.length];
+}
 
 function pesos(valor: number | null) {
   if (valor === null || Number.isNaN(Number(valor))) return '—';
@@ -41,7 +65,7 @@ export default async function Dashboard() {
   const partes: PartePanel[] = [...categorias.entries()].map(([nombre, cantidad], indice) => ({
     nombre,
     cantidad,
-    color: PORCIONES[indice % PORCIONES.length],
+    color: colorCategoria(nombre, indice),
   }));
   const visibles: PrendaPanel[] = enStock.map((prenda) => {
     const rutas = porPieza.get(prenda.id) ?? porModelo.get(prenda.modelo_id ?? '');

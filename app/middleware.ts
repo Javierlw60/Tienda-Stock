@@ -5,7 +5,7 @@ import { NOMBRE_COOKIE_SESION, cookieSegura, hostPermitido, urlSupabaseInterna }
 
 const RUTAS_PRIVADAS = ['/app', '/onboarding'];
 const RUTAS_PUBLICAS = ['/login', '/registro'];
-const SOLO_DUENO = ['/app/empleados', '/app/configuracion', '/app/reportes'];
+const SOLO_DUENO = ['/app/empleados', '/app/configuracion', '/app/reportes', '/app/vidriera'];
 
 function redirigir(_request: NextRequest, origen: NextResponse, pathname: string, search = '') {
   const ruta = `${pathname}${search}`;

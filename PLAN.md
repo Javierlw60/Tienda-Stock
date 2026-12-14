@@ -206,7 +206,11 @@ sigue en la rama independiente de MiMo y todavía no se integra.
   prendas parecidas (remera verde vs azul) no se mezclan.
 
 ### FASE 2B — Vidriera digital inteligente
-Documentada como requisito. No se implementa en esta etapa.
+La primera versión, 2B.1, está en la rama `trabajo/02b1-vidriera-digital`.
+Reutiliza el inventario, publica en `/tienda/[slug]` sin cuenta de Tienda-Stock
+y no descuenta stock ni vende. Quedan para una etapa posterior la API de
+WhatsApp Business, los avisos automáticos, las plantillas de Meta, las alertas
+de reposición y las estadísticas de demanda.
 
 - Una sola carga de mercadería.
 - Si el comercio tiene la vidriera habilitada, las prendas se publican solas.

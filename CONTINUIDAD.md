@@ -905,3 +905,46 @@ New-Item -ItemType Junction -Path "$base\app\node_modules" -Target "$src\app\nod
 ```
 
 No ajustar umbrales sobre evaluación ni integrar el modelo sin autorización.
+
+## Fase 2B.1 — Vidriera digital — 14/12/2026
+
+Rama `trabajo/02b1-vidriera-digital`, creada desde `5923310` sin mover las ramas
+anteriores ni el motor visual 2.2.0. El laboratorio sigue en la máquina local.
+Antes de la migración `0010` se guardó
+`D:\Proyectos_respaldos\Tienda-Stock\2026-12-14_15-40\laboratorio.dump`.
+No se tocó Cloudflare, producción, Supabase remoto ni las fotos del laboratorio.
+
+La vidriera reutiliza `modelos.oculto`, `destacado`, `estado_publicacion` y
+`reposicion_prevista`. Lo nuevo es `orden_vidriera` y la tabla `vidrieras`.
+La visita anónima no recibe permisos sobre las tablas del inventario. Lee
+`vidriera_catalogo`, `vidriera_archivo` y `vidriera_logo`. Las fotos salen por
+`/tienda/[slug]/foto/[id]` y el logotipo por `/tienda/[slug]/logo`, con el
+bucket `prendas` todavía privado.
+
+Rutas:
+
+- `/app/vidriera`: la prepara el dueño. Activación, nombre, slug, logotipo,
+  descripción, contacto, WhatsApp, horarios, precios, cantidades, falta de
+  stock, vista previa, copiar enlace, publicar, ocultar, destacar, ordenar y
+  reposición.
+- `/tienda/[slug]`: vidriera pública, sin cuenta. Buscador y filtros por
+  categoría, talle y color.
+- `/tienda/[slug]/producto/[id]`: ficha, variantes y consulta por `wa.me`.
+
+En el laboratorio, Tienda Alfa quedó activa en `/tienda/tienda-alfa`. El buzo
+gris está destacado. El WhatsApp quedó vacío para que el comercio cargue su
+número con código de país. No hay reservas, descuento de stock ni ventas.
+
+El gráfico Stock por categoría del dashboard usa la paleta por rubro pedida.
+El resto de la identidad violeta no cambió.
+
+Pruebas hechas: configuración persistente, publicar y ocultar, orden, destacado,
+disponibilidad desde el inventario, fotos de ficha y miniatura, acceso sin
+cookie de Tienda-Stock, aislamiento de dos comercios con reversión, ausencia de
+costo, coeficiente, código y unidad física en la proyección pública, vista de
+escritorio y de celular, y TypeScript sin errores.
+
+Queda para después, sin implementar: API de WhatsApp Business, notificaciones
+automáticas, plantillas de Meta y suscripciones a alertas de reposición.
+Tampoco se integran Mercado Pago ni Portal Digital. No iniciar otra fase sin
+autorización. La fase visual 2A.10.3 sigue preparada y sin ejecutar.

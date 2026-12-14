@@ -166,13 +166,17 @@
 `piezas` sigue siendo una unidad física con código propio desde 1000. El modelo
 comercial y la variante se agregan encima, sin fusionar prendas ya cargadas.
 
-- `modelos`: nombre, categoría, marca, descripción e identidad estable. También
-  guarda, sin publicar, `estado_publicacion`, `oculto`, `destacado` y
-  `reposicion_prevista` para la vidriera futura.
+- `modelos`: nombre, categoría, marca, descripción e identidad estable. La
+  vidriera reutiliza `estado_publicacion`, `oculto`, `destacado` y
+  `reposicion_prevista`. `orden_vidriera` define el orden de presentación.
+- `vidrieras`: una fila por comercio, con activación, nombre comercial, slug
+  público, descripción, contacto, WhatsApp, horarios y las opciones de precio,
+  cantidad y falta de stock. La visita anónima no lee esta tabla.
 - `variantes`: talle y color de un modelo. Una reposición del mismo talle y color
   no crea otro modelo.
 - `fotografias`: rutas privadas del bucket `prendas`, separadas por tienda.
-  Hay una imagen de ficha y una miniatura. No hay URL pública permanente.
+  Hay una imagen de ficha y una miniatura. El bucket sigue privado. La vidriera
+  entrega una foto solo si la función pública autoriza esa ruta.
 - `movimientos_stock`: ingreso y ajuste, con motivo. El estado no se cambia por
   fuera de ese registro, salvo la venta y la devolución que ya existían.
 - `ingresos`: clave de idempotencia para que un reintento no duplique unidades.
