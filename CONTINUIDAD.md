@@ -730,3 +730,50 @@ y `#C7BEF2`. No se cambió en esta fase.
 No se inicia otra fase. El siguiente uso es repetir la prueba física desde el
 celular, con las mismas fotos ya regeneradas. El conjunto de 20 prendas sigue
 sin cargar. El motor no entra al ingreso de mercadería.
+
+## Fase 2A.10.1 — Integridad del laboratorio (13/12/2026)
+
+Rama `trabajo/02a10-1-integridad-laboratorio`, creada desde
+`3e140132124bedf6c7cdbec53f10b2fcd3e5e344`. El extractor 2.2.0 no se modificó.
+No hay modelo neuronal ni cambio de Cloudflare. `main` sigue igual.
+
+### Confirmación en pantalla
+
+Los botones de los candidatos compartían el estado de ocupado. Al guardar uno,
+todos se veían apagados como si hubieran sido elegidos. Ahora solo el botón
+pulsado dice «Guardando…» y después «Confirmado». Los demás quedan
+deshabilitados, con su texto original. Una segunda pulsación no dispara otra
+solicitud.
+
+### Confirmación en PostgreSQL
+
+La migración `0009` no reescribe consultas viejas. Al cerrar una prueba, el
+modelo elegido tiene que estar entre los candidatos de esa misma consulta.
+Sigue vigente que una prueba cerrada no se vuelve a cerrar y que un modelo de
+otro comercio se rechaza.
+
+Sobre el PostgreSQL local, dentro de una transacción que termina en rollback:
+
+- Elegir el segundo candidato persiste ese identificador.
+- Una segunda confirmación no cambia la fila.
+- Un modelo del mismo comercio que no salió en la consulta se rechaza y la
+  prueba sigue pendiente.
+- Un modelo de otro comercio se rechaza.
+- El otro comercio no lee ni cierra la consulta.
+- El trigger rechaza una segunda escritura aunque se saltee la política de fila.
+- Dos sesiones a la vez dejan una sola confirmación.
+
+Quedaron 32 piezas, 6 fotos y las 7 consultas que ya estaban. En el navegador
+se confirmó el segundo candidato de una consulta nueva: el botón dijo
+«Confirmado» y el otro siguió en «Es este modelo», deshabilitado. Esa fila de
+prueba se borró enseguida. Las fotos no se tocaron.
+
+### Estadísticas
+
+El Top-3 usaba cualquier candidato de la lista, y el motor puede devolver
+cinco. Ahora mira solo los tres primeros. Las consultas guardadas no se
+completaron ni se inventaron. Recalculadas desde el JSON original, la
+calibración sigue en 4 confirmadas, 2 con el modelo en el primer puesto, 3
+dentro de los tres primeros, 1 sin coincidencia y 0 errores. Ninguna tenía el
+modelo elegido en el cuarto o quinto puesto, así que los números no cambian.
+La evaluación sigue vacía.

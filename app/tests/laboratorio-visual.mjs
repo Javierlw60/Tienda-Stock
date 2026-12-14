@@ -5,6 +5,7 @@
 import { readFileSync } from 'node:fs';
 import { laboratorioLocalHabilitado } from '../lib/laboratorio/habilitacion.ts';
 import { resumirPruebas } from '../lib/laboratorio/estadisticas.ts';
+import { presentarConfirmacion } from '../lib/laboratorio/confirmacion.ts';
 import { rutaFotoLaboratorio, rutaPerteneceAlComercio } from '../lib/laboratorio/rutas.ts';
 import { origenSolicitud } from '../lib/origen.ts';
 import { extraerCaracteristicas } from '../../motor-visual/src/features.ts';
@@ -73,6 +74,41 @@ const resumen = resumirPruebas([
 ]);
 ok(resumen.evaluacion.pruebas === 1 && resumen.evaluacion.aciertosTop3 === 1 && resumen.evaluacion.aciertosPrimero === 0, 'la evaluación cuenta el top 3 aparte del primero');
 ok(resumen.calibracion.ninguna === 1 && resumen.evaluacion.ninguna === 0, 'la calibración no se suma a la evaluación');
+
+const cinco = [
+  { modeloId: 'm1' },
+  { modeloId: 'm2' },
+  { modeloId: 'm3' },
+  { modeloId: 'm4' },
+  { modeloId: 'm5' },
+];
+const cuarto = resumirPruebas([{
+  conjunto: 'evaluacion',
+  estado: 'cerrada',
+  ninguna: false,
+  modeloElegidoId: 'm4',
+  candidatos: cinco,
+  error: null,
+}]);
+const tercerPuesto = resumirPruebas([{
+  conjunto: 'evaluacion',
+  estado: 'cerrada',
+  ninguna: false,
+  modeloElegidoId: 'm3',
+  candidatos: cinco,
+  error: null,
+}]);
+ok(cuarto.evaluacion.aciertosTop3 === 0 && cuarto.evaluacion.aciertosPrimero === 0, 'el cuarto puesto no entra en el top 3');
+ok(tercerPuesto.evaluacion.aciertosTop3 === 1 && tercerPuesto.evaluacion.aciertosPrimero === 0, 'el tercer puesto sí entra en el top 3');
+
+const guardando = presentarConfirmacion('m2', 'm2', false, 'Es este modelo');
+const otro = presentarConfirmacion('m1', 'm2', false, 'Es este modelo');
+const confirmado = presentarConfirmacion('m2', 'm2', true, 'Es este modelo');
+const ninguna = presentarConfirmacion('ninguna', 'm2', false, 'Ninguna coincidencia es correcta');
+ok(guardando.seleccionado && guardando.texto === 'Guardando…' && guardando.deshabilitado, 'solo el candidato elegido muestra que se está guardando');
+ok(!otro.seleccionado && otro.deshabilitado && otro.texto === 'Es este modelo', 'los demás quedan deshabilitados sin parecer elegidos');
+ok(confirmado.seleccionado && confirmado.texto === 'Confirmado', 'después se muestra confirmado solo en el elegido');
+ok(!ninguna.seleccionado && ninguna.deshabilitado, 'ninguna coincidencia no parece elegida si se confirmó un modelo');
 
 function lienzo(rojo, verde, azul) {
   const width = 48;

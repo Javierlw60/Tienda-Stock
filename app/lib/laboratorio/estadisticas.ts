@@ -30,9 +30,9 @@ export function resumirPruebas(filas: FilaPrueba[]): {
       destino.ninguna += 1;
       continue;
     }
-    const ids = fila.candidatos.map((candidato) => candidato.modeloId);
-    if (fila.modeloElegidoId && ids[0] === fila.modeloElegidoId) destino.aciertosPrimero += 1;
-    if (fila.modeloElegidoId && ids.includes(fila.modeloElegidoId)) destino.aciertosTop3 += 1;
+    const tres = fila.candidatos.slice(0, 3).map((candidato) => candidato.modeloId);
+    if (fila.modeloElegidoId && tres[0] === fila.modeloElegidoId) destino.aciertosPrimero += 1;
+    if (fila.modeloElegidoId && tres.includes(fila.modeloElegidoId)) destino.aciertosTop3 += 1;
   }
   return salida;
 }

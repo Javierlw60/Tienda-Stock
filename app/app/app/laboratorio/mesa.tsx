@@ -1,6 +1,7 @@
 'use client';
 
-import { useMemo, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
+import { presentarConfirmacion } from '@/lib/laboratorio/confirmacion';
 import type {
   CandidatoVisible,
   ConjuntoLaboratorio,
@@ -65,6 +66,9 @@ export default function Mesa({
   const [nota, setNota] = useState('');
   const [ocupado, setOcupado] = useState(false);
   const [consulta, setConsulta] = useState<Consulta | null>(null);
+  const [cierre, setCierre] = useState<{ opcion: string; listo: boolean } | null>(null);
+  const cierreEnCurso = useRef(false);
+  const consultaCerrada = useRef(false);
 
   const visibles = useMemo(
     () => modelos.filter((modelo) => modelo.conjunto === conjunto),
@@ -72,6 +76,7 @@ export default function Mesa({
   );
   const enCatalogo = visibles.filter((modelo) => modelo.presencia !== 'fuera').length;
   const afuera = visibles.filter((modelo) => modelo.presencia === 'fuera').length;
+  const ninguna = presentarConfirmacion('ninguna', cierre?.opcion ?? null, cierre?.listo ?? false, 'Ninguna coincidencia es correcta');
 
   async function recargar() {
     const respuesta = await fetch('/api/laboratorio');
@@ -134,9 +139,12 @@ export default function Mesa({
   }
 
   async function consultar(archivo: File | undefined, fotoId?: string) {
-    if (!archivo && !fotoId) return;
+    if ((!archivo && !fotoId) || cierreEnCurso.current) return;
     setOcupado(true);
     setConsulta(null);
+    setCierre(null);
+    cierreEnCurso.current = false;
+    consultaCerrada.current = false;
     let cuadros = 0;
     let seguir = true;
     const medir = () => {
@@ -172,8 +180,10 @@ export default function Mesa({
   }
 
   async function confirmar(modeloElegidoId: string | null) {
-    if (!consulta) return;
-    setOcupado(true);
+    if (!consulta || cierreEnCurso.current || consultaCerrada.current) return;
+    const opcion = modeloElegidoId ?? 'ninguna';
+    cierreEnCurso.current = true;
+    setCierre({ opcion, listo: false });
     const respuesta = await fetch(`/api/laboratorio/pruebas/${consulta.pruebaId}`, {
       method: 'PATCH',
       headers: { 'Content-Type': 'application/json' },
@@ -183,12 +193,15 @@ export default function Mesa({
       }),
     });
     const cuerpo = await respuesta.json();
-    setOcupado(false);
     if (!respuesta.ok) {
+      cierreEnCurso.current = false;
+      setCierre(null);
       setAviso(cuerpo.error ?? 'No se pudo guardar la confirmación.');
       return;
     }
-    setConsulta(null);
+    cierreEnCurso.current = false;
+    consultaCerrada.current = true;
+    setCierre({ opcion, listo: true });
     setAviso(consulta.conjunto === 'evaluacion'
       ? 'La confirmación quedó en la evaluación. No se mezcla con la calibración.'
       : 'La confirmación quedó en la calibración. No entra en la evaluación.');
@@ -208,7 +221,7 @@ export default function Mesa({
           type="button"
           aria-pressed={conjunto === 'calibracion'}
           className={`min-h-11 rounded-2xl px-4 py-3 text-left text-sm ${conjunto === 'calibracion' ? 'bg-[#32275F] text-white' : 'bg-white'}`}
-          onClick={() => { setConjunto('calibracion'); setConsulta(null); }}
+          onClick={() => { if (cierreEnCurso.current) return; consultaCerrada.current = false; setConjunto('calibracion'); setConsulta(null); setCierre(null); }}
         >
           <span className="block font-semibold">Calibración</span>
           <span className={conjunto === 'calibracion' ? 'text-white/80' : 'text-muted'}>Para mirar el motor. No cuenta como evaluación.</span>
@@ -217,7 +230,7 @@ export default function Mesa({
           type="button"
           aria-pressed={conjunto === 'evaluacion'}
           className={`min-h-11 rounded-2xl px-4 py-3 text-left text-sm ${conjunto === 'evaluacion' ? 'bg-[#8A5A12] text-white' : 'bg-[#FBF6EA]'}`}
-          onClick={() => { setConjunto('evaluacion'); setConsulta(null); }}
+          onClick={() => { if (cierreEnCurso.current) return; consultaCerrada.current = false; setConjunto('evaluacion'); setConsulta(null); setCierre(null); }}
         >
           <span className="block font-semibold">Evaluación</span>
           <span className={conjunto === 'evaluacion' ? 'text-white/85' : 'text-[#8A5A12]'}>Conjunto apartado. Se cuenta por separado.</span>
@@ -323,21 +336,42 @@ export default function Mesa({
               </dl>
               <p className="mt-2 text-sm text-muted">Los cuadros indican que el navegador pudo seguir dibujando mientras esperaba al servidor.</p>
               <ul className="mt-4 grid gap-3">
-                {consulta.candidatos.map((candidato, indice) => (
-                  <li key={candidato.modeloId} className="rounded-2xl border border-[#E4DEF5] p-3">
-                    <div className="flex gap-3">
-                      <img src={`/api/laboratorio/foto/${candidato.fotoId}`} alt="" className="h-20 w-20 rounded-xl object-cover" />
-                      <div className="min-w-0">
-                        <p className="font-semibold">#{indice + 1} {candidato.nombre}</p>
-                        <p className="text-sm">Similitud {(candidato.similitud * 100).toFixed(1)}%. No es una probabilidad.</p>
-                        <p className="text-sm text-muted">{candidato.fotosAgrupadas} foto{candidato.fotosAgrupadas === 1 ? '' : 's'} de este modelo. {candidato.explicacion}</p>
-                        <button type="button" className={`${boton} mt-2`} onClick={() => confirmar(candidato.modeloId)} disabled={ocupado}>Es este modelo</button>
+                {consulta.candidatos.map((candidato, indice) => {
+                  const vista = presentarConfirmacion(candidato.modeloId, cierre?.opcion ?? null, cierre?.listo ?? false, 'Es este modelo');
+                  return (
+                    <li key={candidato.modeloId} className="rounded-2xl border border-[#E4DEF5] p-3">
+                      <div className="flex gap-3">
+                        <img src={`/api/laboratorio/foto/${candidato.fotoId}`} alt="" className="h-20 w-20 rounded-xl object-cover" />
+                        <div className="min-w-0">
+                          <p className="font-semibold">#{indice + 1} {candidato.nombre}</p>
+                          <p className="text-sm">Similitud {(candidato.similitud * 100).toFixed(1)}%. No es una probabilidad.</p>
+                          <p className="text-sm text-muted">{candidato.fotosAgrupadas} foto{candidato.fotosAgrupadas === 1 ? '' : 's'} de este modelo. {candidato.explicacion}</p>
+                          <button
+                            type="button"
+                            className={`${vista.seleccionado || cierre === null ? boton : secundario} mt-2`}
+                            onClick={() => confirmar(candidato.modeloId)}
+                            disabled={vista.deshabilitado || ocupado}
+                            aria-busy={vista.seleccionado && !cierre?.listo}
+                            aria-pressed={vista.seleccionado}
+                          >
+                            {vista.texto}
+                          </button>
+                        </div>
                       </div>
-                    </div>
-                  </li>
-                ))}
+                    </li>
+                  );
+                })}
               </ul>
-              <button type="button" className={`${secundario} mt-3`} onClick={() => confirmar(null)} disabled={ocupado}>Ninguna coincidencia es correcta</button>
+              <button
+                type="button"
+                className={`${ninguna.seleccionado ? boton : secundario} mt-3`}
+                onClick={() => confirmar(null)}
+                disabled={ninguna.deshabilitado || ocupado}
+                aria-busy={ninguna.seleccionado && !cierre?.listo}
+                aria-pressed={ninguna.seleccionado}
+              >
+                {ninguna.texto}
+              </button>
             </div>
           )}
         </section>
