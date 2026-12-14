@@ -9,6 +9,7 @@ interface Empleado {
   apellido: string;
   rol: 'dueno' | 'empleado';
   activo: boolean;
+  puede_descontar?: boolean;
 }
 
 export default function EmpleadosPage() {
@@ -91,7 +92,7 @@ export default function EmpleadosPage() {
       <p className="text-sm font-medium text-brand-ink">Equipo</p>
       <h1 className="mt-1 text-3xl font-semibold tracking-tight">Empleados</h1>
       <p className="mt-2 max-w-2xl text-muted">
-        Los empleados pueden cargar mercadería, ver stock, vender y gestionar devoluciones.
+        Los empleados pueden cargar mercadería, ver stock y vender. El dueño autoriza quién puede aplicar descuentos.
       </p>
 
       <form onSubmit={alta} className="mt-8 rounded-3xl bg-surface p-5 shadow-[0_8px_24px_rgba(36,28,84,0.06)] md:p-6">
@@ -164,6 +165,7 @@ export default function EmpleadosPage() {
               <th className="px-6 py-4 font-medium">Email</th>
               <th className="px-6 py-4 font-medium">Rol</th>
               <th className="px-6 py-4 font-medium">Estado</th>
+              <th className="px-6 py-4 font-medium">Descuentos</th>
             </tr>
           </thead>
           <tbody>
@@ -216,18 +218,44 @@ export default function EmpleadosPage() {
                     </button>
                   )}
                 </td>
+                <td className="px-6 py-4">
+                  {em.rol === 'dueno' ? (
+                    <span className="text-sm text-muted">Siempre</span>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={async () => {
+                        setError(null);
+                        const res = await fetch('/api/employees', {
+                          method: 'PATCH',
+                          headers: { 'Content-Type': 'application/json' },
+                          body: JSON.stringify({ id: em.id, puede_descontar: !em.puede_descontar }),
+                        });
+                        const data = await res.json();
+                        if (!res.ok) {
+                          setError(data.error ?? 'No se pudo cambiar el permiso');
+                          return;
+                        }
+                        cargar();
+                      }}
+                      className="inline-flex min-h-11 items-center text-sm underline"
+                    >
+                      {em.puede_descontar ? 'Puede descontar' : 'Sin descuentos'}
+                    </button>
+                  )}
+                </td>
               </tr>
             ))}
             {!listo && (
               <tr>
-                <td colSpan={4} className="px-6 py-10 text-center text-muted">
+                <td colSpan={5} className="px-6 py-10 text-center text-muted">
                   Cargando el equipo…
                 </td>
               </tr>
             )}
             {listo && empleados.length === 0 && (
               <tr>
-                <td colSpan={4} className="px-6 py-10 text-center text-muted">
+                <td colSpan={5} className="px-6 py-10 text-center text-muted">
                   Todavía no hay empleados cargados.
                 </td>
               </tr>

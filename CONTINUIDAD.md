@@ -993,5 +993,51 @@ En el laboratorio ningún producto publicado tiene más de una fotografía, así
 que el deslizamiento de la galería queda escrito y sin una prueba visual con
 varias imágenes. Tampoco se cargó un archivo real de logotipo en esta pasada.
 Siguen sin implementar la API de WhatsApp Business, los avisos, las plantillas
-de Meta, las alertas de reposición, las ventas y la caja. No iniciar otra fase
-sin autorización.
+de Meta y las alertas de reposición. No iniciar otra fase sin autorización.
+
+## Fase 3 — Ventas y caja — 14/12/2026
+
+Rama `trabajo/03-ventas-caja`, creada desde `c412aea`. No se movieron `main`,
+producción, Cloudflare, el motor visual ni el trabajo de Forma. Antes de la
+migración `0012` se guardó
+`D:\Proyectos_respaldos\Tienda-Stock\2026-12-14_19-15\laboratorio.dump`.
+Storage no se modificó.
+
+La venta se confirma con `confirmar_venta`. En una transacción valida la
+sesión de caja, los permisos, el precio guardado y los descuentos; registra
+la venta, los ítems, los pagos y la auditoría; marca la unidad como vendida
+e inserta el movimiento de stock. Si algo falla, no queda nada aplicado.
+La misma clave de idempotencia no crea otra venta. Una unidad ya vendida no
+se puede vender de nuevo. El navegador no puede insertar ventas por su cuenta.
+
+Hay una caja activa por comercio. La sesión guarda apertura, efectivo
+inicial, movimientos con motivo, arqueo y cierre. El efectivo esperado suma
+el inicial, el efectivo neto de las ventas y los ingresos, y resta los
+egresos. El vuelto y los pagos electrónicos no entran en ese efectivo.
+Una caja cerrada no se edita. Las ventas confirmadas no se borran.
+
+Rutas: `/app/ventas`, `/app/ventas/caja`, `/app/ventas/historial` y
+`/app/ventas/[id]`. El comprobante dice que no es una factura fiscal y
+prepara un ancho de 58 u 80 mm para el diálogo de impresión. El dashboard
+muestra las ventas de hoy sin cambiar el gráfico ni la identidad violeta.
+La vidriera sigue leyendo el estado real de las unidades.
+
+En el laboratorio quedó abierta la caja de Tienda Alfa, con $ 10.000
+iniciales y efectivo esperado de $ 10.500. La venta 000001 es la prenda
+identificable Prueba de caja, código 1056, cobrada con $ 500 en efectivo
+(recibidos $ 800, vuelto $ 300) y $ 1.500 por transferencia. No se publicó
+en la vidriera y no reemplaza ninguna prenda de las pruebas del propietario.
+Los 24 modelos publicados siguen igual.
+
+El dueño puede descontar siempre. Un empleado solo puede hacerlo si el dueño
+lo autoriza en Empleados. No hay etiquetas impresas: el código se tipea, se
+recibe de un lector que actúa como teclado, o se lee con la cámara cuando el
+navegador lo permite. No hay pasarela de pago, factura fiscal, devoluciones,
+cola offline ni más de una caja activa por comercio.
+
+La prueba SQL de `app/tests/ventas-caja.sql` se ejecutó y se revirtió:
+venta de dos prendas, pago combinado, vuelto, descuento rechazado, aislamiento
+entre comercios, venta repetida, error de cobro sin descontar stock, vidriera
+agotada y arqueo en cero. TypeScript compiló sin errores. La suite
+`seguridad.spec.ts` quedó alineada con la confirmación por función, pero no
+se ejecutó: su restauración borra las tiendas del laboratorio.

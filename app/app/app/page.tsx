@@ -1,5 +1,6 @@
 import { createClient } from '@/lib/supabase/server';
 import { firmarRutas } from '@/lib/inventario/fotos';
+import { pesos as pesosVenta } from '@/lib/ventas/dinero';
 import { PanelTienda, type PartePanel, type PrendaPanel } from './panel-tienda';
 
 const COLORES_CATEGORIA: Record<string, string> = {
@@ -67,6 +68,8 @@ export default async function Dashboard() {
     cantidad,
     color: colorCategoria(nombre, indice),
   }));
+  const { data: actividad } = await supabase.rpc('indicadores_ventas');
+  const operaciones = Number(actividad?.operaciones ?? 0);
   const visibles: PrendaPanel[] = enStock.map((prenda) => {
     const rutas = porPieza.get(prenda.id) ?? porModelo.get(prenda.modelo_id ?? '');
     return {
@@ -100,6 +103,7 @@ export default async function Dashboard() {
             : `${fuera} prendas no están en stock. ${enStock.length} siguen disponibles.`
       }
       prendas={visibles}
+      ventasHoy={operaciones > 0 ? { operaciones, total: pesosVenta(actividad?.total ?? 0) } : null}
     />
   );
 }

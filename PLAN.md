@@ -241,6 +241,11 @@ con referencia visual Sellzy Fashion Multivendor eCommerce.
 - No se comparten costos, márgenes, empleados ni datos fiscales.
 
 ### FASE 3 — POS y ventas (2 semanas)
+La primera versión operativa está en `trabajo/03-ventas-caja`. Confirma la
+venta en una transacción, descuenta la unidad física y lleva una caja por
+comercio. Quedan para después la cola offline, los recargos por medio de pago,
+el cupón de POS, las devoluciones, la facturación fiscal y las pasarelas.
+
 - Pantalla de venta: foto → identificación → precio automático.
 - Selección de medio de pago con recargo configurable (débito 0%, crédito +10%,
   transferencia/Alias, billeteras virtuales, efectivo). Registro POSnet MP.

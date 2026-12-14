@@ -71,7 +71,7 @@ test.describe.serial('ataques conocidos rechazados', () => {
       .single();
     expect(errorPerfil).toBeNull();
 
-    const { data: venta, error: errorVenta } = await supabase
+    const { error: errorVenta } = await supabase
       .from('ventas')
       .insert({
         tenant_id: perfil!.tenant_id,
@@ -82,15 +82,7 @@ test.describe.serial('ataques conocidos rechazados', () => {
       })
       .select('id')
       .single();
-    expect(errorVenta).toBeNull();
-
-    await supabase.from('venta_items').insert({
-      venta_id: venta!.id,
-      tenant_id: perfil!.tenant_id,
-      pieza_id: piezaBeta!.id,
-      precio_venta_momento: piezaBeta!.precio_venta,
-      precio_compra_momento: piezaBeta!.precio_compra,
-    });
+    expect(errorVenta).not.toBeNull();
 
     const { data: marcada } = await admin.from('piezas').select('estado').eq('id', piezaBeta!.id).single();
     expect(marcada?.estado).toBe('en_stock');
@@ -154,7 +146,7 @@ test.describe.serial('operaciones legítimas y cierre de hallazgos', () => {
       .single();
     const { supabase, userId } = await sesion('luis.alfa@tienda-stock.test');
     const { data: perfil } = await supabase.from('users').select('tenant_id').eq('id', userId).single();
-    const { data: venta } = await supabase
+    const { error: errorVenta } = await supabase
       .from('ventas')
       .insert({
         tenant_id: perfil!.tenant_id,
@@ -165,13 +157,7 @@ test.describe.serial('operaciones legítimas y cierre de hallazgos', () => {
       })
       .select('id')
       .single();
-    await supabase.from('venta_items').insert({
-      venta_id: venta!.id,
-      tenant_id: perfil!.tenant_id,
-      pieza_id: piezaBeta!.id,
-      precio_venta_momento: piezaBeta!.precio_venta,
-      precio_compra_momento: piezaBeta!.precio_compra,
-    });
+    expect(errorVenta).not.toBeNull();
     const { data: queda } = await admin.from('piezas').select('estado').eq('id', piezaBeta!.id).single();
     expect(queda?.estado).toBe('en_stock');
   });
@@ -211,26 +197,19 @@ test.describe.serial('operaciones legítimas y cierre de hallazgos', () => {
       .select('tenant_id')
       .eq('id', empleada.userId)
       .single();
-    const { data: venta, error: errorVenta } = await empleada.supabase
-      .from('ventas')
-      .insert({
-        tenant_id: perfil!.tenant_id,
-        vendedor_id: empleada.userId,
-        subtotal: pieza!.precio_venta,
-        total: pieza!.precio_venta,
-        medio_pago: 'efectivo',
-      })
-      .select('id')
-      .single();
-    expect(errorVenta).toBeNull();
-    const { error: errorItem } = await empleada.supabase.from('venta_items').insert({
-      venta_id: venta!.id,
-      tenant_id: perfil!.tenant_id,
-      pieza_id: pieza!.id,
-      precio_venta_momento: pieza!.precio_venta,
-      precio_compra_momento: pieza!.precio_compra,
+    const { error: errorCaja } = await empleada.supabase.rpc('abrir_caja', {
+      p_efectivo_inicial: 0,
+      p_observaciones: null,
     });
-    expect(errorItem).toBeNull();
+    expect(errorCaja).toBeNull();
+    const { error: errorVenta } = await empleada.supabase.rpc('confirmar_venta', {
+      p_clave: crypto.randomUUID(),
+      p_items: [{ piezaId: pieza!.id, tipo: 'ninguno', valor: '0' }],
+      p_descuento_tipo: 'ninguno',
+      p_descuento_valor: 0,
+      p_pagos: [{ medio: 'efectivo', importe: String(pieza!.precio_venta), recibido: String(pieza!.precio_venta) }],
+    });
+    expect(errorVenta).toBeNull();
     const { data: vendida } = await admin.from('piezas').select('estado').eq('id', pieza!.id).single();
     expect(vendida?.estado).toBe('vendido');
 

@@ -77,7 +77,7 @@ export async function PATCH(request: Request) {
   if ('error' in ctx) return ctx.error;
 
   try {
-    const { id, nombre, apellido, activo } = await request.json();
+    const { id, nombre, apellido, activo, puede_descontar: puedeDescontar } = await request.json();
     if (!id) return NextResponse.json({ error: 'Falta el empleado' }, { status: 400 });
     if (activo === false && id === ctx.userId) {
       return NextResponse.json({ error: 'No podés desactivar tu propia cuenta' }, { status: 400 });
@@ -86,10 +86,11 @@ export async function PATCH(request: Request) {
     const { data: destino } = await ctx.supabase.from('users').select('id, rol').eq('id', id).maybeSingle();
     if (!destino) return NextResponse.json({ error: 'Empleado no encontrado' }, { status: 404 });
 
-    const cambios: { nombre?: string; apellido?: string; activo?: boolean } = {};
+    const cambios: { nombre?: string; apellido?: string; activo?: boolean; puede_descontar?: boolean } = {};
     if (typeof nombre === 'string' && nombre.trim()) cambios.nombre = nombre.trim();
     if (typeof apellido === 'string' && apellido.trim()) cambios.apellido = apellido.trim();
     if (typeof activo === 'boolean') cambios.activo = activo;
+    if (typeof puedeDescontar === 'boolean' && destino.rol === 'empleado') cambios.puede_descontar = puedeDescontar;
 
     const { error } = await ctx.supabase.from('users').update(cambios).eq('id', id);
     if (error) {
@@ -109,7 +110,7 @@ export async function GET() {
 
   const { data, error } = await ctx.supabase
     .from('users')
-    .select('id, email, nombre, apellido, rol, activo, created_at')
+    .select('id, email, nombre, apellido, rol, activo, puede_descontar, created_at')
     .eq('tenant_id', ctx.tenantId)
     .order('created_at', { ascending: true });
 

@@ -85,6 +85,7 @@ export function PanelTienda({
   aviso,
   prendas,
   aclaracionRango,
+  ventasHoy,
 }: {
   saludo: string;
   detalle: string;
@@ -96,6 +97,7 @@ export function PanelTienda({
   aviso: string | null;
   prendas: PrendaPanel[];
   aclaracionRango?: string;
+  ventasHoy?: { operaciones: number; total: string } | null;
 }) {
   const [consulta, setConsulta] = useState('');
   const texto = consulta.trim().toLowerCase();
@@ -199,10 +201,19 @@ export function PanelTienda({
 
         <article className="rounded-2xl border border-[#E7E2F5] bg-white p-5 shadow-[0_8px_20px_rgba(50,39,95,0.04)]">
           <h2 className="font-semibold">Ventas</h2>
-          <div className="mt-5 rounded-2xl bg-[#F7F4FC] px-4 py-8 text-center">
-            <p className="font-medium">Sin ventas registradas</p>
-            <p className="mx-auto mt-2 max-w-xs text-sm leading-6 text-muted">Todavía no hay cobros. Este espacio se completa cuando existan las ventas.</p>
-          </div>
+          {ventasHoy && ventasHoy.operaciones > 0 ? (
+            <div className="mt-5 rounded-2xl bg-[#F7F4FC] px-4 py-6">
+              <p className="text-sm text-muted">Hoy</p>
+              <p className="mt-1 text-2xl font-semibold text-[#32275F]">{ventasHoy.total}</p>
+              <p className="mt-1 text-sm">{ventasHoy.operaciones === 1 ? '1 venta confirmada' : `${ventasHoy.operaciones} ventas confirmadas`}</p>
+              <Link href="/app/ventas" className="mt-3 inline-flex min-h-11 items-center text-sm font-medium text-[#32275F] hover:underline">Ir a la caja</Link>
+            </div>
+          ) : (
+            <div className="mt-5 rounded-2xl bg-[#F7F4FC] px-4 py-8 text-center">
+              <p className="font-medium">Sin ventas registradas</p>
+              <p className="mx-auto mt-2 max-w-xs text-sm leading-6 text-muted">Todavía no hay cobros. Este espacio se completa cuando existan las ventas.</p>
+            </div>
+          )}
         </article>
 
         <article className="rounded-2xl border border-[#E7E2F5] bg-white p-5 shadow-[0_8px_20px_rgba(50,39,95,0.04)]">
