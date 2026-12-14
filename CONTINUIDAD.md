@@ -777,3 +777,131 @@ calibración sigue en 4 confirmadas, 2 con el modelo en el primer puesto, 3
 dentro de los tres primeros, 1 sin coincidencia y 0 errores. Ninguna tenía el
 modelo elegido en el cuarto o quinto puesto, así que los números no cambian.
 La evaluación sigue vacía.
+
+## Cierre del 13/12/2026 y reanudación
+
+Rama `trabajo/02a10-1-integridad-laboratorio`. Base funcional
+`70844f49da00671527af9cea52171f943ece2030`. El worktree conserva el
+nombre histórico `D:\Proyectos\Tienda-Stock-wt-02a6`. El siguiente
+commit de cierre es exclusivamente documental.
+
+### Estado conservado
+
+- Cloudflare Access y Tunnel configurados para `lab.tiendas-stock.com.ar`.
+  Acceso móvil privado aprobado. En el Samsung Galaxy S26 Ultra se probó
+  físicamente la PWA instalada desde Google Chrome, la cámara y el guardado.
+  El conector es temporal. El único destino es http://127.0.0.1:3000.
+- Laboratorio local `tienda-stock-lab-local` con migraciones 0001–0009,
+  32 piezas, dos modelos, seis fotos de referencia y siete consultas
+  históricas (cuatro cerradas y tres pendientes). Se conservan las
+  confirmaciones corregidas y el cálculo Top-3 limitado a tres posiciones.
+  Motor matemático 2.2.0 congelado.
+- Codex probó DINOv2 Small por separado en CPU. Los dos motores acertaron
+  6/6 en el lote de calibración con la foto consultada excluida. Extracción
+  mediana de 37,9 ms frente a 65,0 ms en la primera corrida. No demuestra
+  superioridad con fotos inéditas. La investigación, los pesos, los scripts,
+  los resultados y las referencias se respaldan aparte en el directorio
+  local protegido del cierre, bajo `investigacion`, fuera de Git.
+- Mejora visual aprobada y pendiente. Conservar íntegramente la identidad
+  violeta de Tienda-Stock. Usar una paleta multicolor diferenciada únicamente
+  en el gráfico de stock por categoría. No se implementó durante el cierre.
+
+### Reanudar en la misma PC (PowerShell 7)
+
+Se dejan detenidos los contenedores existentes, sin eliminarlos. Abrir una
+terminal en la cuenta habitual. Si Docker Desktop ya está activo, omitir
+la primera línea. Arrancar solo los contenedores de este laboratorio.
+
+```powershell
+docker desktop start
+Set-Location 'D:\Proyectos\Tienda-Stock-wt-02a6'
+$lab = 'tienda-stock-lab-local'
+$db = "supabase_db_$lab"
+docker start $db
+if ($LASTEXITCODE) { throw 'Revisar el contenedor de PostgreSQL. No resetear.' }
+for ($i=0; $i -lt 60; $i++) {
+  docker exec $db pg_isready -U postgres -d postgres -q
+  if ($LASTEXITCODE -eq 0) { break }
+  Start-Sleep -Seconds 2
+}
+if ($LASTEXITCODE) { throw 'PostgreSQL no está listo' }
+$resto = 'analytics','kong','auth','rest','realtime','storage','inbucket','pg_meta','studio' | ForEach-Object { "supabase_${_}_$lab" }
+docker start @resto
+if ($LASTEXITCODE) { throw 'Revisar el estado del laboratorio' }
+docker ps --filter "name=_$lab" --format '{{.Names}} {{.Status}}'
+```
+
+Esperar que los diez estén activos y sus comprobaciones de salud terminen.
+No ejecutar reset, seed ni restaurar-datos. No iniciar otro Next si 3000
+está ocupado. En la misma terminal, cargar únicamente las variables locales
+que requiere Next y dejar el proceso en primer plano.
+
+```powershell
+if (Get-NetTCPConnection -LocalPort 3000 -State Listen -ErrorAction SilentlyContinue) { throw 'Puerto ocupado' }
+Set-Location 'D:\Proyectos\Tienda-Stock-wt-02a6\app'
+$labVars = @{}
+foreach ($linea in Get-Content -LiteralPath '.env.lab') {
+  if ($linea -match '^(NEXT_PUBLIC_SUPABASE_URL|NEXT_PUBLIC_SUPABASE_ANON_KEY|SUPABASE_SERVICE_ROLE_KEY)=(.+)$') { $labVars[$Matches[1]]=$Matches[2] }
+}
+if ($labVars.Count -ne 3 -or $labVars.NEXT_PUBLIC_SUPABASE_URL -ne 'http://127.0.0.1:55441') { throw 'Revisar entorno local' }
+foreach ($k in $labVars.Keys) { Set-Item -Path "Env:$k" -Value $labVars[$k] }
+$env:LABORATORIO_VISUAL='local'
+& .\node_modules\.bin\next.cmd dev --hostname 127.0.0.1 --port 3000
+```
+
+Comprobar http://127.0.0.1:3000/app/laboratorio. Solo cuando se desee
+acceso móvil y siga vigente la protección de Access, abrir una segunda
+terminal PowerShell 7. Obtener del panel de Cloudflare el token del túnel
+`tienda-stock-laboratorio`. Introducir solo su valor en el pedido oculto,
+sin pegar el comando de instalación. No guardarlo en archivos ni en Git.
+
+```powershell
+try {
+  $env:TUNNEL_TOKEN = Read-Host 'Token temporal del túnel' -MaskInput
+  & 'C:\Program Files (x86)\cloudflared\cloudflared.exe' tunnel run
+} finally {
+  Remove-Item Env:TUNNEL_TOKEN -ErrorAction SilentlyContinue
+}
+```
+
+Desde el Samsung abrir la PWA o https://lab.tiendas-stock.com.ar/app/laboratorio
+y completar Access con el correo autorizado y el código de un solo uso.
+Al terminar, Ctrl+C en el conector y luego en Next. No instalar un servicio.
+
+### Próxima jornada · Fase 2A.10.3 preparada, sin ejecutar
+
+Conservar las seis referencias originales en Calibración. En Evaluación
+crear REF BOXER y REF REMERA (En el catálogo, tres fotos nuevas cada una).
+Crear BOXER VERDE, REMERA BEIGE, BOXER NUEVO, REMERA NUEVA, SIMILAR y
+DIFERENTE (Fuera del catálogo, una toma inédita por ficha). Usar Cámara
+de cada ficha. No usar «Consultar una prenda» para conservar las capturas.
+Total previsto de doce nuevas, ninguna disponible al cierre.
+
+En una tercera terminal, con el laboratorio activo, comprobar primero el
+recuento. Solo tras verificar 12/12 y las etiquetas, ejecutar la segunda
+orden de Python una vez. Los scripts independientes permanecen fuera de Git.
+
+```powershell
+Set-Location (Join-Path $HOME "Documents\Codex\2026-12-13\necesito-que-utilices-tu-navegador-en")
+& .\work\env\Scripts\python.exe -B .\outputs\Fase-2A10-3\preparar.py
+```
+
+El comparador exige el SHA funcional exacto. Para la ejecución posterior,
+usar esta copia local aislada de la base funcional. No mover la rama
+comercial. Reutilizar las dependencias ya instaladas en el worktree.
+Ejecutar únicamente con las doce capturas revisadas, desde el directorio
+de Codex indicado arriba.
+
+```powershell
+$src = 'D:\Proyectos\Tienda-Stock-wt-02a6'
+$base = Join-Path $PWD 'work\base-2A10-3'
+if (Test-Path $base) { throw 'Ya existe la copia. Revisar antes de repetir.' }
+git clone --no-hardlinks --no-checkout $src $base
+if ($LASTEXITCODE) { throw 'No se pudo copiar la base' }
+git -C $base switch --detach 70844f49da00671527af9cea52171f943ece2030
+if ($LASTEXITCODE) { throw 'Revisar la base funcional' }
+New-Item -ItemType Junction -Path "$base\app\node_modules" -Target "$src\app\node_modules" | Out-Null
+& .\work\env\Scripts\python.exe -B -c "import sys,pathlib; sys.path.insert(0,'outputs/Fase-2A10-3'); import preparar as p; p.repo=pathlib.Path('work/base-2A10-3').resolve(); sys.argv=['preparar.py','--ejecutar']; p.main()"
+```
+
+No ajustar umbrales sobre evaluación ni integrar el modelo sin autorización.
