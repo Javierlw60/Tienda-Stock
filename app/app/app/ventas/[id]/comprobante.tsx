@@ -13,9 +13,10 @@ export function Comprobante({ children }: { children: ReactNode }) {
             height: auto !important;
             overflow: visible !important;
             background: white !important;
+            padding: 0 !important;
           }
-          aside, .no-imprimir { display: none !important; }
-          .comprobante { width: var(--ticket); max-width: var(--ticket); margin: 0; padding: 0; }
+          aside, nav, header, .no-imprimir { display: none !important; }
+          .comprobante { width: var(--ticket); max-width: var(--ticket); margin: 0; padding: 0; box-shadow: none; }
         }
       `}</style>
       <div className="no-imprimir mb-4 flex flex-wrap items-center justify-between gap-3">

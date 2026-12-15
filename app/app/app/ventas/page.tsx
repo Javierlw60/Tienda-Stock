@@ -1,8 +1,13 @@
 import { createClient } from '@/lib/supabase/server';
 import { firmarRutas } from '@/lib/inventario/fotos';
-import { Apertura, Puesto, type PrendaCaja } from './puesto';
+import { Apertura, Puesto, VentaRealizada, type PrendaCaja } from './puesto';
 
-export default async function PaginaVentas() {
+export default async function PaginaVentas({
+  searchParams,
+}: {
+  searchParams: Promise<{ venta?: string }>;
+}) {
+  const params = await searchParams;
   const supabase = await createClient();
   const {
     data: { user },
@@ -14,6 +19,14 @@ export default async function PaginaVentas() {
     .maybeSingle();
   const { data: caja } = await supabase.rpc('resumen_caja');
   const responsable = perfil?.nombre ?? 'El turno';
+
+  if (params.venta) {
+    const { data } = await supabase.rpc('venta_resumen', { p_id: params.venta, p_reusada: false });
+    if (data && typeof data === 'object') {
+      const venta = data as { id: string; numero: string; total: string | number; pagos: { medio: string; importe: string | number; vuelto?: string | number }[] };
+      return <VentaRealizada venta={venta} />;
+    }
+  }
 
   if (!caja) {
     return (

@@ -12,6 +12,25 @@ export function nombreMedio(medio: string) {
   return MEDIOS.find((item) => item.id === medio)?.nombre ?? medio;
 }
 
+export function leerImporte(valor: string | null | undefined) {
+  const limpio = String(valor ?? '').trim().replace(/\$/g, '').replace(/\s/g, '');
+  if (!limpio || !/^[\d.,]+$/.test(limpio)) return null;
+  let normal = limpio;
+  if (limpio.includes(',')) normal = limpio.replace(/\./g, '').replace(',', '.');
+  else if (/^\d{1,3}(\.\d{3})+$/.test(limpio)) normal = limpio.replace(/\./g, '');
+  else if (!/^\d+$/.test(limpio) && !/^\d+\.\d{1,2}$/.test(limpio)) return null;
+  return centavos(normal);
+}
+
+export function importeNatural(valor: number) {
+  const negativo = valor < 0;
+  const absoluto = Math.abs(valor);
+  const enteros = Math.trunc(absoluto / 100);
+  const decimales = absoluto % 100;
+  const texto = decimales === 0 ? String(enteros) : `${enteros},${String(decimales).padStart(2, '0')}`;
+  return negativo ? `-${texto}` : texto;
+}
+
 export function centavos(valor: string | number | null | undefined) {
   if (valor === null || valor === undefined || valor === '') return 0;
   const texto = String(valor).trim().replace(',', '.');

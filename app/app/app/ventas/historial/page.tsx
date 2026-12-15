@@ -31,9 +31,11 @@ function uno<T>(valor: T | T[] | null) {
 export default async function Historial({
   searchParams,
 }: {
-  searchParams: Promise<{ q?: string; desde?: string; hasta?: string }>;
+  searchParams: Promise<{ q?: string; desde?: string; hasta?: string; pagina?: string }>;
 }) {
   const params = await searchParams;
+  const pagina = Math.max(1, Number(params.pagina) || 1);
+  const tamano = 12;
   const supabase = await createClient();
   const { data: zona } = await supabase.rpc('zona_comercio');
   const zonaTexto = typeof zona === 'string' ? zona : 'America/Argentina/Buenos_Aires';
@@ -46,7 +48,7 @@ export default async function Historial({
       pagos:venta_pagos(medio, importe)
     `)
     .order('fecha', { ascending: false })
-    .limit(80);
+    .limit(200);
   if (params.desde) consulta = consulta.gte('fecha', `${params.desde}T00:00:00`);
   if (params.hasta) consulta = consulta.lte('fecha', `${params.hasta}T23:59:59`);
   const { data } = await consulta;
@@ -57,6 +59,12 @@ export default async function Historial({
     const codigos = venta.items.map((item) => String(uno(item.pieza)?.codigo ?? '')).join(' ');
     return `${venta.comprobante_numero ?? ''} ${nombres} ${codigos}`.toLowerCase().includes(texto);
   });
+  const paginas = Math.max(1, Math.ceil(ventas.length / tamano));
+  const visibles = ventas.slice((pagina - 1) * tamano, pagina * tamano);
+  const filtros = new URLSearchParams();
+  if (params.q) filtros.set('q', params.q);
+  if (params.desde) filtros.set('desde', params.desde);
+  if (params.hasta) filtros.set('hasta', params.hasta);
 
   return (
     <div>
@@ -69,13 +77,17 @@ export default async function Historial({
       </div>
       <form className="mt-4 grid gap-2 sm:grid-cols-[minmax(0,1fr)_10rem_10rem_auto]">
         <input name="q" defaultValue={params.q ?? ''} aria-label="Buscar venta" placeholder="Número, prenda o código" className="min-h-11 rounded-xl border border-line bg-white px-3" />
-        <input name="desde" type="date" defaultValue={params.desde ?? ''} aria-label="Desde" className="min-h-11 rounded-xl border border-line bg-white px-3" />
-        <input name="hasta" type="date" defaultValue={params.hasta ?? ''} aria-label="Hasta" className="min-h-11 rounded-xl border border-line bg-white px-3" />
+        <label className="text-sm font-medium">Desde
+          <input name="desde" type="date" defaultValue={params.desde ?? ''} className="mt-1 min-h-11 w-full rounded-xl border border-line bg-white px-3" />
+        </label>
+        <label className="text-sm font-medium">Hasta
+          <input name="hasta" type="date" defaultValue={params.hasta ?? ''} className="mt-1 min-h-11 w-full rounded-xl border border-line bg-white px-3" />
+        </label>
         <button className="min-h-11 rounded-full bg-[#32275F] px-5 text-sm font-semibold text-white">Filtrar</button>
       </form>
       <ul className="mt-4 space-y-3">
-        {ventas.length === 0 && <li className="rounded-3xl bg-white px-5 py-8 text-sm text-muted">No hay ventas con esos filtros.</li>}
-        {ventas.map((venta) => {
+        {visibles.length === 0 && <li className="rounded-3xl bg-white px-5 py-8 text-sm text-muted">No hay ventas con esos filtros.</li>}
+        {visibles.map((venta) => {
           const descuentos = Number(venta.descuento) + venta.items.reduce((suma, item) => suma + Number(item.descuento), 0);
           const vendedor = uno(venta.vendedor)?.nombre ?? '—';
           return (
@@ -87,16 +99,24 @@ export default async function Historial({
                 </div>
                 <p className="mt-1 text-sm text-muted">{vendedor} · {venta.items.length === 1 ? '1 prenda' : `${venta.items.length} prendas`} · {venta.estado === 'confirmada' ? 'Confirmada' : venta.estado}</p>
                 <p className="mt-1 truncate text-sm">{venta.items.map((item) => uno(item.pieza)?.nombre_generico).filter(Boolean).join(', ')}</p>
-                <div className="mt-2 flex flex-wrap justify-between gap-2 text-sm">
-                  <span>{venta.pagos.map((pago) => nombreMedio(pago.medio)).join(' + ') || 'Sin pagos'}</span>
-                  <span>Descuentos {pesos(descuentos)}</span>
-                  <span className="font-semibold">{pesos(venta.total)}</span>
+                <div className="mt-3 flex flex-wrap items-end justify-between gap-2">
+                  <span className="rounded-full bg-[#E7E2FF] px-3 py-1 text-xs font-medium text-[#32275F]">{venta.pagos.map((pago) => nombreMedio(pago.medio)).join(' + ') || 'Sin pagos'}</span>
+                  <span className="text-xs text-muted">Descuentos {pesos(descuentos)}</span>
+                  <span className="text-xl font-semibold text-[#32275F]">{pesos(venta.total)}</span>
                 </div>
+                <p className="mt-2 text-sm font-medium text-[#32275F]">Ver comprobante</p>
               </a>
             </li>
           );
         })}
       </ul>
+      {paginas > 1 && (
+        <div className="mt-4 flex items-center justify-between text-sm">
+          <a className={`min-h-11 ${pagina <= 1 ? 'pointer-events-none opacity-40' : 'text-[#32275F]'}`} href={`/app/ventas/historial?${new URLSearchParams({ ...Object.fromEntries(filtros), pagina: String(pagina - 1) })}`}>Anterior</a>
+          <span>{pagina} de {paginas}</span>
+          <a className={`min-h-11 ${pagina >= paginas ? 'pointer-events-none opacity-40' : 'text-[#32275F]'}`} href={`/app/ventas/historial?${new URLSearchParams({ ...Object.fromEntries(filtros), pagina: String(pagina + 1) })}`}>Siguiente</a>
+        </div>
+      )}
     </div>
   );
 }

@@ -1041,3 +1041,51 @@ entre comercios, venta repetida, error de cobro sin descontar stock, vidriera
 agotada y arqueo en cero. TypeScript compiló sin errores. La suite
 `seguridad.spec.ts` quedó alineada con la confirmación por función, pero no
 se ejecutó: su restauración borra las tiendas del laboratorio.
+
+## Fase 3.1 — Cobro del punto de venta — 14/12/2026
+
+Rama `trabajo/03-1-optimizacion-punto-venta`, creada desde `fa3e652`.
+No se movieron `main`, producción, Cloudflare, Supabase remoto, Forma ni el
+motor visual. Antes de `0013` se guardó
+`D:\Proyectos_respaldos\Tienda-Stock\2026-12-14_19-55\laboratorio.dump`.
+El respaldo posterior a las pruebas quedó en
+`D:\Proyectos_respaldos\Tienda-Stock\2026-12-14_20-10\laboratorio.dump`.
+Storage y las fotografías no se tocaron.
+
+Un medio único toma solo el total de la venta. Efectivo pide únicamente lo
+recibido, ofrece importe exacto y calcula el vuelto. Si falta dinero, no
+deja confirmar. El pago combinado conserva lo escrito y asigna el saldo al
+segundo medio. Escribir `10000` vale diez mil pesos. El catálogo es una lista
+compacta y el carrito se desplaza aparte. En el celular, productos y cobro
+son dos vistas del mismo carrito. Al confirmar aparece el número, el total,
+los medios y el vuelto, con nueva venta, comprobante, impresión y caja.
+La impresión no se abre sola y oculta el menú.
+
+La caja destaca el efectivo esperado. El arqueo muestra esperado, contado,
+diferencia y estado antes de cerrar. El cierre definitivo pide una casilla
+de confirmación. Si hay diferencia, la observación es obligatoria también en
+`cerrar_caja`. No se implementaron devoluciones ni se rediseñó el dashboard.
+
+Pruebas identificadas, sin vender prendas del propietario:
+
+- 000002 sigue siendo la venta real: remeras 1017 y 1019, $ 31.400 en débito.
+- 000003 Prueba cobro debito, $ 31.400, débito, sin tipear el total.
+- 000004 Prueba cobro transferencia, $ 31.400, transferencia.
+- 000005 Prueba cobro efectivo exacto, $ 100, vuelto $ 0.
+- 000006 Prueba cobro vuelto, $ 31.400, recibidos $ 40.000, vuelto $ 8.600.
+- 000007 Prueba cobro combinado, $ 20.000 en efectivo y $ 11.400 en débito.
+
+Esas prendas quedaron en borrador y los 24 modelos publicados siguen igual.
+El efectivo esperado del turno abierto pasó de $ 10.500 a $ 62.000:
+$ 10.000 iniciales, más $ 500, $ 100, $ 31.400 y $ 20.000 de efectivo neto.
+El vuelto no se sumó. Durante el arqueo en pantalla, el botón de revisar
+ocupaba el lugar del cierre y un clic cerró la caja en cero. Se revirtió ese
+cierre, la sesión volvió a abierta y quedó una nota `caja_reabierta`. El
+botón de cierre ya no reemplaza al de revisión: hace falta marcar la
+confirmación y, si hay diferencia, escribir la observación. Una prueba SQL
+de faltante sin observación fue rechazada y un sobrante se revirtió; la
+sesión sigue abierta.
+
+Sigue sin etiquetas, sin prueba de la cámara en el teléfono físico, sin
+pasarela, sin factura fiscal, sin devoluciones, sin cola offline y con una
+sola caja activa. No iniciar otra fase sin autorización.

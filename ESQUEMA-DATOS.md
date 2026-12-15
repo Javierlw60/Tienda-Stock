@@ -116,7 +116,9 @@ La fase 3 agrega, sin duplicar el stock, `cajas`, `sesiones_caja`,
 quién autorizó el descuento. `venta_pagos` es el detalle de cada medio: en
 efectivo guarda lo recibido y el vuelto, y solo el importe neto entra en el
 efectivo esperado. `users.puede_descontar` autoriza descuentos a un empleado.
-El catálogo público no tiene una tabla de stock propia.
+El catálogo público no tiene una tabla de stock propia. Desde la migración
+0013, un cierre con diferencia exige una observación y deja el resultado
+equilibrada, faltante o sobrante.
 
 ### `devoluciones`
 | Campo | Tipo | Notas |
