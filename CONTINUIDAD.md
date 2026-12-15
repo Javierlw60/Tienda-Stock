@@ -1146,4 +1146,24 @@ efectivo esperado $ 62.000 y siete ventas:
 
 Sigue sin etiquetas, sin prueba de la cámara en el teléfono físico, sin
 pasarela, sin factura fiscal, sin devoluciones, sin cola offline y con una
+sola caja activa.
+
+## Fase 3.2.1 — Distribución del carrito — 14/12/2026
+
+Misma rama `trabajo/03-2-ajustes-finales-ventas`, a partir de `89f4492`.
+Solo cambió la distribución del panel de cobro. La lista de prendas ya no
+tiene altura fija ni desplazamiento propio: crece con los artículos y el
+subtotal, el descuento general, el total, los medios y la confirmación quedan
+debajo. El panel derecho se desplaza entero. El catálogo izquierdo sigue con
+su propio desplazamiento y el menú no se mueve. En el celular hay un solo
+desplazamiento, el del panel de cobro.
+
+Se revisó en pantalla, sin confirmar ventas, con una, tres y seis prendas, y
+con descuentos y pago combinado activos. Cada fila muestra nombre, código,
+talle, color, precio, descuento y quitar. Las prendas de prueba siguen en
+stock, las ventas siguen siendo siete y la caja sigue abierta. No hubo
+cambios de base ni respaldo nuevo. `tsc --noEmit` terminó sin errores.
+
+Sigue sin etiquetas, sin prueba de la cámara en el teléfono físico, sin
+pasarela, sin factura fiscal, sin devoluciones, sin cola offline y con una
 sola caja activa. No iniciar otra fase sin autorización.

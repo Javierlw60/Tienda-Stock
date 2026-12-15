@@ -522,7 +522,7 @@ export function Puesto({ prendas, responsable, puedeDescontar }: { prendas: Pren
           {visibles.length === 0 && <p className="py-6 text-sm text-muted">Ninguna unidad disponible coincide.</p>}
         </section>
 
-        <section className={`${vista === 'productos' ? 'hidden lg:flex' : 'flex'} max-h-full min-h-0 flex-col self-start overflow-hidden rounded-2xl bg-white shadow-[0_8px_24px_rgba(50,39,95,0.06)]`}>
+        <section className={`${vista === 'productos' ? 'hidden lg:flex' : 'flex'} min-h-0 flex-col overflow-x-hidden overflow-y-auto rounded-2xl bg-white shadow-[0_8px_24px_rgba(50,39,95,0.06)]`}>
           <div className="flex shrink-0 items-center justify-between px-3 pt-2 lg:hidden">
             <button type="button" onClick={() => setVista('productos')} className="min-h-10 text-sm font-medium text-[#32275F]">← Productos</button>
             <button type="button" onClick={() => { setCarrito([]); setCobro(null); setEditor(null); clave.current = crypto.randomUUID(); }} className="min-h-10 text-sm text-[#8E2424]">Vaciar</button>
@@ -531,7 +531,7 @@ export function Puesto({ prendas, responsable, puedeDescontar }: { prendas: Pren
             <h2 className="text-sm font-semibold">Cobro</h2>
             <button type="button" onClick={() => { setCarrito([]); setCobro(null); setEditor(null); clave.current = crypto.randomUUID(); setError(null); }} className="min-h-10 text-sm font-medium text-[#32275F]">Cancelar</button>
           </div>
-          <ul className="min-h-0 flex-1 overflow-y-auto overflow-x-hidden px-3">
+          <ul className="px-3">
             {carrito.map((linea) => {
               const base = centavos(linea.prenda.precio);
               const descuento = descuentoDe(base, linea.tipo, linea.valor);
@@ -570,7 +570,7 @@ export function Puesto({ prendas, responsable, puedeDescontar }: { prendas: Pren
             })}
           </ul>
           {carrito.length === 0 && <p className="px-3 py-3 text-sm text-muted">Elegí una prenda.</p>}
-          <div className="shrink-0 border-t border-[#F0ECF7] px-3 py-2">
+          <div className="border-t border-[#F0ECF7] px-3 py-2">
             {carrito.length > 0 && (
               <div className="flex items-center justify-between gap-2 text-sm">
                 <span>Subtotal {pesos(textoImporte(cuentas.subtotal))}</span>
