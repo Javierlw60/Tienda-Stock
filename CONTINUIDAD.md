@@ -1164,6 +1164,85 @@ talle, color, precio, descuento y quitar. Las prendas de prueba siguen en
 stock, las ventas siguen siendo siete y la caja sigue abierta. No hubo
 cambios de base ni respaldo nuevo. `tsc --noEmit` terminó sin errores.
 
-Sigue sin etiquetas, sin prueba de la cámara en el teléfono físico, sin
-pasarela, sin factura fiscal, sin devoluciones, sin cola offline y con una
-sola caja activa. No iniciar otra fase sin autorización.
+## Cierre de jornada — 14/12/2026
+
+El propietario probó el punto de venta en computadora y en un Samsung Galaxy
+S26 Ultra. Aprueba el funcionamiento y el diseño. Queda aprobada la Fase 3,
+con las correcciones 3.1, 3.2 y 3.2.1. El código aprobado es
+`a3ff2e13b7fecebec0de8de8543e8f33bdf24179` en
+`trabajo/03-2-ajustes-finales-ventas`. Este texto es el cierre documental de
+esa rama. No se fusionó nada y `main` sigue en `141be2b`.
+
+El laboratorio no se modificó para el cierre. Siguen las ventas 000001 a
+000007, la caja abierta con efectivo inicial $ 10.000 y efectivo esperado
+$ 62.000 (el vuelto no entra), 38 piezas, 18 fotografías de prenda, una
+vidriera, 6 usuarios, 10 modelos y 18 fotos del laboratorio visual.
+Migraciones `0001` a `0013`. No se cerró la caja.
+
+Respaldo nuevo, sin pisar los anteriores:
+
+`D:\Proyectos_respaldos\Tienda-Stock\2026-12-14_22-03`
+
+Incluye el volcado de PostgreSQL, el tar de Storage, las migraciones, los
+scripts de inicio y detención, la documentación, las capturas de la fase 3.1,
+la configuración local y, después de este commit, el bundle de Git. Los hashes
+están en `SHA256SUMS.txt` y el alcance en `MANIFIESTO.txt` de esa carpeta.
+`configuracion/.env.lab` queda solo en ese respaldo privado. No se publica.
+
+Los modelos neuronales de Forma no se copiaron de nuevo. Ya están en
+`D:\Proyectos_respaldos\Tienda-Stock\Forma_2A10-7_2026-12-14_19-19-13`,
+incluido `work\seg105\model.safetensors`.
+
+La nota `caja_reabierta` sigue sin usuario. El cierre accidental de la fase
+3.1 identificó a Elena en `caja_cerrada`. Al reabrir, el responsable se leyó
+después de anular `cerrada_por`. No se inventó un usuario ni se reescribió
+esa fila. No hay reapertura libre de cajas cerradas.
+
+### Cómo apagar y reanudar solo Tienda-Stock
+
+Desde `D:\Proyectos\Tienda-Stock-wt-02a6`:
+
+```
+powershell -File scripts\laboratorio\detener.ps1
+```
+
+Eso ejecuta `npx supabase stop` del proyecto `tienda-stock-lab-local` y
+conserva los volúmenes. Si Next.js de esta aplicación sigue en el puerto
+3000, cerrar solo ese proceso. No usar `docker compose down -v`,
+`docker volume prune` ni `supabase db reset`, y no detener contenedores de
+otros proyectos.
+
+Para reanudar, con Docker Desktop en marcha:
+
+```
+powershell -File scripts\laboratorio\iniciar.ps1
+powershell -File scripts\laboratorio\iniciar-app.ps1
+```
+
+La aplicación queda en http://127.0.0.1:3000 y el laboratorio visual en
+http://127.0.0.1:3000/app/laboratorio . No ejecutar `scripts\laboratorio\seed.mjs`
+ni `app/tests/seguridad.spec.ts` contra este laboratorio: borran las tiendas
+de prueba.
+
+### Próxima etapa, todavía no iniciada
+
+Integración experimental del editor Forma, partiendo de esta versión
+comercial aprobada. La especificación está en
+`C:\Users\serme\Documents\Codex\2026-12-13\necesito-que-utilices-tu-navegador-en\outputs\Forma-2A10-7\Cursor.md`.
+No se empezó.
+
+### Pendientes
+
+- Integración experimental de Forma.
+- Etiquetas y códigos de barras.
+- Prueba física del escáner móvil.
+- Cambios y devoluciones.
+- Reportes comerciales.
+- Alertas de reposición.
+- Integración con Portal Digital.
+- Facturación fiscal.
+- Validación general de seguridad en entorno aislado.
+- Limitación histórica de la auditoría `caja_reabierta`, que no identifica
+  usuario.
+
+No iniciar otra fase sin autorización.
