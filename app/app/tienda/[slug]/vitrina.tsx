@@ -5,6 +5,7 @@ import { useMemo, useState } from 'react';
 import type { CatalogoPublico, ProductoPublico } from '@/lib/vidriera/leer';
 import { enlaceWhatsapp, etiquetaPrecio, etiquetaReposicion } from '@/lib/vidriera/texto';
 import { MarcaDisponibilidad } from '../marca';
+import { VolverAdministracion } from '../volver-administracion';
 
 const campo = 'min-h-12 w-full rounded-xl border border-line bg-white px-4 text-base';
 
@@ -27,6 +28,7 @@ export function Vitrina({ slug, catalogo }: { slug: string; catalogo: CatalogoPu
 
   return (
     <main className="min-h-screen bg-white text-ink">
+      <VolverAdministracion />
       <header className="border-b border-line">
         <div className="mx-auto flex max-w-5xl flex-col gap-4 px-4 py-6 sm:flex-row sm:items-center sm:justify-between">
           <div className="flex min-w-0 items-center gap-4">

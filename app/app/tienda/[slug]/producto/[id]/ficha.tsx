@@ -6,6 +6,7 @@ import type { ProductoPublico } from '@/lib/vidriera/leer';
 import type { EstadoVidriera } from '@/lib/vidriera/texto';
 import { MarcaDisponibilidad } from '../../../marca';
 import { Consulta } from './consulta';
+import { VolverAdministracion } from '../../../volver-administracion';
 
 export function Ficha({
   slug,
@@ -38,9 +39,12 @@ export function Ficha({
   return (
     <main className="bg-white text-ink md:min-h-screen">
       <div className="mx-auto flex h-dvh w-full max-w-5xl flex-col md:h-auto md:min-h-screen md:px-6 md:py-4">
-        <Link href={`/tienda/${slug}`} className="flex h-11 shrink-0 items-center px-3 text-sm font-medium text-muted md:px-0">
-          ← {tienda}
-        </Link>
+        <div className="flex h-11 shrink-0 items-center justify-between gap-3 px-3 md:px-0">
+          <Link href={`/tienda/${slug}`} className="inline-flex min-h-11 items-center text-sm font-medium text-muted">
+            ← {tienda}
+          </Link>
+          <VolverAdministracion compacto />
+        </div>
         <div className="flex min-h-0 flex-1 flex-col md:grid md:flex-none md:grid-cols-[minmax(0,1.05fr)_minmax(0,0.95fr)] md:items-start md:gap-8">
           <Galeria slug={slug} nombre={producto.nombre} fotos={producto.fotos} onAmpliar={setAbierta} />
           <div className="min-h-0 flex-1 overflow-y-auto px-4 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] md:overflow-visible md:px-0 md:py-0">

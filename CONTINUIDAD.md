@@ -1489,3 +1489,60 @@ El filtro único mostró piezas de las dos grafías, entre ellas la 1000 y la 10
 TypeScript compiló sin errores. No se modificó BiRefNet ni se inició otra fase.
 No se crearon prendas nuevas. La prueba física de mantener Deshacer en el
 Samsung queda para el propietario.
+
+## Fase 3A.4 — Forma horizontal y regreso de la vidriera — 15/12/2026
+
+El propietario confirmó en el celular la edición, el guardado, la limpieza del
+formulario y la prenda en el inventario. La presentación vertical quedó como
+estaba. Esta fase solo ajusta el editor cuando el celular está acostado, el
+aprovechamiento de la PWA y dos recorridos de la vidriera.
+
+En horizontal, Deshacer y Rehacer pasan al encabezado, en el espacio que había
+entre Forma y Cancelar / Aplicar cambios. La fila de herramientas queda en
+Resultado, Comparar, Original y Contorno. Las medidas en píxeles salen del
+encabezado principal y siguen en el documento para el motor; en vertical se
+ven igual que antes. El margen de la vista baja de 16 a 6 píxeles solo en esa
+orientación, así la fotografía gana altura. El recorte, el zoom y el archivo
+guardado no cambian. El panel lateral sigue a la derecha. En 915 × 412 el
+encabezado mide 36 píxeles, los dos botones quedan entre la marca y las
+acciones, la barra no se desplaza de costado y el lienzo pasó de 296 a 338
+píxeles de alto. En 412 × 915 se conservan las dos filas, la medida visible y
+el lienzo de 412 × 509.
+
+La barra negra con el nombre y el dominio es la barra de Chrome, no un
+encabezado de la aplicación. El manifiesto ya pedía `standalone`, con
+`start_url` y `scope` en `/`. El color de tema era casi negro (`#182322`) y
+pintaba esa barra. Vista previa abría otra ventana: desde la PWA instalada eso
+es una pestaña de Chrome, y Atrás cierra esa actividad y puede salir de la
+aplicación. Además, el service worker solo se registraba en producción, así que
+el laboratorio en desarrollo no cumplía el criterio de instalación y el acceso
+directo quedaba como pestaña. El color de tema pasó a `#F6F4FB`, el service
+worker se registra también en desarrollo y no guarda `/_next` ni las rutas
+privadas. La redirección de autenticación no se tocó. No se fuerza pantalla
+completa ni se ocultan los controles del sistema. Para ver el modo independiente
+hay que abrir la aplicación instalada; si se agregó al inicio antes de este
+cambio, conviene volver a abrirla o reinstalarla. Una pestaña normal de Chrome
+sigue mostrando su barra, ahora clara.
+
+Vista previa de la administración abre la vidriera en la misma ventana. Antes
+de salir se guarda el formulario en la sesión. En la vidriera y en la ficha
+aparece «Volver a administración» y vuelve a `/app/vidriera` con los textos sin
+guardar. Una visita pública no tiene esa marca y no muestra el control. El
+archivo del logotipo no se puede recuperar: el navegador no conserva el archivo
+elegido y todavía no enviado.
+
+Guardar vidriera ya persistía. El aviso estaba arriba del formulario largo y
+no se veía. Ahora el botón dice «Guardando…» mientras espera, después «Cambios
+guardados correctamente», y el error queda junto al botón. El botón no acepta
+otro envío mientras guarda. Si falla, el formulario sigue como estaba. Se
+guardó un horario de prueba, se vio en la base y al recargar, y se restituyó
+«Lunes a sábado de 10 a 19». Un enlace de dos letras mostró el error, conservó
+lo escrito y no cambió el enlace público. Se abrió la vista previa, una ficha,
+la vidriera y la administración, en escritorio y en 412 × 915. La visita
+pública no mostró administración. Los botones del formulario se apilan a lo
+ancho y el regreso administrativo cabe sin desborde.
+
+No se modificó BiRefNet, el historial de edición, el borrado, el guardado de
+fotografías, el ingreso, el inventario, las ventas, la caja, las reglas de
+publicación, la base de datos, Cloudflare ni el túnel. TypeScript compiló sin
+errores. No se inició otra fase.

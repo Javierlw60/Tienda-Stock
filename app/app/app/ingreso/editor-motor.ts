@@ -97,8 +97,12 @@ function montar(raiz: HTMLElement, pantalla: HTMLCanvasElement, opciones: Opcion
     raiz.querySelectorAll<HTMLButtonElement>('[data-v]').forEach((boton) => boton.classList.toggle('forma-activa', boton.dataset.v === vista));
     porId('contorno').classList.toggle('forma-activa', contorno);
     porId('centrar').classList.toggle('forma-activa', centrado);
-    (porId('deshacer') as HTMLButtonElement).disabled = !pila.pasado.length || ocupado;
-    (porId('rehacer') as HTMLButtonElement).disabled = !pila.futuro.length || ocupado;
+    raiz.querySelectorAll<HTMLButtonElement>('[data-historial="deshacer"]').forEach((boton) => {
+      boton.disabled = !pila.pasado.length || ocupado;
+    });
+    raiz.querySelectorAll<HTMLButtonElement>('[data-historial="rehacer"]').forEach((boton) => {
+      boton.disabled = !pila.futuro.length || ocupado;
+    });
     (porId('restablecer') as HTMLButtonElement).disabled = !automatica || !!confirmado?.automatica || ocupado;
     (porId('aplicar') as HTMLButtonElement).disabled = ocupado || !origen;
     (porId('centrar') as HTMLButtonElement).disabled = fondo === 'original' || !caja;
@@ -241,7 +245,7 @@ function montar(raiz: HTMLElement, pantalla: HTMLCanvasElement, opciones: Opcion
     contexto.setTransform(dpr, 0, 0, dpr, 0, 0);
     contexto.clearRect(0, 0, w, h);
     const plano = encuadre();
-    const margenVista = 16;
+    const margenVista = window.matchMedia('(orientation: landscape) and (max-height: 520px)').matches ? 6 : 16;
     const escalaBase = Math.min((w - margenVista * 2) / plano.w, (h - margenVista * 2) / plano.h);
     const escala = escalaBase * zoom;
     const fw = plano.w * escala;
@@ -606,42 +610,43 @@ function montar(raiz: HTMLElement, pantalla: HTMLCanvasElement, opciones: Opcion
   };
   porId('izquierda').onclick = () => girar(-1);
   porId('derecha').onclick = () => girar(1);
-  const sostener = (id: string, adelante: boolean) => {
-    const boton = porId<HTMLButtonElement>(id);
-    let espera = 0;
-    let repeticion = 0;
-    const parar = () => {
-      window.clearTimeout(espera);
-      window.clearInterval(repeticion);
-      espera = 0;
-      repeticion = 0;
-    };
-    boton.addEventListener('pointerdown', (evento) => {
-      if (evento.button !== 0 || boton.disabled) return;
-      evento.preventDefault();
-      try {
-        boton.setPointerCapture(evento.pointerId);
-      } catch {
-        /* El navegador puede rechazar la captura en un evento no confiable. */
-      }
-      if (!moverHistorial(adelante)) return;
-      espera = window.setTimeout(() => {
-        repeticion = window.setInterval(() => {
-          if (!moverHistorial(adelante)) parar();
-        }, 170);
-      }, 420);
-    });
-    boton.addEventListener('pointerup', parar);
-    boton.addEventListener('pointercancel', parar);
-    boton.addEventListener('lostpointercapture', parar);
-    boton.addEventListener('keydown', (evento) => {
-      if (evento.repeat || (evento.key !== 'Enter' && evento.key !== ' ')) return;
-      evento.preventDefault();
-      moverHistorial(adelante);
+  const sostener = (selector: string, adelante: boolean) => {
+    raiz.querySelectorAll<HTMLButtonElement>(selector).forEach((boton) => {
+      let espera = 0;
+      let repeticion = 0;
+      const parar = () => {
+        window.clearTimeout(espera);
+        window.clearInterval(repeticion);
+        espera = 0;
+        repeticion = 0;
+      };
+      boton.addEventListener('pointerdown', (evento) => {
+        if (evento.button !== 0 || boton.disabled) return;
+        evento.preventDefault();
+        try {
+          boton.setPointerCapture(evento.pointerId);
+        } catch {
+          /* El navegador puede rechazar la captura en un evento no confiable. */
+        }
+        if (!moverHistorial(adelante)) return;
+        espera = window.setTimeout(() => {
+          repeticion = window.setInterval(() => {
+            if (!moverHistorial(adelante)) parar();
+          }, 170);
+        }, 420);
+      });
+      boton.addEventListener('pointerup', parar);
+      boton.addEventListener('pointercancel', parar);
+      boton.addEventListener('lostpointercapture', parar);
+      boton.addEventListener('keydown', (evento) => {
+        if (evento.repeat || (evento.key !== 'Enter' && evento.key !== ' ')) return;
+        evento.preventDefault();
+        moverHistorial(adelante);
+      });
     });
   };
-  sostener('deshacer', false);
-  sostener('rehacer', true);
+  sostener('[data-historial="deshacer"]', false);
+  sostener('[data-historial="rehacer"]', true);
   porId('restablecer').onclick = () => {
     if (!automatica || !confirmado || confirmado.automatica || ocupado) return;
     anotarPaso(confirmado);

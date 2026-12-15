@@ -1,6 +1,8 @@
 'use client';
 
-import { useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useLayoutEffect, useState, type ReactNode } from 'react';
+import { useFormStatus } from 'react-dom';
+import Link from 'next/link';
 import {
   cambiarDestacado,
   cambiarPublicacion,
@@ -8,6 +10,7 @@ import {
   guardarVidriera,
   moverModelo,
 } from '@/lib/vidriera/acciones';
+import { leerBorrador, limpiarBorrador, guardarVistaPrevia, type BorradorVidriera } from '@/lib/vidriera/borrador';
 import { etiquetaReposicion, slugValido } from '@/lib/vidriera/texto';
 
 export type AjusteVidriera = {
@@ -43,7 +46,6 @@ export type ModeloVidriera = {
 const campo = 'mt-1 min-h-11 w-full rounded-xl border border-line bg-surface px-3 py-2';
 
 export function PanelVidriera({ ajuste, modelos }: { ajuste: AjusteVidriera; modelos: ModeloVidriera[] }) {
-  const [aviso, setAviso] = useState<string | null>(null);
   const [slug, setSlug] = useState(ajuste.slug);
   const [busqueda, setBusqueda] = useState('');
   const [estado, setEstado] = useState<'todos' | 'publicados' | 'ocultos'>('todos');
@@ -53,7 +55,14 @@ export function PanelVidriera({ ajuste, modelos }: { ajuste: AjusteVidriera; mod
   const [previaLogo, setPreviaLogo] = useState<string | null>(null);
   const [copiado, setCopiado] = useState(false);
   const [origen, setOrigen] = useState('');
+  const [borrador, setBorrador] = useState<BorradorVidriera | null>(null);
+  const [aviso, setAvisoEstado] = useState<{ tipo: 'ok' | 'error'; texto: string } | null>(null);
   useEffect(() => setOrigen(window.location.origin), []);
+  useLayoutEffect(() => {
+    const guardado = leerBorrador();
+    setBorrador(guardado);
+    if (guardado?.slug) setSlug(guardado.slug);
+  }, []);
   useEffect(() => () => {
     if (previaLogo) URL.revokeObjectURL(previaLogo);
   }, [previaLogo]);
@@ -71,10 +80,18 @@ export function PanelVidriera({ ajuste, modelos }: { ajuste: AjusteVidriera; mod
   });
   const todosVisibles = visibles.length > 0 && visibles.every((modelo) => elegidos.includes(modelo.id));
 
+  const valores = borrador ?? ajuste;
+
   async function guardar(formulario: FormData) {
     const resultado = await guardarVidriera(formulario);
-    setAviso(resultado.error ?? resultado.ok ?? null);
-    if (!resultado.error) setPreviaLogo(null);
+    if (resultado.error) {
+      setAvisoEstado({ tipo: 'error', texto: resultado.error });
+      return;
+    }
+    limpiarBorrador();
+    setBorrador(null);
+    setPreviaLogo(null);
+    setAvisoEstado({ tipo: 'ok', texto: 'Cambios guardados correctamente.' });
   }
 
   async function copiar() {
@@ -94,16 +111,15 @@ export function PanelVidriera({ ajuste, modelos }: { ajuste: AjusteVidriera; mod
         <p className="mt-1 text-sm text-muted">Elegí qué productos del inventario ven tus clientes. Un producto nuevo no se publica solo.</p>
       </div>
 
-      <form key={ajuste.clave} action={guardar} className="rounded-3xl bg-surface p-4 shadow-sm sm:p-6">
-        {aviso ? <p className="mb-4 rounded-xl bg-[#F3F1FA] px-4 py-3 text-sm">{aviso}</p> : null}
+      <form key={borrador ? 'borrador' : ajuste.clave} action={guardar} className="rounded-3xl bg-surface p-4 shadow-sm sm:p-6">
         <label className="flex min-h-11 items-center gap-3 text-sm font-medium">
-          <input type="checkbox" name="activa" value="si" defaultChecked={ajuste.activa} className="h-5 w-5" />
+          <input type="checkbox" name="activa" value="si" defaultChecked={valores.activa} className="h-5 w-5" />
           Vidriera activa
         </label>
         <div className="mt-4 grid gap-4 sm:grid-cols-2">
           <label className="text-sm">
             Nombre comercial
-            <input name="nombre" required defaultValue={ajuste.nombre} maxLength={80} className={campo} />
+            <input name="nombre" required defaultValue={valores.nombre} maxLength={80} className={campo} />
           </label>
           <label className="text-sm">
             Enlace público
@@ -111,19 +127,19 @@ export function PanelVidriera({ ajuste, modelos }: { ajuste: AjusteVidriera; mod
           </label>
           <label className="text-sm sm:col-span-2">
             Descripción
-            <textarea name="descripcion" defaultValue={ajuste.descripcion} maxLength={500} rows={3} className={campo} />
+            <textarea name="descripcion" defaultValue={valores.descripcion} maxLength={500} rows={3} className={campo} />
           </label>
           <label className="text-sm">
             Contacto
-            <input name="contacto" defaultValue={ajuste.contacto} maxLength={160} className={campo} />
+            <input name="contacto" defaultValue={valores.contacto} maxLength={160} className={campo} />
           </label>
           <label className="text-sm">
             WhatsApp comercial
-            <input name="whatsapp" defaultValue={ajuste.whatsapp} inputMode="numeric" placeholder="54911..." className={campo} />
+            <input name="whatsapp" defaultValue={valores.whatsapp} inputMode="numeric" placeholder="54911..." className={campo} />
           </label>
           <label className="text-sm sm:col-span-2">
             Horarios
-            <input name="horarios" defaultValue={ajuste.horarios} maxLength={200} className={campo} />
+            <input name="horarios" defaultValue={valores.horarios} maxLength={200} className={campo} />
           </label>
           <div className="text-sm sm:col-span-2">
             <label>
@@ -152,28 +168,38 @@ export function PanelVidriera({ ajuste, modelos }: { ajuste: AjusteVidriera; mod
           </div>
         </div>
         <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-          <Check nombre="mostrar_precio" etiqueta="Mostrar precios" activo={ajuste.mostrarPrecio} />
-          <Check nombre="mostrar_cantidad" etiqueta="Mostrar cantidades" activo={ajuste.mostrarCantidad} />
-          <Check nombre="ocultar_sin_foto" etiqueta="Ocultar productos sin foto" activo={ajuste.ocultarSinFoto} />
+          <Check nombre="mostrar_precio" etiqueta="Mostrar precios" activo={valores.mostrarPrecio} />
+          <Check nombre="mostrar_cantidad" etiqueta="Mostrar cantidades" activo={valores.mostrarCantidad} />
+          <Check nombre="ocultar_sin_foto" etiqueta="Ocultar productos sin foto" activo={valores.ocultarSinFoto} />
           <label className="text-sm">
             Sin stock
-            <select name="sin_stock" defaultValue={ajuste.sinStock} className={campo}>
+            <select name="sin_stock" defaultValue={valores.sinStock} className={campo}>
               <option value="mostrar">Mostrar como agotado</option>
               <option value="ocultar">Ocultar el producto</option>
             </select>
           </label>
         </div>
-        <div className="mt-5 flex flex-col gap-3 sm:flex-row">
-          <button type="submit" className="min-h-11 rounded-xl bg-ink px-5 font-semibold text-white">Guardar vidriera</button>
+        <div className="mt-5 flex flex-col gap-3 sm:flex-row sm:items-center">
+          <BotonGuardar />
           {slugValido(slug) ? (
-            <a href={`/tienda/${slug}`} target="_blank" rel="noreferrer" className="inline-flex min-h-11 items-center justify-center rounded-xl border border-line px-5 text-sm font-semibold">
+            <Link
+              href={`/tienda/${slug}`}
+              onClick={(evento) => {
+                const formulario = evento.currentTarget.closest('form');
+                if (formulario) guardarVistaPrevia(formulario);
+              }}
+              className="inline-flex min-h-11 items-center justify-center rounded-xl border border-line px-5 text-sm font-semibold"
+            >
               Vista previa
-            </a>
+            </Link>
           ) : null}
           <button type="button" onClick={copiar} disabled={!enlace} className="min-h-11 rounded-xl border border-line px-5 text-sm font-semibold disabled:opacity-40">
             {copiado ? 'Enlace copiado' : 'Copiar enlace'}
           </button>
         </div>
+        <p role="status" aria-live="polite" className={`mt-3 text-sm ${aviso?.tipo === 'error' ? 'text-[#9F2D2D]' : 'text-[#1F7A4D]'}`}>
+          {aviso?.texto ?? ''}
+        </p>
         {enlace ? <p className="mt-3 break-all text-sm text-muted">{enlace}</p> : null}
         <p className="mt-4 text-xs leading-5 text-muted">
           El botón de WhatsApp abre el chat del cliente con el producto elegido. La API de WhatsApp Business, los avisos automáticos, las plantillas de Meta y las alertas de reposición quedan para una etapa posterior.
@@ -273,6 +299,15 @@ export function PanelVidriera({ ajuste, modelos }: { ajuste: AjusteVidriera; mod
         </div>
       </section>
     </div>
+  );
+}
+
+function BotonGuardar() {
+  const { pending } = useFormStatus();
+  return (
+    <button type="submit" disabled={pending} aria-busy={pending} className="min-h-11 rounded-xl bg-ink px-5 font-semibold text-white disabled:opacity-60">
+      {pending ? 'Guardando…' : 'Guardar vidriera'}
+    </button>
   );
 }
 

@@ -116,7 +116,18 @@ export function EditorForma({
     <div ref={raiz} className={estilos.editor}>
       <header className={estilos.cabeza}>
         <strong className={estilos.marca}>Forma</strong>
-        <span id="medida" />
+        <span id="medida" className={estilos.medida} />
+        <i />
+        <div className={estilos.atajos}>
+          <button type="button" data-historial="deshacer" aria-label="Deshacer">
+            <Icono d="M9 14 4 9l5-5" />
+            <span className={estilos.nombre}>Deshacer</span>
+          </button>
+          <button type="button" data-historial="rehacer" aria-label="Rehacer">
+            <Icono d="m15 14 5-5-5-5" />
+            <span className={estilos.nombre}>Rehacer</span>
+          </button>
+        </div>
         <i />
         <button id="cancelar" type="button" className={estilos.secundario}>
           Cancelar
@@ -130,11 +141,11 @@ export function EditorForma({
           <div className={estilos.barra}>
             <div className={estilos.fila}>
               <div className={estilos.par}>
-                <button id="deshacer" type="button" aria-label="Deshacer">
+                <button type="button" data-historial="deshacer" aria-label="Deshacer">
                   <Icono d="M9 14 4 9l5-5" />
                   <span className={estilos.nombre}>Deshacer</span>
                 </button>
-                <button id="rehacer" type="button" aria-label="Rehacer">
+                <button type="button" data-historial="rehacer" aria-label="Rehacer">
                   <Icono d="m15 14 5-5-5-5" />
                   <span className={estilos.nombre}>Rehacer</span>
                 </button>
