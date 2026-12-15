@@ -186,14 +186,14 @@ export function FichaPrenda({
                 Preparación de vidriera
                 <select className={`${campo} mt-1`} name="publicacion" defaultValue={publicacion}>
                   <option value="borrador">Borrador, sin publicar</option>
-                  <option value="listo">Lista para cuando haya vidriera</option>
+                  <option value="listo">Lista para la vidriera</option>
                   <option value="oculto">Oculta</option>
                 </select>
               </label>
               <label className="flex min-h-11 items-center gap-2 text-sm"><input type="checkbox" name="oculto" defaultChecked={oculto} /> Ocultar sin eliminar</label>
               <label className="flex min-h-11 items-center gap-2 text-sm"><input type="checkbox" name="destacado" defaultChecked={destacado} /> Destacada para la vidriera</label>
               <label className="text-sm sm:col-span-2">Reposición prevista<input className={`${campo} mt-1`} type="date" name="reposicion" defaultValue={reposicion} /></label>
-              <p className="text-xs text-muted sm:col-span-2">Estos datos quedan guardados. La vidriera todavía no publica ni avisa.</p>
+              <p className="text-xs text-muted sm:col-span-2">Se muestra en la vidriera cuando está lista y no está oculta. Cada fotografía usa su propia autorización. No se envían avisos.</p>
             </div>
           )}
 

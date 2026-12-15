@@ -1,3 +1,5 @@
+import { anotar, avanzar, guardarMascara, leerMascara, pilaVacia, retroceder, type PasoEdicion } from './editor-historial';
+
 export type FondoEditor = 'original' | 'white' | 'transparent';
 
 export type RecetaEditor = {
@@ -60,15 +62,15 @@ function montar(raiz: HTMLElement, pantalla: HTMLCanvasElement, opciones: Opcion
   let contorno = false;
   let centrado = false;
   let caja: { x: number; y: number; span: number } | null = null;
-  let historial: { alpha: Uint8Array; clase: string }[] = [];
-  let futuro: { alpha: Uint8Array; clase: string }[] = [];
+  const pila = pilaVacia();
+  let confirmado: PasoEdicion | null = null;
+  let gestoMargen: PasoEdicion | null = null;
   let ocupado = false;
   let sucio = false;
   let arrastre: { id: number; tipo: string; punto: { x: number; y: number }; imagen: DOMPoint; desplazamiento: [number, number] } | null = null;
   let marco: { izquierda: number; arriba: number; ancho: number; alto: number; escala: number } | null = null;
   let matriz: DOMMatrix | null = null;
   let pedido = 0;
-  let clase = 'Original';
   let cerrado = false;
   const damero = document.createElement('canvas');
   damero.width = 24;
@@ -95,9 +97,9 @@ function montar(raiz: HTMLElement, pantalla: HTMLCanvasElement, opciones: Opcion
     raiz.querySelectorAll<HTMLButtonElement>('[data-v]').forEach((boton) => boton.classList.toggle('forma-activa', boton.dataset.v === vista));
     porId('contorno').classList.toggle('forma-activa', contorno);
     porId('centrar').classList.toggle('forma-activa', centrado);
-    (porId('deshacer') as HTMLButtonElement).disabled = !historial.length || ocupado;
-    (porId('rehacer') as HTMLButtonElement).disabled = !futuro.length || ocupado;
-    (porId('restablecer') as HTMLButtonElement).disabled = !automatica || ocupado;
+    (porId('deshacer') as HTMLButtonElement).disabled = !pila.pasado.length || ocupado;
+    (porId('rehacer') as HTMLButtonElement).disabled = !pila.futuro.length || ocupado;
+    (porId('restablecer') as HTMLButtonElement).disabled = !automatica || !!confirmado?.automatica || ocupado;
     (porId('aplicar') as HTMLButtonElement).disabled = ocupado || !origen;
     (porId('centrar') as HTMLButtonElement).disabled = fondo === 'original' || !caja;
     (porId<HTMLInputElement>('margen')).disabled = fondo === 'original' || !caja;
@@ -171,32 +173,45 @@ function montar(raiz: HTMLElement, pantalla: HTMLCanvasElement, opciones: Opcion
     ctx.putImageData(imagen, 0, 0);
   }
 
-  function foto() {
-    if (!mascara) return { alpha: new Uint8Array(), clase };
-    const pixeles = mascara.getContext('2d', { willReadFrequently: true })!.getImageData(0, 0, ancho, alto).data;
+  function margenNumero() {
+    return Number(porId<HTMLInputElement>('margen').value);
+  }
+
+  function leerAlpha() {
+    const pixeles = mascara!.getContext('2d', { willReadFrequently: true })!.getImageData(0, 0, ancho, alto).data;
     const alpha = new Uint8Array(ancho * alto);
     for (let i = 0; i < alpha.length; i += 1) alpha[i] = pixeles[i * 4 + 3];
-    return { alpha, clase };
+    return alpha;
   }
 
-  function empujar() {
-    historial.push(foto());
-    const cupo = Math.min(30, Math.max(3, Math.floor(48_000_000 / (ancho * alto))));
-    if (historial.length > cupo) historial.shift();
-    futuro = [];
+  function pasoDe(alpha: Uint8Array, esAutomatica: boolean): PasoEdicion {
+    return { mascara: guardarMascara(alpha), giro, centrado, margen: margenNumero(), fondo, automatica: esAutomatica };
+  }
+
+  function anotarPaso(anterior: PasoEdicion) {
+    anotar(pila, anterior);
     sucio = true;
   }
 
-  function deshacer(desde: typeof historial, hacia: typeof historial) {
-    if (ocupado || !desde.length) return;
-    hacia.push(foto());
-    const anterior = desde.pop()!;
-    usarAlfa(anterior.alpha);
-    clase = anterior.clase;
+  function aplicarPaso(paso: PasoEdicion) {
+    confirmado = paso;
+    usarAlfa(leerMascara(paso.mascara));
+    giro = paso.giro;
+    centrado = paso.centrado;
+    fondo = paso.fondo;
+    porId<HTMLInputElement>('margen').value = String(paso.margen);
+    gestoMargen = null;
     vista = 'result';
-    if (fondo === 'original') fondo = 'white';
     sucio = true;
     analizar();
+  }
+
+  function moverHistorial(adelante: boolean) {
+    if (ocupado || !confirmado || cerrado) return false;
+    const destino = adelante ? avanzar(pila, confirmado) : retroceder(pila, confirmado);
+    if (!destino) return false;
+    aplicarPaso(destino);
+    return true;
   }
 
   function encuadre() {
@@ -325,18 +340,8 @@ function montar(raiz: HTMLElement, pantalla: HTMLCanvasElement, opciones: Opcion
     return { puntero, imagen: matriz!.inverse().transformPoint(new DOMPoint(puntero.x, puntero.y)) };
   }
 
-  function aplicarAlfa(valores: Uint8Array, etiqueta: string) {
-    empujar();
-    usarAlfa(valores);
-    clase = etiqueta;
-    herramienta = 'move';
-    vista = 'result';
-    fondo = 'white';
-    centrado = false;
-    contorno = true;
-    zoom = 1;
-    desplazamiento = [0, 0];
-    analizar();
+  function fijarConfirmado(alpha: Uint8Array, esAutomatica: boolean) {
+    confirmado = pasoDe(alpha, esAutomatica);
   }
 
   async function copiarBase(base: Blob) {
@@ -421,11 +426,16 @@ function montar(raiz: HTMLElement, pantalla: HTMLCanvasElement, opciones: Opcion
         for (let i = 0; i < automatica.length; i += 1) automatica[i] = pixeles[i * 4];
         cerrarHuecos(automatica, ancho, alto);
         ocupado = false;
-        aplicarAlfa(automatica, 'Automática');
+        usarAlfa(automatica);
+        fijarConfirmado(automatica, true);
+        pila.pasado = [];
+        pila.futuro = [];
         sucio = false;
+        analizar();
         avisar('Fondo eliminado. Revisá los bordes antes de aplicar.');
       } else {
         ocupado = false;
+        fijarConfirmado(leerAlpha(), false);
         avisar('No se pudo quitar el fondo. Podés corregir a mano, usar el fondo original o cancelar.');
         marcar();
       }
@@ -455,8 +465,9 @@ function montar(raiz: HTMLElement, pantalla: HTMLCanvasElement, opciones: Opcion
     const tipo = vista === 'compare' ? 'compare' : vista === 'source' || herramienta === 'move' ? 'move' : herramienta;
     arrastre = { id: evento.pointerId, tipo, punto: puntero, imagen, desplazamiento: [...desplazamiento] };
     if (tipo === 'paint' || tipo === 'erase') {
-      empujar();
-      clase = 'Manual';
+      if (!confirmado) return;
+      anotarPaso(confirmado);
+      confirmado = { ...confirmado };
       pincel([imagen]);
     }
   }
@@ -494,7 +505,10 @@ function montar(raiz: HTMLElement, pantalla: HTMLCanvasElement, opciones: Opcion
     if (!arrastre || arrastre.id !== evento.pointerId) return;
     const tipo = arrastre.tipo;
     arrastre = null;
-    if (tipo === 'paint' || tipo === 'erase') analizar();
+    if ((tipo === 'paint' || tipo === 'erase') && confirmado) {
+      confirmado = pasoDe(leerAlpha(), false);
+      analizar();
+    }
   }
 
   function ampliar(factor: number) {
@@ -544,38 +558,96 @@ function montar(raiz: HTMLElement, pantalla: HTMLCanvasElement, opciones: Opcion
     pedirDibujo();
   };
   porId<HTMLInputElement>('pincel').oninput = () => marcar();
-  porId<HTMLInputElement>('margen').oninput = () => {
+  const margen = porId<HTMLInputElement>('margen');
+  const abrirMargen = () => {
+    if (!gestoMargen && confirmado) gestoMargen = confirmado;
+  };
+  const cerrarMargen = () => {
+    if (!gestoMargen) return;
+    const inicio = gestoMargen;
+    gestoMargen = null;
+    const margenActual = margenNumero();
+    if (inicio.margen === margenActual && inicio.centrado === centrado) return;
+    anotarPaso(inicio);
+    confirmado = { ...inicio, margen: margenActual, centrado };
+  };
+  margen.addEventListener('pointerdown', abrirMargen);
+  margen.addEventListener('pointerup', cerrarMargen);
+  margen.addEventListener('pointercancel', cerrarMargen);
+  margen.addEventListener('change', cerrarMargen);
+  margen.oninput = () => {
+    abrirMargen();
     centrado = true;
     herramienta = 'move';
     vista = 'result';
-    sucio = true;
     zoom = 1;
     desplazamiento = [0, 0];
     marcar();
     pedirDibujo();
   };
   porId('centrar').onclick = () => {
-    centrado = !centrado;
-    sucio = true;
+    if (!confirmado || ocupado) return;
+    const siguiente = !centrado;
+    anotarPaso(confirmado);
+    centrado = siguiente;
+    confirmado = { ...confirmado, centrado: siguiente };
     herramienta = 'move';
     vista = 'result';
     pedirDibujo();
     marcar();
   };
-  porId('izquierda').onclick = () => {
-    giro = (giro + 3) % 4;
-    sucio = true;
+  const girar = (sentido: number) => {
+    if (!confirmado || ocupado) return;
+    anotarPaso(confirmado);
+    giro = (giro + sentido + 4) % 4;
+    confirmado = { ...confirmado, giro };
     pedirDibujo();
+    marcar();
   };
-  porId('derecha').onclick = () => {
-    giro = (giro + 1) % 4;
-    sucio = true;
-    pedirDibujo();
+  porId('izquierda').onclick = () => girar(-1);
+  porId('derecha').onclick = () => girar(1);
+  const sostener = (id: string, adelante: boolean) => {
+    const boton = porId<HTMLButtonElement>(id);
+    let espera = 0;
+    let repeticion = 0;
+    const parar = () => {
+      window.clearTimeout(espera);
+      window.clearInterval(repeticion);
+      espera = 0;
+      repeticion = 0;
+    };
+    boton.addEventListener('pointerdown', (evento) => {
+      if (evento.button !== 0 || boton.disabled) return;
+      evento.preventDefault();
+      try {
+        boton.setPointerCapture(evento.pointerId);
+      } catch {
+        /* El navegador puede rechazar la captura en un evento no confiable. */
+      }
+      if (!moverHistorial(adelante)) return;
+      espera = window.setTimeout(() => {
+        repeticion = window.setInterval(() => {
+          if (!moverHistorial(adelante)) parar();
+        }, 170);
+      }, 420);
+    });
+    boton.addEventListener('pointerup', parar);
+    boton.addEventListener('pointercancel', parar);
+    boton.addEventListener('lostpointercapture', parar);
+    boton.addEventListener('keydown', (evento) => {
+      if (evento.repeat || (evento.key !== 'Enter' && evento.key !== ' ')) return;
+      evento.preventDefault();
+      moverHistorial(adelante);
+    });
   };
-  porId('deshacer').onclick = () => deshacer(historial, futuro);
-  porId('rehacer').onclick = () => deshacer(futuro, historial);
+  sostener('deshacer', false);
+  sostener('rehacer', true);
   porId('restablecer').onclick = () => {
-    if (automatica) aplicarAlfa(automatica, 'Automática');
+    if (!automatica || !confirmado || confirmado.automatica || ocupado) return;
+    anotarPaso(confirmado);
+    usarAlfa(automatica);
+    confirmado = { ...confirmado, mascara: guardarMascara(automatica), automatica: true };
+    analizar();
   };
   raiz.querySelectorAll<HTMLButtonElement>('[data-t]').forEach((boton) => {
     boton.onclick = () => {
@@ -588,13 +660,16 @@ function montar(raiz: HTMLElement, pantalla: HTMLCanvasElement, opciones: Opcion
   });
   raiz.querySelectorAll<HTMLButtonElement>('[data-bg]').forEach((boton) => {
     boton.onclick = () => {
-      fondo = boton.dataset.bg as FondoEditor;
-      sucio = true;
+      const elegido = boton.dataset.bg as FondoEditor;
+      if (elegido === fondo) return;
+      if (confirmado) anotarPaso(confirmado);
+      fondo = elegido;
       vista = 'result';
       if (fondo === 'original') {
         centrado = false;
         herramienta = 'move';
       }
+      if (confirmado) confirmado = { ...confirmado, fondo, centrado };
       marcar();
       pedirDibujo();
     };

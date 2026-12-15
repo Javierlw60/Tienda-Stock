@@ -1447,3 +1447,45 @@ y escritorio a 1280 × 800. TypeScript compiló sin errores. Siguen las ventas
 000001 a 000007 y la caja abierta con $ 10.000 iniciales. No se modificó
 BiRefNet ni se inició otra fase. La pieza 1064 queda en el inventario de
 prueba, junto con 1062 y 1063.
+
+## Fase 3A.3 — Usabilidad de Forma — 15/12/2026
+
+La prueba física de la pieza 1070 confirmó la edición, la ficha y el inventario.
+Quedaron cuatro ajustes. El deshacer solo retrocedía una vez porque el historial
+guardaba la máscara y, debajo de la selección automática, todavía estaba la foto
+sin recortar. Un segundo retroceso salía de esa selección. La barra, además,
+se desplazaba de costado y se llevaba el toque. No había repetición al mantener
+el botón. El contorno se encendía solo al terminar el recorte. En el inventario
+seguían las dos grafías de Remera, y la ficha hablaba de una vidriera que ya
+existe.
+
+La barra quedó en dos filas: Deshacer y Rehacer, y después Resultado, Comparar,
+Original y Contorno. Entran sin desplazamiento en vertical, horizontal y
+escritorio. El zoom sigue junto al título Corrección, fuera de la fotografía.
+
+El contorno nace apagado y solo aparece si se lo pide. Se dibuja encima de la
+vista. No entra en la máscara ni en el archivo guardado.
+
+Cada pincelada, giro, margen, centrado o fondo es un paso. Deshacer y Rehacer
+avanzan de a uno. Mantenerlos repite la acción y se detiene al soltar, al
+cancelar el gesto o al llegar al extremo. Una edición nueva borra solo lo que
+estaba por rehacerse. El zoom y el giro del celular no consumen pasos. La
+máscara se guarda comprimida y los pasos que no la cambian reutilizan esos
+datos: no se copia la fotografía. Al retroceder todo se vuelve a la máscara
+automática. El fondo Original sigue mostrando la fotografía sin segmentación.
+Restablecer selección vuelve a esa máscara y también puede deshacerse.
+
+En el inventario, «remera» y «Remera» son un solo filtro y sus prendas aparecen
+juntas. Los registros no se fusionaron. La ficha dice «Lista para la vidriera»
+y explica que se publica si está lista y no está oculta, que cada fotografía
+conserva su autorización y que no se envían avisos.
+
+Se recorrieron diez pasos, diez hacia atrás y diez hacia adelante, con la imagen
+idéntica al punto de partida y al punto editado. Una edición posterior dejó el
+rehacer vacío. Mantener Deshacer consumió cuatro pasos y se detuvo al soltar.
+El contorno cambió la vista y no el archivo. Se simularon mouse, dedo y lápiz.
+El zoom sobrevivió al deshacer. Se revisó escritorio, 412 × 915 y 915 × 412.
+El filtro único mostró piezas de las dos grafías, entre ellas la 1000 y la 1057.
+TypeScript compiló sin errores. No se modificó BiRefNet ni se inició otra fase.
+No se crearon prendas nuevas. La prueba física de mantener Deshacer en el
+Samsung queda para el propietario.

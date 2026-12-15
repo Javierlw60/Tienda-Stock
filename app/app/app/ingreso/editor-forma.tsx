@@ -128,22 +128,26 @@ export function EditorForma({
       <div className={estilos.cuerpo}>
         <div className={estilos.mesa}>
           <div className={estilos.barra}>
-            <div className={estilos.par}>
-              <button id="deshacer" type="button" aria-label="Deshacer">
-                <Icono d="M9 14 4 9l5-5" />
-                <span className={estilos.nombre}>Deshacer</span>
-              </button>
-              <button id="rehacer" type="button" aria-label="Rehacer">
-                <Icono d="m15 14 5-5-5-5" />
-                <span className={estilos.nombre}>Rehacer</span>
-              </button>
+            <div className={estilos.fila}>
+              <div className={estilos.par}>
+                <button id="deshacer" type="button" aria-label="Deshacer">
+                  <Icono d="M9 14 4 9l5-5" />
+                  <span className={estilos.nombre}>Deshacer</span>
+                </button>
+                <button id="rehacer" type="button" aria-label="Rehacer">
+                  <Icono d="m15 14 5-5-5-5" />
+                  <span className={estilos.nombre}>Rehacer</span>
+                </button>
+              </div>
             </div>
-            <div className={estilos.grupo}>
-              <button type="button" data-v="result">Resultado</button>
-              <button type="button" data-v="compare">Comparar</button>
-              <button type="button" data-v="source">Original</button>
+            <div className={estilos.fila}>
+              <div className={estilos.grupo}>
+                <button type="button" data-v="result">Resultado</button>
+                <button type="button" data-v="compare">Comparar</button>
+                <button type="button" data-v="source">Original</button>
+                <button id="contorno" type="button">Contorno</button>
+              </div>
             </div>
-            <button id="contorno" type="button">Contorno</button>
           </div>
           <div className={estilos.escenario}>
             <canvas id="pantalla" className={estilos.pantalla} />
@@ -201,7 +205,7 @@ export function EditorForma({
               Margen <output id="margenValor">8 %</output>
             </label>
             <input id="margen" className={estilos.rango} type="range" min="0" max="40" defaultValue="8" />
-            <button id="restablecer" className={estilos.secundario} type="button">
+            <button id="restablecer" className={estilos.secundario} type="button" aria-label="Volver a la máscara automática">
               Restablecer selección
             </button>
             <p id="advertencia" className={estilos.advertencia} hidden />

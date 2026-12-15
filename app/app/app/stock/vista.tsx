@@ -28,6 +28,28 @@ const pill: Record<NivelRotacion, string> = {
   prolongada: 'bg-[#FDF2F2] text-[#9F2D2D]',
 };
 
+function normalizarCategoria(valor: string) {
+  return valor.trim().toLocaleLowerCase('es');
+}
+
+function categoriasUnificadas(lista: PrendaVista[]) {
+  const grupos = new Map<string, Map<string, number>>();
+  const orden: string[] = [];
+  for (const prenda of lista) {
+    const nombre = prenda.categoria.trim();
+    if (!nombre) continue;
+    const clave = normalizarCategoria(nombre);
+    if (!grupos.has(clave)) orden.push(clave);
+    const grafias = grupos.get(clave) ?? new Map<string, number>();
+    grafias.set(nombre, (grafias.get(nombre) ?? 0) + 1);
+    grupos.set(clave, grafias);
+  }
+  return orden.map((clave) => {
+    const etiqueta = [...grupos.get(clave)!.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], 'es'))[0][0];
+    return { clave, etiqueta };
+  });
+}
+
 function estadoComercial(prendas: PrendaVista[]) {
   const disponibles = prendas.filter((prenda) => prenda.estado === 'en_stock').length;
   if (disponibles === prendas.length) return 'Disponible';
@@ -50,7 +72,7 @@ export function InventarioVista({ prendas, umbral }: { prendas: PrendaVista[]; u
   const [pagina, setPagina] = useState(0);
   const [filtros, setFiltros] = useState(false);
 
-  const categorias = [...new Set(prendas.map((prenda) => prenda.categoria).filter(Boolean))];
+  const categorias = categoriasUnificadas(prendas);
   const talles = [...new Set(prendas.map((prenda) => prenda.talle).filter(Boolean))];
   const colores = [...new Set(prendas.map((prenda) => prenda.color).filter(Boolean))];
 
@@ -66,7 +88,7 @@ export function InventarioVista({ prendas, umbral }: { prendas: PrendaVista[]; u
         String(prenda.codigo).includes(busqueda);
       return (
         coincide &&
-        (!categoria || prenda.categoria === categoria) &&
+        (!categoria || normalizarCategoria(prenda.categoria) === categoria) &&
         (!talle || prenda.talle === talle) &&
         (!color || prenda.color === color) &&
         (!disponibilidad || (disponibilidad === 'si' ? prenda.estado === 'en_stock' : prenda.estado !== 'en_stock')) &&
@@ -149,8 +171,8 @@ export function InventarioVista({ prendas, umbral }: { prendas: PrendaVista[]; u
           Todas
         </button>
         {categorias.map((item) => (
-          <button key={item} type="button" className={`min-h-10 shrink-0 rounded-full px-3 text-sm capitalize ${categoria === item ? 'bg-[#32275F] text-white' : 'bg-white'}`} onClick={() => cambiarFiltro(() => setCategoria(item))}>
-            {item}
+          <button key={item.clave} type="button" className={`min-h-10 shrink-0 rounded-full px-3 text-sm capitalize ${categoria === item.clave ? 'bg-[#32275F] text-white' : 'bg-white'}`} onClick={() => cambiarFiltro(() => setCategoria(item.clave))}>
+            {item.etiqueta}
           </button>
         ))}
       </div>
