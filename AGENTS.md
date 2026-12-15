@@ -38,7 +38,9 @@ un cambio que requiera autorización.
 
 ## Inicio de jornada
 
-1. Leer `CONTINUIDAD.md` y este archivo.
+1. Leer `CONTINUIDAD.md` y este archivo. La cuenta de Tienda Alfa es
+   `elena.alfa@tienda-stock.test`. Su contraseña está en `app/.env.lab`,
+   clave `LAB_PASSWORD`. No copiarla a documentos, commits ni al chat.
 2. Confirmar la rama y el último commit aprobado.
 3. Revisar que Git esté limpio o identificar los cambios locales.
 4. Comprobar que Docker Desktop esté abierto.

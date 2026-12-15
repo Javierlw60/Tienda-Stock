@@ -1345,3 +1345,11 @@ tardaron 7,9 s y 7,2 s. El proceso del modelo usa unos 2333 MiB de trabajo y
 
 Quedaron en el inventario de prueba las piezas 1062 y 1063. No forman parte
 del stock histórico.
+
+## Credenciales de prueba — 15/12/2026
+
+La dueña de Tienda Alfa entra con `elena.alfa@tienda-stock.test`. La
+contraseña se lee en `app/.env.lab`, clave `LAB_PASSWORD`. El archivo está
+ignorado por Git. No se modificó la contraseña, no se ejecutó el seed y no se
+alteró ninguna cuenta. `scripts/laboratorio/seed.mjs` usa esa misma clave y
+sigue prohibido en este laboratorio.

@@ -126,8 +126,10 @@ navegador, corta cualquier solicitud hacia `supabase.co` o hacia los puertos
 
 ## Datos de prueba
 
-Dominio ficticio: `tienda-stock.test`. Contraseña ficticia, solo de este
-laboratorio: `TiendaLab-2026`. Está en el seed y en `.env.lab`.
+Dominio ficticio: `tienda-stock.test`. La contraseña de las cuentas de prueba
+se consulta en `app/.env.lab`, en la clave `LAB_PASSWORD`. Ese archivo está
+ignorado por Git. `scripts/laboratorio/seed.mjs` la lee de ahí y no debe
+ejecutarse en este laboratorio: borra Tienda Alfa y Tienda Beta.
 
 | Tienda | Dueño | Empleados | Datos |
 | --- | --- | --- | --- |
