@@ -18,7 +18,7 @@ global.
 | Supabase CLI | 3.4.0 | Dependencia de desarrollo de `app/` |
 | Playwright | 1.65.1 | Pruebas de navegador y de seguridad |
 | PostgreSQL | 17.12 | Motor del laboratorio |
-| Mailpit | imagen del CLI | Correo local, puerto 55444 |
+| Mailpit | imagen del CLI | Correo local, puerto 54744 |
 
 Python 3.12 y WSL2 Ubuntu están en la máquina y no hicieron falta. `psql` no
 está en el PATH: las consultas se hacen con `docker exec` sobre el contenedor
@@ -33,11 +33,11 @@ quedaron apagadas porque esta aplicación no las usa.
 
 ```
 Navegador → http://127.0.0.1:3000  Next.js
-Next.js y Playwright → http://127.0.0.1:55441  Kong
+Next.js y Playwright → http://127.0.0.1:54741  Kong
 Kong → Auth, REST, Realtime, Storage
-Studio → http://127.0.0.1:55443
-Mailpit → http://127.0.0.1:55444
-Postgres → 127.0.0.1:55442, dentro de Docker
+Studio → http://127.0.0.1:54743
+Mailpit → http://127.0.0.1:54744
+Postgres → 127.0.0.1:54742, dentro de Docker
 ```
 
 `supabase start` aplica `app/supabase/migrations/0001_init.sql` la primera vez.
@@ -47,23 +47,26 @@ producción.
 ## Puertos
 
 Se eligieron después de ver los puertos ocupados por otros proyectos. No se
-usan 54321–54327 ni 55424–55432.
+usan 54321–54327 ni 55424–55432. El 15/12/2026 Windows reservó el rango
+55378–55477 y bloqueó el bloque anterior 55440–55447. Los servicios de este
+laboratorio pasaron a 54740–54747. El pooler sigue apagado; su puerto 54329
+también está dentro de una reserva de Windows y no hay que activarlo así.
 
 | Servicio | Puerto | Publicación Docker |
 | --- | --- | --- |
-| API, Auth, REST, Realtime y Storage | 55441 | `0.0.0.0` y `::` |
-| PostgreSQL | 55442 | `0.0.0.0` y `::` |
-| Supabase Studio | 55443 | `0.0.0.0` y `::` |
-| Mailpit | 55444 | `0.0.0.0` y `::` |
-| Analytics | 55447 | `0.0.0.0` y `::` |
-| Base sombra, solo si se pide un diff | 55440 | no queda escuchando |
+| API, Auth, REST, Realtime y Storage | 54741 | `0.0.0.0` y `::` |
+| PostgreSQL | 54742 | `0.0.0.0` y `::` |
+| Supabase Studio | 54743 | `0.0.0.0` y `::` |
+| Mailpit | 54744 | `0.0.0.0` y `::` |
+| Analytics | 54747 | `0.0.0.0` y `::` |
+| Base sombra, solo si se pide un diff | 54740 | no queda escuchando |
 | Next.js | 3000 | `127.0.0.1` |
 
 El CLI 3.4.0 no ofrece una opción para publicar los contenedores solo en
 `127.0.0.1`. Los otros laboratorios de esta máquina tienen la misma
 publicación. El cortafuegos de Windows sigue aplicando a las conexiones que
 lleguen desde la red. Los scripts rechazan cualquier URL que no sea exactamente
-`http://127.0.0.1:55441`, y también rechazan `supabase.co` y los puertos de los
+`http://127.0.0.1:54741`, y también rechazan `supabase.co` y los puertos de los
 otros laboratorios.
 
 El colector de logs `vector` entraba en bucle de reinicio. No forma parte de
@@ -75,13 +78,17 @@ excluye con `-x vector`.
 Desde cualquier directorio, con PowerShell:
 
 ```powershell
-powershell -ExecutionPolicy Bypass -File D:\Proyectos\Tienda-Stock\scripts\laboratorio\iniciar.ps1
-powershell -ExecutionPolicy Bypass -File D:\Proyectos\Tienda-Stock\scripts\laboratorio\estado.ps1
-powershell -ExecutionPolicy Bypass -File D:\Proyectos\Tienda-Stock\scripts\laboratorio\iniciar-app.ps1
-powershell -ExecutionPolicy Bypass -File D:\Proyectos\Tienda-Stock\scripts\laboratorio\probar.ps1
-powershell -ExecutionPolicy Bypass -File D:\Proyectos\Tienda-Stock\scripts\laboratorio\restaurar-datos.ps1
-powershell -ExecutionPolicy Bypass -File D:\Proyectos\Tienda-Stock\scripts\laboratorio\detener.ps1
+powershell -ExecutionPolicy Bypass -File D:\Proyectos\Tienda-Stock-wt-02a6\scripts\laboratorio\iniciar.ps1
+powershell -ExecutionPolicy Bypass -File D:\Proyectos\Tienda-Stock-wt-02a6\scripts\laboratorio\estado.ps1
+powershell -ExecutionPolicy Bypass -File D:\Proyectos\Tienda-Stock-wt-02a6\scripts\laboratorio\iniciar-app.ps1
+powershell -ExecutionPolicy Bypass -File D:\Proyectos\Tienda-Stock-wt-02a6\scripts\laboratorio\probar.ps1
+powershell -ExecutionPolicy Bypass -File D:\Proyectos\Tienda-Stock-wt-02a6\scripts\laboratorio\detener.ps1
 ```
+
+Cursor ejecuta estos comandos. Antes de `iniciar.ps1` hay que leer las
+reservas dinámicas de Windows, como indica `AGENTS.md`. `restaurar-datos.ps1`
+no forma parte del arranque: llama a `seed.mjs` y borra las tiendas de prueba.
+Tampoco hay que correr `app/tests/seguridad.spec.ts` contra este laboratorio.
 
 `iniciar.ps1` levanta los contenedores y escribe `app/.env.lab`. No borra
 volúmenes ni recarga los datos. `detener.ps1` ejecuta `supabase stop` sin
@@ -108,7 +115,7 @@ dominio `tienda-stock.test`, y después las vuelve a crear. No toca otras bases.
 tampoco se tocó. El laboratorio usa `app/.env.lab`, también ignorado.
 
 `iniciar-app.ps1` lee `.env.lab`, comprueba que la URL sea
-`http://127.0.0.1:55441` y solo entonces arranca Next.js con esas variables en
+`http://127.0.0.1:54741` y solo entonces arranca Next.js con esas variables en
 el proceso. Si la variable ya existe, Next no la reemplaza con `.env.local`.
 Antes de las pruebas se comprobó el bundle de `/login`: contiene el laboratorio
 y no contiene el host de `.env.local`.
@@ -221,7 +228,7 @@ Quedaron en `evidencias/laboratorio/capturas/`, carpeta ignorada por Git:
 - `onboarding.png`
 - `dashboard.png`, con Tienda Alfa y Elena Alfa
 - `empleados.png`
-- `studio.png`, Studio conectado a `http://127.0.0.1:55441`
+- `studio.png`, Studio conectado a `http://127.0.0.1:54741`
 - `correo.png`, Mailpit con un correo local de recuperación de contraseña
 
 Ese correo se generó solo para comprobar Mailpit. No se abrió el enlace y la

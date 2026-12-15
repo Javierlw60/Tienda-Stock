@@ -1219,10 +1219,13 @@ powershell -File scripts\laboratorio\iniciar.ps1
 powershell -File scripts\laboratorio\iniciar-app.ps1
 ```
 
-La aplicación queda en http://127.0.0.1:3000 y el laboratorio visual en
-http://127.0.0.1:3000/app/laboratorio . No ejecutar `scripts\laboratorio\seed.mjs`
-ni `app/tests/seguridad.spec.ts` contra este laboratorio: borran las tiendas
-de prueba.
+Desde el 15/12/2026 la API local es http://127.0.0.1:54741. PostgreSQL escucha
+en 54742, Studio en 54743, Mailpit en 54744 y analytics en 54747. La base
+sombra, si se pide un diff, usa 54740. No volver a 55440–55447: Windows los
+tiene reservados. La aplicación queda en http://127.0.0.1:3000 y el
+laboratorio visual en http://127.0.0.1:3000/app/laboratorio. No ejecutar
+`scripts\laboratorio\seed.mjs` ni `app/tests/seguridad.spec.ts` contra este
+laboratorio: borran las tiendas de prueba.
 
 ### Próxima etapa, todavía no iniciada
 
@@ -1246,3 +1249,47 @@ No se empezó.
   usuario.
 
 No iniciar otra fase sin autorización.
+
+## Puertos del laboratorio — 15/12/2026
+
+Al reanudar, `iniciar.ps1` no pudo publicar PostgreSQL en 55442. Windows
+reserva el rango TCP 55378–55477, así que 55440–55447 quedan inutilizables
+aunque ningún proceso los escuche. El fallo es el mismo en `0.0.0.0` y en
+`127.0.0.1`. No se reinició la red de Docker ni se modificó el cortafuegos:
+hay otros laboratorios en marcha y no se tocó Cloudflare.
+
+Con autorización, solo `tienda-stock-lab-local` pasó a un bloque libre:
+
+| Servicio | Puerto |
+| --- | --- |
+| API, Auth, REST y Storage | 54741 |
+| PostgreSQL | 54742 |
+| Studio | 54743 |
+| Mailpit | 54744 |
+| Analytics | 54747 |
+| Base sombra | 54740 |
+
+`supabase start` reutilizó los volúmenes. No hubo reset ni restauración. Tras
+el cambio siguen las ventas 000001 a 000007, la caja abierta, el efectivo
+inicial de $ 10.000 y el efectivo esperado de $ 62.000. También siguen 38
+piezas, 18 fotografías de prenda, 36 objetos en el balde `prendas`, una
+vidriera y 18 fotos del laboratorio visual. Auth, REST y Storage responden en
+54741. Next.js sigue en http://127.0.0.1:3000.
+
+La comprobación de `guard.mjs`, `iniciar-app.ps1` y Playwright solo acepta
+`http://127.0.0.1:54741`. El pooler permanece apagado. Su puerto 54329 también
+está reservado por Windows; no activarlo sin elegir otro. No se creó una regla
+nueva de cortafuegos ni se cambió Cloudflare.
+
+## Protocolo permanente — 15/12/2026
+
+El propietario aprobó la recuperación del laboratorio y el cambio de puertos.
+El reparto de tareas, el inicio, el cierre y los límites quedan en `AGENTS.md`.
+Cursor los aplica en cada sesión mediante `.cursor/rules/protocolo-tienda-stock.mdc`.
+Esos documentos no se contradicen: este archivo sigue siendo el diario.
+
+Al dejar asentado el protocolo, la base seguía igual: ventas 000001 a 000007,
+caja abierta, efectivo esperado $ 62.000, 18 fotografías de prenda, 36 objetos
+en `prendas`, una vidriera y 18 fotos del laboratorio visual. Next.js del
+worktree escucha en 127.0.0.1:3000 y lo sostiene el proceso de Cursor, no una
+terminal manual del propietario. La integración de Forma no se inició.

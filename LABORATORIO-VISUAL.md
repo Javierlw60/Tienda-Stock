@@ -45,15 +45,15 @@ El aislamiento por comercio está en `tests/laboratorio-aislamiento.sql`. Corre 
 
 ## Acceso desde el celular
 
-Cloudflare Access ya protege `https://lab.tiendas-stock.com.ar`. El túnel `tienda-stock-laboratorio` apunta a `http://127.0.0.1:3000` y sigue inactivo: no hay conector corriendo. PostgreSQL (55442), Studio (55443), Mailpit (55444) y analytics (55447) no se publican.
+Cloudflare Access ya protege `https://lab.tiendas-stock.com.ar`. El túnel `tienda-stock-laboratorio` apunta a `http://127.0.0.1:3000` y sigue inactivo: no hay conector corriendo. PostgreSQL (54742), Studio (54743), Mailpit (54744) y analytics (54747) no se publican.
 
-En esta máquina el navegador sigue usando `http://127.0.0.1:55441`. En el teléfono, el cliente de Supabase usa el origen de la página (`https://lab.tiendas-stock.com.ar`). Next reenvía solo estas rutas a Kong local:
+En esta máquina el navegador sigue usando `http://127.0.0.1:54741`. En el teléfono, el cliente de Supabase usa el origen de la página (`https://lab.tiendas-stock.com.ar`). Next reenvía solo estas rutas a Kong local:
 
 - `/auth/v1` para iniciar y cerrar sesión, sin la API administrativa.
 - `/rest/v1` solo sobre el esquema `public`.
 - `/storage/v1/object` para leer, firmar y guardar fotos.
 
-El proxy rechaza otro host, otro destino, la clave `service_role`, S3, la administración de baldes y las redirecciones. Las URLs firmadas que vería el celular salen por `https://lab.tiendas-stock.com.ar`, no por `127.0.0.1`. En el escritorio local siguen saliendo por el puerto 55441.
+El proxy rechaza otro host, otro destino, la clave `service_role`, S3, la administración de baldes y las redirecciones. Las URLs firmadas que vería el celular salen por `https://lab.tiendas-stock.com.ar`, no por `127.0.0.1`. En el escritorio local siguen saliendo por el puerto 54741.
 
 La cookie de sesión se llama `sb-tienda-stock-auth` en el servidor y en el navegador. Lleva `Secure` solo cuando `x-forwarded-proto` es `https`.
 

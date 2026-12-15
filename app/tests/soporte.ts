@@ -1,7 +1,7 @@
 import { expect, type Page } from '@playwright/test';
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 
-export const LAB_URL = 'http://127.0.0.1:55441';
+export const LAB_URL = 'http://127.0.0.1:54741';
 export const PASSWORD = process.env.LAB_PASSWORD ?? '';
 
 const DESTINOS_PROHIBIDOS = ['supabase.co', 'supabase.in', ':54321', ':54322', ':55431', ':55432'];
@@ -37,14 +37,14 @@ export async function bloquearDestinosAjenos(page: Page) {
 export async function enlaceDeCorreo(email: string) {
   const limite = Date.now() + 20_000;
   while (Date.now() < limite) {
-    const lista = await fetch('http://127.0.0.1:55444/api/v1/messages');
+    const lista = await fetch('http://127.0.0.1:54744/api/v1/messages');
     const json = await lista.json();
     const mensajes = (json.messages ?? []) as { ID: string; Created?: string; To?: { Address?: string }[] }[];
     const propio = mensajes
       .filter((mensaje) => (mensaje.To ?? []).some((destino) => destino.Address?.toLowerCase() === email.toLowerCase()))
       .sort((a, b) => Date.parse(b.Created ?? '') - Date.parse(a.Created ?? ''))[0];
     if (propio) {
-      const detalle = await fetch(`http://127.0.0.1:55444/api/v1/message/${propio.ID}`);
+      const detalle = await fetch(`http://127.0.0.1:54744/api/v1/message/${propio.ID}`);
       const cuerpo = await detalle.json();
       const html = String(cuerpo.HTML ?? cuerpo.Text ?? '');
       const coincidencia = html.match(/http:\/\/127\.0\.0\.1:3000\/auth\/confirmar\?[^"'\s<]+/);

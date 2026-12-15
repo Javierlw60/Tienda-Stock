@@ -1,7 +1,7 @@
 // Impide que un script del laboratorio hable con Supabase remoto
 // o con el laboratorio de otro proyecto.
 
-const ORIGEN_PROPIO = 'http://127.0.0.1:55441';
+const ORIGEN_PROPIO = 'http://127.0.0.1:54741';
 const PUERTOS_AJENOS = new Set([
   '54321',
   '54322',
@@ -36,12 +36,12 @@ export function assertLabUrl(url, etiqueta = 'URL') {
   const propio =
     parsed.protocol === 'http:' &&
     host === '127.0.0.1' &&
-    parsed.port === '55441' &&
+    parsed.port === '54741' &&
     (parsed.pathname === '/' || parsed.pathname === '');
 
   if (remoto || PUERTOS_AJENOS.has(parsed.port) || !propio || parsed.origin !== ORIGEN_PROPIO) {
     console.error(
-      `${etiqueta}: no corresponde al laboratorio tienda-stock-lab-local en 127.0.0.1:55441. La operación se detiene.`
+      `${etiqueta}: no corresponde al laboratorio tienda-stock-lab-local en 127.0.0.1:54741. La operación se detiene.`
     );
     process.exit(1);
   }

@@ -30,7 +30,7 @@ function entornoLab() {
   const ajena = [':54321', ':54322', ':55431', ':55432', 'supabase.co', 'supabase.in'].some((marca) =>
     url.includes(marca)
   );
-  if (!host || host.origin !== 'http://127.0.0.1:55441' || ajena) {
+  if (!host || host.origin !== 'http://127.0.0.1:54741' || ajena) {
     throw new Error(
       'Playwright se detiene: la URL configurada no es el laboratorio local de Tienda-Stock.'
     );

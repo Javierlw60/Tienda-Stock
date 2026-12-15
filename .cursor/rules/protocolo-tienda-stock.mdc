@@ -1,0 +1,14 @@
+---
+description: Protocolo permanente de Tienda-Stock para Cursor
+alwaysApply: true
+---
+
+# Protocolo de Tienda-Stock
+
+Leé `AGENTS.md` y `CONTINUIDAD.md` al empezar. `AGENTS.md` es la referencia común para todos los agentes.
+
+Cursor opera el laboratorio `tienda-stock-lab-local`, Supabase local, Docker de este proyecto, Next.js, Git y los respaldos. Codex opera Cloudflare, túneles, modelos neuronales y prototipos experimentales. No editen los mismos archivos a la vez.
+
+Antes de iniciar, revisá las reservas de Windows con `netsh interface ipv4 show excludedportrange protocol=tcp`. Los puertos vigentes son API 54741, PostgreSQL 54742, Studio 54743, Mailpit 54744, analytics 54747 y base sombra 54740. Next.js usa solo `127.0.0.1:3000`. No vuelvas a 55440–55447.
+
+No cambies puertos, Windows, `main`, Cloudflare ni otros proyectos sin autorización. No borres volúmenes ni ejecutes `supabase db reset`, `seed.mjs`, `restaurar-datos.ps1` ni `seguridad.spec.ts` contra este laboratorio. No inicies una fase nueva. La integración de Forma sigue sin empezar.

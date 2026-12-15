@@ -22,14 +22,14 @@ function ok(condicion, mensaje) {
 
 ok(laboratorioLocalHabilitado({
   LABORATORIO_VISUAL: 'local',
-  NEXT_PUBLIC_SUPABASE_URL: 'http://127.0.0.1:55441',
+  NEXT_PUBLIC_SUPABASE_URL: 'http://127.0.0.1:54741',
 }) === true, 'el laboratorio local queda habilitado');
 ok(laboratorioLocalHabilitado({
   LABORATORIO_VISUAL: 'local',
   NEXT_PUBLIC_SUPABASE_URL: 'https://proyecto.supabase.co',
 }) === false, 'una URL de producción no habilita el laboratorio');
 ok(laboratorioLocalHabilitado({
-  NEXT_PUBLIC_SUPABASE_URL: 'http://127.0.0.1:55441',
+  NEXT_PUBLIC_SUPABASE_URL: 'http://127.0.0.1:54741',
 }) === false, 'sin la bandera el laboratorio queda apagado');
 
 const local = new Request('http://127.0.0.1:3000/auth/salir', { headers: { host: '127.0.0.1:3000' } });

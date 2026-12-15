@@ -21,7 +21,7 @@ function ok(condicion, mensaje) {
   }
 }
 
-const interna = 'http://127.0.0.1:55441';
+const interna = 'http://127.0.0.1:54741';
 const base = {
   metodo: 'GET',
   prefijo: 'auth/v1',
@@ -74,7 +74,7 @@ ok(decidirProxy({ ...base, segmentos: ['..', 'rest'] }).estado === 403, 'un salt
 ok(decidirProxy({ ...base, metodo: 'TRACE' }).estado === 403, 'TRACE queda rechazado');
 ok(decidirProxy({ ...base, host: 'evil.example' }).estado === 404, 'un host ajeno no usa el proxy');
 ok(decidirProxy({ ...base, urlInterna: 'https://proyecto.supabase.co' }).estado === 404, 'el proxy no sale hacia un Supabase remoto');
-ok(decidirProxy({ ...base, urlInterna: 'http://10.0.0.8:55441' }).estado === 404, 'el proxy no sale de esta máquina');
+ok(decidirProxy({ ...base, urlInterna: 'http://10.0.0.8:54741' }).estado === 404, 'el proxy no sale de esta máquina');
 ok(decidirProxy({ ...base, acceptProfile: 'auth' }).estado === 403, 'otro esquema de PostgREST queda rechazado');
 ok(decidirProxy({ ...base, apikey: 'clave-administrativa-de-prueba' }).estado === 403, 'la clave administrativa no atraviesa el proxy');
 ok(decidirProxy({ ...base, authorization: 'Bearer clave-administrativa-de-prueba' }).estado === 403, 'un bearer administrativo queda rechazado');
@@ -85,7 +85,7 @@ const cliente = readFileSync(new URL('../lib/supabase/client.ts', import.meta.ur
 const proxy = readFileSync(new URL('../lib/supabase/proxy.ts', import.meta.url), 'utf8');
 ok(!cliente.includes('SERVICE_ROLE') && !cliente.includes('service_role'), 'el navegador no menciona la clave administrativa');
 ok(proxy.includes('esClaveAdministrativa'), 'el proxy compara la clave administrativa antes de reenviar');
-ok(!proxy.includes('55442') && !proxy.includes('55443') && !proxy.includes('55444') && !proxy.includes('55447'), 'el proxy no nombra los puertos administrativos');
+ok(!['55442', '55443', '55444', '55447', '54742', '54743', '54744', '54747'].some((puerto) => proxy.includes(puerto)), 'el proxy no nombra los puertos administrativos');
 
 if (fallos > 0) {
   console.error(`${fallos} comprobaciones fallaron`);

@@ -5,7 +5,7 @@ docker ps -a --filter 'name=tienda-stock-lab-local' --format 'table {{.Names}}\t
 
 Write-Host ''
 Write-Host 'Puertos de este laboratorio:'
-$puertos = 55440, 55441, 55442, 55443, 55444, 55447
+$puertos = 54740, 54741, 54742, 54743, 54744, 54747
 $escucha = Get-NetTCPConnection -State Listen -ErrorAction SilentlyContinue |
   Where-Object { $puertos -contains $_.LocalPort }
 if ($escucha) {

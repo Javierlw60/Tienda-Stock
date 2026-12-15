@@ -88,4 +88,4 @@ writeFileSync(path.join(destino, 'esquema.txt'), informe, 'utf8');
 console.log(informe);
 console.log('Informe de esquema escrito en evidencias/laboratorio/esquema.txt');
 
-assertLabUrl('http://127.0.0.1:55441', 'comprobación final');
+assertLabUrl('http://127.0.0.1:54741', 'comprobación final');

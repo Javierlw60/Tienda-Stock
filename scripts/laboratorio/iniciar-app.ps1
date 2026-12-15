@@ -18,7 +18,7 @@ foreach ($linea in Get-Content $envFile) {
 }
 
 $url = $valores['NEXT_PUBLIC_SUPABASE_URL']
-if ($url -ne 'http://127.0.0.1:55441') {
+if ($url -ne 'http://127.0.0.1:54741') {
   Write-Error 'La URL configurada no es el laboratorio local. Next.js no se inicia.'
 }
 if (-not $valores['NEXT_PUBLIC_SUPABASE_ANON_KEY'] -or -not $valores['SUPABASE_SERVICE_ROLE_KEY']) {
@@ -41,6 +41,6 @@ $env:NEXT_PUBLIC_SUPABASE_ANON_KEY = $valores['NEXT_PUBLIC_SUPABASE_ANON_KEY']
 $env:SUPABASE_SERVICE_ROLE_KEY = $valores['SUPABASE_SERVICE_ROLE_KEY']
 $env:LABORATORIO_VISUAL = 'local'
 
-Write-Host 'Next.js usa http://127.0.0.1:55441. Las claves no se muestran.'
+Write-Host 'Next.js usa http://127.0.0.1:54741. Las claves no se muestran.'
 Set-Location $app
 npx next dev --hostname 127.0.0.1 --port 3000
