@@ -1,5 +1,5 @@
 import { createClient } from '@/lib/supabase/server';
-import { firmarRutas } from '@/lib/inventario/fotos';
+import { asociarFotos, firmarRutas, varianteDeFoto } from '@/lib/inventario/fotos';
 import { pesos as pesosVenta } from '@/lib/ventas/dinero';
 import { PanelTienda, type PartePanel, type PrendaPanel } from './panel-tienda';
 
@@ -42,23 +42,27 @@ export default async function Dashboard() {
   const { data: perfil } = await supabase.from('users').select('nombre, rol').eq('id', user?.id ?? '').maybeSingle();
   const consultaPrendas = await supabase
     .from('piezas')
-    .select('id, codigo, nombre_generico, categoria, color, talle, estado, precio_venta, modelo_id')
+    .select('id, codigo, nombre_generico, categoria, color, talle, estado, precio_venta, modelo_id, variante_id')
     .order('codigo');
   const prendas = consultaPrendas.error ? null : (consultaPrendas.data ?? []);
-  const { data: fotos } = await supabase.from('fotografias').select('modelo_id, pieza_id, ruta, ruta_mini, principal');
-  const porModelo = new Map<string, { mini: string; ficha: string }>();
-  const porPieza = new Map<string, { mini: string; ficha: string }>();
-  for (const foto of fotos ?? []) {
-    const rutas = { mini: foto.ruta_mini, ficha: foto.ruta };
-    if (foto.pieza_id) porPieza.set(foto.pieza_id, rutas);
-    if (!porModelo.has(foto.modelo_id) || foto.principal) porModelo.set(foto.modelo_id, rutas);
-  }
+  const { data: fotos } = await supabase
+    .from('fotografias')
+    .select('pieza_id, ruta, ruta_mini, piezas!fotografias_pieza_id_fkey(variante_id)');
+  const asociadas = asociarFotos(
+    (fotos ?? []).map((foto) => ({
+      piezaId: foto.pieza_id,
+      varianteId: varianteDeFoto(foto.piezas),
+      mini: foto.ruta_mini,
+      ficha: foto.ruta,
+    })),
+  );
+  const enStock = prendas?.filter((prenda) => prenda.estado === 'en_stock') ?? [];
+  const elegidas = enStock.map((prenda) => asociadas.de(prenda.id, prenda.variante_id));
   const firmas = await firmarRutas(
     supabase,
-    [...porModelo.values(), ...porPieza.values()].flatMap((rutas) => [rutas.mini, rutas.ficha]),
+    elegidas.flatMap((rutas) => (rutas ? [rutas.mini, rutas.ficha] : [])),
   );
   const consultaEquipo = await supabase.from('users').select('id', { count: 'exact', head: true }).eq('activo', true);
-  const enStock = prendas?.filter((prenda) => prenda.estado === 'en_stock') ?? [];
   const fuera = prendas === null ? null : prendas.length - enStock.length;
   const codigos = enStock.map((prenda) => prenda.codigo);
   const categorias = new Map<string, number>();
@@ -70,8 +74,8 @@ export default async function Dashboard() {
   }));
   const { data: actividad } = await supabase.rpc('indicadores_ventas');
   const operaciones = Number(actividad?.operaciones ?? 0);
-  const visibles: PrendaPanel[] = enStock.map((prenda) => {
-    const rutas = porPieza.get(prenda.id) ?? porModelo.get(prenda.modelo_id ?? '');
+  const visibles: PrendaPanel[] = enStock.map((prenda, indice) => {
+    const rutas = elegidas[indice];
     return {
       id: prenda.id,
       codigo: prenda.codigo,

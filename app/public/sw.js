@@ -1,4 +1,4 @@
-const CACHE = 'tienda-stock-publico-v2';
+const CACHE = 'tienda-stock-publico-v3';
 const PUBLICAS = ['/', '/login', '/registro', '/recuperar', '/manifest.json', '/icon-192.png', '/icon-512.png'];
 
 function esPrivada(ruta) {
@@ -14,7 +14,10 @@ function esPrivada(ruta) {
 
 self.addEventListener('install', (evento) => {
   evento.waitUntil(
-    caches.open(CACHE).then((cache) => cache.addAll(PUBLICAS)).then(() => self.skipWaiting())
+    caches
+      .open(CACHE)
+      .then((cache) => Promise.all(PUBLICAS.map((ruta) => cache.add(ruta).catch(() => undefined))))
+      .then(() => self.skipWaiting())
   );
 });
 

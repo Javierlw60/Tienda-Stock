@@ -1,7 +1,7 @@
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { createClient } from '@/lib/supabase/server';
-import { firmarRutas } from '@/lib/inventario/fotos';
+import { asociarFotos, firmarRutas } from '@/lib/inventario/fotos';
 import { FichaPrenda, type MovimientoFicha, type VarianteFicha } from './ficha';
 
 export default async function Pagina({ params }: { params: Promise<{ id: string }> }) {
@@ -25,7 +25,7 @@ export default async function Pagina({ params }: { params: Promise<{ id: string 
     .eq('modelo_id', pieza.modelo_id);
   const { data: fotos } = await supabase
     .from('fotografias')
-    .select('ruta, principal, pieza_id')
+    .select('ruta, pieza_id')
     .eq('modelo_id', pieza.modelo_id);
   const { data: movimientos } = await supabase
     .from('movimientos_stock')
@@ -36,8 +36,16 @@ export default async function Pagina({ params }: { params: Promise<{ id: string 
   const { data: perfil } = await supabase.rpc('datos_dueno', { p_id: pieza.id });
   const dueno = perfil !== null && typeof perfil === 'object';
   const datos = (perfil ?? {}) as { costo?: number; llave?: boolean; coeficiente?: number | null };
-  const fotoElegida = fotos?.find((foto) => foto.pieza_id === pieza.id) ?? fotos?.find((foto) => foto.principal) ?? fotos?.[0];
-  const firmas = await firmarRutas(supabase, fotoElegida?.ruta ? [fotoElegida.ruta] : []);
+  const variantePorPieza = new Map((hermanas ?? []).map((hermana) => [hermana.id, hermana.variante_id]));
+  const fotoElegida = asociarFotos(
+    (fotos ?? []).map((foto) => ({
+      piezaId: foto.pieza_id,
+      varianteId: foto.pieza_id ? (variantePorPieza.get(foto.pieza_id) ?? null) : null,
+      mini: foto.ruta,
+      ficha: foto.ruta,
+    })),
+  ).de(pieza.id, pieza.variante_id);
+  const firmas = await firmarRutas(supabase, fotoElegida ? [fotoElegida.ficha] : []);
 
   const grupos = new Map<string, VarianteFicha>();
   for (const hermana of hermanas ?? []) {
@@ -71,7 +79,7 @@ export default async function Pagina({ params }: { params: Promise<{ id: string 
       <div className="mt-5">
         <FichaPrenda
           piezaId={pieza.id}
-          foto={firmas.get(fotoElegida?.ruta ?? '') ?? null}
+          foto={firmas.get(fotoElegida?.ficha ?? '') ?? null}
           nombre={modelo?.nombre ?? pieza.nombre_generico}
           categoria={modelo?.categoria ?? pieza.categoria}
           marca={modelo?.marca ?? ''}

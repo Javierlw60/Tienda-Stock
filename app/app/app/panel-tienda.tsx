@@ -200,7 +200,7 @@ export function PanelTienda({
         </article>
 
         <article className="rounded-2xl border border-[#E7E2F5] bg-white p-5 shadow-[0_8px_20px_rgba(50,39,95,0.04)]">
-          <h2 className="font-semibold">Ventas</h2>
+          <h2 className="font-semibold">Ventas de hoy</h2>
           {ventasHoy && ventasHoy.operaciones > 0 ? (
             <div className="mt-5 rounded-2xl bg-[#F7F4FC] px-4 py-6">
               <p className="text-sm text-muted">Hoy</p>
@@ -210,8 +210,9 @@ export function PanelTienda({
             </div>
           ) : (
             <div className="mt-5 rounded-2xl bg-[#F7F4FC] px-4 py-8 text-center">
-              <p className="font-medium">Sin ventas registradas</p>
-              <p className="mx-auto mt-2 max-w-xs text-sm leading-6 text-muted">Todavía no hay cobros. Este espacio se completa cuando existan las ventas.</p>
+              <p className="font-medium">Sin ventas hoy</p>
+              <p className="mx-auto mt-2 max-w-xs text-sm leading-6 text-muted">Las ventas de otros días siguen en la caja.</p>
+              <Link href="/app/ventas" className="mt-3 inline-flex min-h-11 items-center text-sm font-medium text-[#32275F] hover:underline">Ir a la caja</Link>
             </div>
           )}
         </article>

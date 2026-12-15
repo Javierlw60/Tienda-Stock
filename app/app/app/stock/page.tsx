@@ -1,5 +1,5 @@
 import { createClient } from '@/lib/supabase/server';
-import { firmarRutas } from '@/lib/inventario/fotos';
+import { asociarFotos, firmarRutas, varianteDeFoto } from '@/lib/inventario/fotos';
 import { InventarioVista, type PrendaVista } from './vista';
 
 export default async function Pagina() {
@@ -8,35 +8,39 @@ export default async function Pagina() {
     .from('piezas')
     .select('id, codigo, nombre_generico, categoria, talle, color, estado, precio_venta, fecha_ingreso, variante_id, modelo_id')
     .order('codigo');
-  const { data: fotos } = await supabase.from('fotografias').select('modelo_id, pieza_id, ruta, ruta_mini, principal');
+  const { data: fotos } = await supabase
+    .from('fotografias')
+    .select('pieza_id, ruta, ruta_mini, piezas!fotografias_pieza_id_fkey(variante_id)');
   const { data: umbral } = await supabase.rpc('umbral_rotacion');
-  const porModelo = new Map<string, { mini: string; ficha: string }>();
-  const porPieza = new Map<string, { mini: string; ficha: string }>();
-  for (const foto of fotos ?? []) {
-    const rutas = { mini: foto.ruta_mini, ficha: foto.ruta };
-    if (foto.pieza_id) porPieza.set(foto.pieza_id, rutas);
-    if (!porModelo.has(foto.modelo_id) || foto.principal) porModelo.set(foto.modelo_id, rutas);
-  }
+  const asociadas = asociarFotos(
+    (fotos ?? []).map((foto) => ({
+      piezaId: foto.pieza_id,
+      varianteId: varianteDeFoto(foto.piezas),
+      mini: foto.ruta_mini,
+      ficha: foto.ruta,
+    })),
+  );
+  const elegidas = (piezas ?? []).map((prenda) => asociadas.de(prenda.id, prenda.variante_id));
   const firmas = await firmarRutas(
     supabase,
-    [...porModelo.values(), ...porPieza.values()].flatMap((rutas) => [rutas.mini, rutas.ficha]),
+    elegidas.flatMap((rutas) => (rutas ? [rutas.mini, rutas.ficha] : [])),
   );
-  const prendas: PrendaVista[] = (piezas ?? []).map((prenda) => {
-    const rutas = porPieza.get(prenda.id) ?? porModelo.get(prenda.modelo_id ?? '');
+  const prendas: PrendaVista[] = (piezas ?? []).map((prenda, indice) => {
+    const rutas = elegidas[indice];
     return {
-    id: prenda.id,
-    codigo: prenda.codigo,
-    nombre: prenda.nombre_generico,
-    categoria: prenda.categoria,
-    talle: prenda.talle ?? '',
-    color: prenda.color ?? '',
-    estado: prenda.estado,
-    precio: Number(prenda.precio_venta),
-    fecha: prenda.fecha_ingreso,
-    varianteId: prenda.variante_id ?? prenda.id,
-    foto: firmas.get(rutas?.mini ?? '') ?? null,
-    fotoFicha: firmas.get(rutas?.ficha ?? '') ?? null,
-  };
+      id: prenda.id,
+      codigo: prenda.codigo,
+      nombre: prenda.nombre_generico,
+      categoria: prenda.categoria,
+      talle: prenda.talle ?? '',
+      color: prenda.color ?? '',
+      estado: prenda.estado,
+      precio: Number(prenda.precio_venta),
+      fecha: prenda.fecha_ingreso,
+      varianteId: prenda.variante_id ?? prenda.id,
+      foto: firmas.get(rutas?.mini ?? '') ?? null,
+      fotoFicha: firmas.get(rutas?.ficha ?? '') ?? null,
+    };
   });
 
   return (

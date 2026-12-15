@@ -20,6 +20,44 @@ async function origenParaFirmas(): Promise<string | null> {
 
 const BALDE = 'prendas';
 
+export type RutasFoto = {
+  mini: string;
+  ficha: string;
+};
+
+type FotoCandidata = {
+  piezaId: string | null;
+  varianteId: string | null;
+  mini: string;
+  ficha: string;
+};
+
+export function varianteDeFoto(
+  relacion: { variante_id: string | null } | { variante_id: string | null }[] | null | undefined,
+) {
+  if (!relacion) return null;
+  const fila = Array.isArray(relacion) ? relacion[0] : relacion;
+  return fila?.variante_id ?? null;
+}
+
+// La foto de una unidad, o la que comparten las unidades idénticas de su variante.
+// No toma la foto principal del modelo si pertenece a otro color o a otro talle.
+export function asociarFotos(fotos: FotoCandidata[]) {
+  const porPieza = new Map<string, RutasFoto>();
+  const porVariante = new Map<string, RutasFoto>();
+  for (const foto of fotos) {
+    if (!foto.piezaId || !foto.mini) continue;
+    const rutas: RutasFoto = { mini: foto.mini, ficha: foto.ficha || foto.mini };
+    if (!porPieza.has(foto.piezaId)) porPieza.set(foto.piezaId, rutas);
+    if (foto.varianteId && !porVariante.has(foto.varianteId)) porVariante.set(foto.varianteId, rutas);
+  }
+  return {
+    de(piezaId: string, varianteId: string | null | undefined): RutasFoto | null {
+      return porPieza.get(piezaId) ?? (varianteId ? (porVariante.get(varianteId) ?? null) : null);
+    },
+  };
+}
+
 export async function firmarRutas(supabase: SupabaseClient, rutas: string[]) {
   const mapa = new Map<string, string>();
   const origen = await origenParaFirmas();

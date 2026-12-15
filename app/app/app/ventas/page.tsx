@@ -1,5 +1,5 @@
 import { createClient } from '@/lib/supabase/server';
-import { firmarRutas } from '@/lib/inventario/fotos';
+import { asociarFotos, firmarRutas, varianteDeFoto } from '@/lib/inventario/fotos';
 import { Apertura, Puesto, VentaRealizada, type PrendaCaja } from './puesto';
 
 export default async function PaginaVentas({
@@ -41,25 +41,33 @@ export default async function PaginaVentas({
 
   const { data: filas } = await supabase
     .from('piezas')
-    .select('id, codigo, nombre_generico, categoria, talle, color, estado, precio_venta, precio_oferta, modelo_id')
+    .select('id, codigo, nombre_generico, categoria, talle, color, estado, precio_venta, precio_oferta, modelo_id, variante_id')
     .in('estado', ['en_stock', 'en_oferta'])
     .order('codigo');
   const piezas = filas ?? [];
-  const { data: fotos } = await supabase.from('fotografias').select('modelo_id, pieza_id, ruta_mini, principal');
-  const porModelo = new Map<string, string>();
-  const porPieza = new Map<string, string>();
-  for (const foto of fotos ?? []) {
-    if (foto.pieza_id) porPieza.set(foto.pieza_id, foto.ruta_mini);
-    if (!porModelo.has(foto.modelo_id) || foto.principal) porModelo.set(foto.modelo_id, foto.ruta_mini);
-  }
-  const firmas = await firmarRutas(supabase, [...porModelo.values(), ...porPieza.values()]);
+  const { data: fotos } = await supabase
+    .from('fotografias')
+    .select('pieza_id, ruta_mini, piezas!fotografias_pieza_id_fkey(variante_id)');
+  const asociadas = asociarFotos(
+    (fotos ?? []).map((foto) => ({
+      piezaId: foto.pieza_id,
+      varianteId: varianteDeFoto(foto.piezas),
+      mini: foto.ruta_mini,
+      ficha: foto.ruta_mini,
+    })),
+  );
+  const elegidas = piezas.map((pieza) => asociadas.de(pieza.id, pieza.variante_id));
+  const firmas = await firmarRutas(
+    supabase,
+    elegidas.flatMap((rutas) => (rutas ? [rutas.mini] : [])),
+  );
   const grupos = new Map<string, number>();
   for (const pieza of piezas) {
     const clave = `${pieza.modelo_id ?? pieza.id}|${pieza.talle ?? ''}|${pieza.color ?? ''}`;
     grupos.set(clave, (grupos.get(clave) ?? 0) + 1);
   }
-  const prendas: PrendaCaja[] = piezas.map((pieza) => {
-    const ruta = porPieza.get(pieza.id) ?? porModelo.get(pieza.modelo_id ?? '');
+  const prendas: PrendaCaja[] = piezas.map((pieza, indice) => {
+    const ruta = elegidas[indice]?.mini;
     const oferta = pieza.estado === 'en_oferta' && pieza.precio_oferta != null && Number(pieza.precio_oferta) > 0;
     return {
       id: pieza.id,

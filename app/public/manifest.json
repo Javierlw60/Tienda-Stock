@@ -2,6 +2,7 @@
   "name": "Tienda-Stock",
   "short_name": "Tienda-Stock",
   "description": "Gestión de la tienda de ropa: cuenta, local y empleados.",
+  "id": "/",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",

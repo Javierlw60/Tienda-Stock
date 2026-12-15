@@ -1546,3 +1546,64 @@ No se modificó BiRefNet, el historial de edición, el borrado, el guardado de
 fotografías, el ingreso, el inventario, las ventas, la caja, las reglas de
 publicación, la base de datos, Cloudflare ni el túnel. TypeScript compiló sin
 errores. No se inició otra fase.
+
+## Fase 3A.5 — Foto de la unidad y modo de la PWA — 15/12/2026
+
+Las unidades 1071 a 1080 son la misma variante: remera estampada, verde, XL,
+a $ 30.000. El ingreso guarda una sola fotografía y la ata a la primera unidad
+del lote, la 1071. El modelo comercial también tiene otras variantes. Su foto
+principal pertenece a la 1036, negra, talle S, y es la única de ese modelo
+autorizada para la vidriera.
+
+El inventario agrupa por variante y muestra la unidad más antigua, que es la
+que tiene la foto verde. El dashboard, la ficha, el buscador y el punto de
+venta pedían la foto de cada unidad y, si no la encontraban, usaban la
+principal del modelo. Por eso 1072 a 1080 mostraban la remera negra. No había
+fotos cruzadas en la base: la consulta elegía mal.
+
+Ahora una unidad usa su propia foto. Si no tiene, usa la foto compartida por
+las unidades idénticas de su variante. No hereda la de otro color ni la de
+otro talle. Si la variante no tiene foto, queda el marcador vacío. No se
+reasignaron registros ni se cambió `publicar`. La 1037, negra S, sigue viendo
+la foto de la 1036. La 1066 conserva su foto verde L. La 1000, sin foto de
+variante, sigue sin imagen. En la vidriera pública la remera estampada muestra
+solo la foto autorizada, la negra, también al elegir XL verde. La foto verde
+XL no está autorizada y no se publica.
+
+El recuadro Ventas no estaba vacío por un error. `indicadores_ventas` cuenta
+las confirmadas del día del comercio. Las siete ventas del laboratorio son del
+14 de diciembre. El 15 no hay ninguna. El título pasó a «Ventas de hoy» y el
+vacío dice «Sin ventas hoy», con el enlace a la caja. Las ventas y la caja no
+se modificaron. El historial sigue mostrando 000001 a 000007.
+
+La barra con «Tienda-Stock» y `lab.tiendas-stock.com.ar` es la barra de Chrome.
+Aparece cuando el icono del inicio es un acceso directo, no una aplicación
+instalada. Cambiar el color solo la pinta. El manifiesto ya pide `display:
+standalone`, con inicio y alcance en `/`. Se le agregó el identificador `/`
+para que una reinstalación sea la misma aplicación. El service worker ahora
+puede activarse aunque falle una página pública del precaché, y en esta
+comprobación quedó `activated`. Una pestaña normal sigue en modo navegador:
+desde la página no se puede ocultar la barra de dirección.
+
+Chrome solo esconde esa barra si el sitio se abre desde la aplicación
+instalada. El icono creado antes de que el service worker se registrara no se
+convierte solo. Hay que reinstalarlo, con la sesión de Access ya aceptada:
+
+1. En Chrome del Samsung, abrir `https://lab.tiendas-stock.com.ar`.
+2. Completar Cloudflare Access. No se debilita ni se evita.
+3. Recargar una vez y esperar a que el service worker quede activo.
+4. Quitar el icono anterior de la pantalla de inicio.
+5. En el menú de Chrome elegir «Instalar aplicación». Si solo ofrece «Agregar
+   a la pantalla de inicio» o «Crear acceso directo», la instalación no cumple
+   los criterios y ese icono volverá a mostrar la barra.
+6. Abrir el icono nuevo. La barra permanente no debe aparecer.
+
+Access sigue delante del dominio. Si la sesión venció, el ingreso de Access
+está en otro sitio y Chrome puede mostrar una barra mientras dura ese paso.
+Al volver a `lab.tiendas-stock.com.ar`, la aplicación instalada recupera el
+modo independiente. La redirección de autenticación de Tienda-Stock permanece
+dentro del alcance y no es la causa de la barra. No se tocó Cloudflare, el
+túnel, el firewall ni Forma.
+
+Se revisó escritorio y 412 × 915. TypeScript compiló sin errores. No se inició
+otra fase.
