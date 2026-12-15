@@ -73,7 +73,8 @@ test('dos ingresos simultáneos reciben códigos distintos', async () => {
 test('el ingreso crea unidades, variantes y fotos', async ({ page }) => {
   await ingresar(page, 'elena.alfa@tienda-stock.test');
   await page.goto('/app/ingreso');
-  await expect(page.getByText('El reconocimiento visual todavía no está conectado.')).toBeVisible();
+  await expect(page.getByText('El reconocimiento visual todavía no está conectado.')).toHaveCount(0);
+  await expect(page.getByLabel('Modelo')).toBeVisible();
   await capturar(page, 'ingreso-vacio');
 
   await page.getByLabel('Galería').setInputFiles(remera);

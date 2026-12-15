@@ -18,5 +18,6 @@ test('el laboratorio se abre para el dueño y el ingreso sigue manual', async ({
   await expect(page.getByText('No ingresa mercadería')).toBeVisible();
 
   await page.goto(`${APP}/app/ingreso`);
-  await expect(page.getByText('El reconocimiento visual todavía no está conectado.')).toBeVisible();
+  await expect(page.getByText('El reconocimiento visual todavía no está conectado.')).toHaveCount(0);
+  await expect(page.getByLabel('Modelo')).toBeVisible();
 });

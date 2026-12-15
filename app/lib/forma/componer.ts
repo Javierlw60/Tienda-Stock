@@ -86,7 +86,8 @@ export async function orientar(original: Buffer) {
   const medida = medidaDeTrabajo(anchoReal, altoReal);
   const trabajo = await sharp(original, { failOn: 'error', animated: false })
     .rotate()
-    .resize({ width: medida.ancho, height: medida.alto, fit: 'fill' })
+    .toColourspace('srgb')
+    .resize({ width: medida.ancho, height: medida.alto, fit: 'fill', kernel: 'lanczos3' })
     .png()
     .toBuffer();
   const salida = await sharp(trabajo).metadata();

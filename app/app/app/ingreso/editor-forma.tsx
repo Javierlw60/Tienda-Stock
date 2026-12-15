@@ -62,15 +62,27 @@ export function EditorForma({
         const trabajo = (await pedido.json().catch(() => null)) as { trabajoId?: string; error?: string } | null;
         if (!pedido.ok || !trabajo?.trabajoId) throw new Error(trabajo?.error || 'No se pudo quitar el fondo');
         trabajoId = trabajo.trabajoId;
+        const basePedido = fetch(`/api/forma/activos/${reservado.activoId}/base`, { cache: 'no-store', signal: controlador.signal });
         const inicio = Date.now();
+        let mascara: Uint8Array | null = null;
         while (!controlador.signal.aborted && Date.now() - inicio < 120_000) {
           await new Promise((resolver) => window.setTimeout(resolver, 1500));
           const estado = await fetch(`/api/forma/trabajos/${trabajo.trabajoId}`, { cache: 'no-store', signal: controlador.signal });
           const actual = (await estado.json()) as { estado?: string; error?: string; mascara?: string };
-          if (actual.estado === 'listo' && actual.mascara) return bytesDe(actual.mascara);
+          if (actual.estado === 'listo' && actual.mascara) {
+            mascara = bytesDe(actual.mascara);
+            break;
+          }
           if (actual.estado === 'error' || actual.estado === 'cancelado') throw new Error(actual.error || 'No se pudo quitar el fondo. Podés usar la fotografía original.');
         }
-        return null;
+        let base: Blob | null = null;
+        try {
+          const respuestaBase = await basePedido;
+          if (respuestaBase.ok) base = await respuestaBase.blob();
+        } catch {
+          base = null;
+        }
+        return { mascara, base };
       },
       aplicar: async (receta: RecetaEditor) => {
         const datos = new FormData();
@@ -141,26 +153,28 @@ export function EditorForma({
             </div>
             <div id="ocupado" className={estilos.ocupado} hidden />
             <div id="cursor" className={estilos.cursor} />
-            <div className={estilos.zoom}>
-              <button id="alejar" type="button">−</button>
-              <button id="porcentaje" type="button">100%</button>
-              <button id="acercar" type="button">+</button>
-            </div>
           </div>
         </div>
         <aside className={estilos.panel}>
           <section className={estilos.bloque}>
-            <h2>Corrección</h2>
+            <h2>
+              <span>Corrección</span>
+              <span className={estilos.zoom}>
+                <button id="alejar" type="button" aria-label="Alejar">−</button>
+                <button id="porcentaje" type="button" aria-label="Restablecer vista">100%</button>
+                <button id="acercar" type="button" aria-label="Acercar">+</button>
+              </span>
+            </h2>
             <div className={estilos.herramientas}>
-              <button type="button" data-t="move" aria-label="Mover">
+              <button type="button" data-t="move" aria-label="Mover vista" aria-pressed="true">
                 <Icono d="M12 3v18M3 12h18M8 7l4-4 4 4M8 17l4 4 4-4" />
-                <span className={estilos.nombre}>Mover</span>
+                <span className={estilos.nombre}>Vista</span>
               </button>
-              <button type="button" data-t="paint" aria-label="Recuperar">
+              <button type="button" data-t="paint" aria-label="Recuperar zona" aria-pressed="false">
                 <Icono d="M4 20c4-1 6-4 7-8 2 1 5 1 8-2-3 6-6 9-11 10H4z" />
                 <span className={estilos.nombre}>Recuperar</span>
               </button>
-              <button type="button" data-t="erase" aria-label="Borrar">
+              <button type="button" data-t="erase" aria-label="Borrar zona" aria-pressed="false">
                 <Icono d="M4 16 14 6l4 4-10 10H4v-4zM9 21h11" />
                 <span className={estilos.nombre}>Borrar</span>
               </button>
@@ -172,15 +186,17 @@ export function EditorForma({
                 <Icono d="M20 10a8 8 0 1 0-2 6M20 10V5M20 10h-5" />
                 <span className={estilos.nombre}>Derecha</span>
               </button>
-              <button id="centrar" type="button" aria-label="Centrar">
+              <button id="centrar" type="button" aria-label="Centrar producto" aria-pressed="false">
                 <Icono d="M12 4v16M4 12h16M9 9l3-3 3 3M9 15l3 3 3-3" />
                 <span className={estilos.nombre}>Centrar</span>
               </button>
             </div>
-            <label className={estilos.etiqueta} htmlFor="pincel">
-              Pincel <output id="pincelValor">28 px</output>
-            </label>
-            <input id="pincel" className={estilos.rango} type="range" min="4" max="180" defaultValue="28" />
+            <div id="pincelFila" hidden>
+              <label className={estilos.etiqueta} htmlFor="pincel">
+                Tamaño del pincel <output id="pincelValor">28 px</output>
+              </label>
+              <input id="pincel" className={estilos.rango} type="range" min="4" max="180" defaultValue="28" />
+            </div>
             <label className={estilos.etiqueta} htmlFor="margen">
               Margen <output id="margenValor">8 %</output>
             </label>
@@ -189,6 +205,7 @@ export function EditorForma({
               Restablecer selección
             </button>
             <p id="advertencia" className={estilos.advertencia} hidden />
+            <p id="toast" className={estilos.toast} hidden />
           </section>
           <section className={estilos.bloque}>
             <h2>Fondo</h2>
@@ -209,7 +226,6 @@ export function EditorForma({
           </section>
         </aside>
       </div>
-      <p id="toast" className={estilos.toast} hidden />
     </div>
   );
 }

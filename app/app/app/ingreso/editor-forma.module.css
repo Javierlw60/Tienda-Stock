@@ -4,6 +4,7 @@
   z-index: 40;
   display: flex;
   flex-direction: column;
+  overscroll-behavior: none;
   background: #fff;
   color: #282538;
   font: 14px "Segoe UI", system-ui, sans-serif;
@@ -93,7 +94,6 @@
   user-select: none;
 }
 
-.zoom,
 .ocupado,
 .lados {
   position: absolute;
@@ -112,12 +112,12 @@
 }
 
 .zoom {
-  bottom: 14px;
-  left: 50%;
-  display: flex;
-  transform: translateX(-50%);
-  padding: 3px;
-  pointer-events: auto;
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  padding: 2px;
+  border-radius: 10px;
+  background: #f3f3f7;
 }
 
 .ocupado {
@@ -133,9 +133,10 @@
 .cursor {
   display: none;
   position: absolute;
-  border: 1px solid #fff;
+  box-sizing: border-box;
+  border: 1.5px solid #fff;
   border-radius: 50%;
-  box-shadow: 0 0 0 1px #39246c;
+  box-shadow: 0 0 0 1px #32275f;
   pointer-events: none;
   transform: translate(-50%, -50%);
 }
@@ -218,6 +219,12 @@
   border-color: #c9bdf2;
 }
 
+.herramientas button:global(.forma-activa) {
+  color: #fff;
+  background: #32275f;
+  border-color: #32275f;
+}
+
 .grupo button:global(.forma-activa) {
   background: #fff;
   box-shadow: 0 1px 4px #3227551c;
@@ -272,17 +279,13 @@
 }
 
 .toast {
-  position: fixed;
-  z-index: 5;
-  bottom: 18px;
-  left: 50%;
-  width: max-content;
-  max-width: 94vw;
-  transform: translateX(-50%);
-  padding: 13px 18px;
+  margin: 10px 0 0;
+  padding: 8px 10px;
   border-radius: 10px;
   background: #29253c;
   color: #fff;
+  font-size: 12px;
+  line-height: 1.4;
 }
 
 .editor button:disabled {
@@ -305,8 +308,8 @@
 
   .mesa {
     flex: 0 0 auto;
-    height: 58dvh;
-    min-height: 280px;
+    height: 66dvh;
+    min-height: 300px;
   }
 
   .escenario {
@@ -341,23 +344,19 @@
   }
 
   .barra {
-    height: auto;
+    height: 44px;
     min-height: 44px;
-    flex-wrap: wrap;
+    flex-wrap: nowrap;
+    overflow-x: auto;
     justify-content: flex-start;
     gap: 4px;
     padding: 4px 8px;
   }
 
-  .zoom {
-    bottom: 8px;
-    padding: 0;
-  }
-
   .zoom button {
-    min-height: 32px;
-    min-width: 34px;
-    padding: 0 6px;
+    min-height: 36px;
+    min-width: 36px;
+    padding: 0 8px;
   }
 }
 
@@ -436,16 +435,11 @@
     font-size: 12px;
   }
 
-  .zoom {
-    bottom: 6px;
-    padding: 0;
-  }
-
   .zoom button {
-    min-height: 26px;
+    min-height: 32px;
     min-width: 28px;
-    padding: 0 5px;
-    font-size: 11px;
+    padding: 0 6px;
+    font-size: 12px;
   }
 
   .principal,

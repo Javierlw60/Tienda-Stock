@@ -6,7 +6,6 @@ import { FotoAmpliable } from '@/components/visor-foto';
 import { EditorForma } from './editor-forma';
 import { createClient } from '@/lib/supabase/client';
 import { pesos } from '@/lib/inventario/formato';
-import { motorVisual } from '@/lib/inventario/motor';
 
 export interface ModeloIngreso {
   id: string;
@@ -161,21 +160,24 @@ export function FormularioIngreso({
     }
 
     const codigos = cuerpo.codigos ?? [];
-    setAviso(codigos.length > 1 ? `Ingresaste ${codigos.map((codigo) => `#${codigo}`).join(', ')}.` : `Ingresaste #${codigos[0]}.`);
-    setEnlace(cuerpo.piezaIds?.[0] ? `/app/stock/${cuerpo.piezaIds[0]}` : '/app/stock');
     if (cuerpo.modeloId) {
+      const modeloGuardado = cuerpo.modeloId;
+      const variante = { talle: talle.trim(), color: color.trim() };
+      const nombreGuardado = nombre.trim();
+      const categoriaGuardada = categoria.trim();
+      const marcaGuardada = marca.trim() || null;
+      const descripcionGuardada = descripcion.trim() || null;
       setModelos((lista) => {
-        const actual = lista.find((modelo) => modelo.id === cuerpo.modeloId);
-        const variante = { talle: talle.trim(), color: color.trim() };
+        const actual = lista.find((modelo) => modelo.id === modeloGuardado);
         if (!actual) {
           return [
             ...lista,
             {
-              id: cuerpo.modeloId!,
-              nombre: nombre.trim(),
-              categoria: categoria.trim(),
-              marca: marca.trim() || null,
-              descripcion: descripcion.trim() || null,
+              id: modeloGuardado,
+              nombre: nombreGuardado,
+              categoria: categoriaGuardada,
+              marca: marcaGuardada,
+              descripcion: descripcionGuardada,
               variantes: [variante],
             },
           ];
@@ -183,15 +185,38 @@ export function FormularioIngreso({
         if (actual.variantes.some((item) => item.talle === variante.talle && item.color === variante.color)) return lista;
         return lista.map((modelo) => (modelo.id === actual.id ? { ...modelo, variantes: [...modelo.variantes, variante] } : modelo));
       });
-      setModeloId(cuerpo.modeloId);
     }
     elegirFoto(null);
+    setModeloId('');
+    setNombre('');
+    setCategoria('');
+    setMarca('');
+    setDescripcion('');
+    setTalle('');
+    setColor('');
     setCantidad('1');
+    setCosto('');
+    setPrecio(null);
+    setNotas('');
+    setPublicar(false);
     setClave(crypto.randomUUID());
+    setAviso(codigos.length > 1 ? `Ingresaste ${codigos.map((codigo) => `#${codigo}`).join(', ')}.` : `Ingresaste #${codigos[0]}.`);
+    setEnlace(cuerpo.piezaIds?.[0] ? `/app/stock/${cuerpo.piezaIds[0]}` : '/app/stock');
+    document.querySelector('main')?.scrollTo({ top: 0, behavior: 'smooth' });
   }
 
   return (
     <form onSubmit={guardar} className="grid items-start gap-3 lg:grid-cols-[17rem_minmax(0,1fr)]">
+      {aviso && (
+        <p className="rounded-2xl bg-[#F3F0FA] px-4 py-3 text-sm lg:col-span-2">
+          {aviso}{' '}
+          {enlace && (
+            <Link href={enlace} className="font-medium text-[#32275F] underline">
+              Ver ficha
+            </Link>
+          )}
+        </p>
+      )}
       <section className="rounded-3xl border border-[#E7E2F5] bg-white p-3">
         <div className="relative h-44 overflow-hidden rounded-2xl bg-[#F3F0FA] sm:h-52">
           {vista ? (
@@ -261,11 +286,6 @@ export function FormularioIngreso({
       <div className="grid gap-3">
       <section className="rounded-3xl border border-[#E7E2F5] bg-white p-4">
         <h2 className="font-semibold">Datos de la prenda</h2>
-        <p className="text-sm text-muted">
-          {motorVisual
-            ? 'Hay sugerencias del motor visual para confirmar.'
-            : 'El reconocimiento visual todavía no está conectado. Elegí el modelo a mano.'}
-        </p>
 
         <label className="mt-4 block text-sm">
           Modelo
@@ -374,16 +394,6 @@ export function FormularioIngreso({
         </label>
 
         {error && <p className="mt-3 text-sm text-danger">{error}</p>}
-        {aviso && (
-          <p className="mt-3 text-sm">
-            {aviso}{' '}
-            {enlace && (
-              <Link href={enlace} className="font-medium text-[#32275F] underline">
-                Ver ficha
-              </Link>
-            )}
-          </p>
-        )}
 
         <button className={`${boton} mt-4`} type="submit" disabled={guardando}>
           {guardando ? 'Guardando…' : 'Guardar y cargar otra'}

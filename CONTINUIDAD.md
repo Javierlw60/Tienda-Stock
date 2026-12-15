@@ -1346,6 +1346,48 @@ tardaron 7,9 s y 7,2 s. El proceso del modelo usa unos 2333 MiB de trabajo y
 Quedaron en el inventario de prueba las piezas 1062 y 1063. No forman parte
 del stock histórico.
 
+## Fase 3A.2 — Lienzo, máscara e ingreso — 15/12/2026
+
+La prueba física con las remeras Energy Line y Taverniti guardó bien, pero el
+zoom tapaba la prenda, la corrección manual tenía que ser más precisa y, al
+guardar, el formulario conservaba el modelo, el talle, el color y el precio.
+
+El control de zoom salió del lienzo y quedó junto al título Corrección. Al
+abrir, la fotografía entra completa y ningún control cubre sus bordes. El zoom
+solo cambia la vista: al volver a 100 % el encuadre se recentra y el archivo
+guardado no depende de ese desplazamiento.
+
+Borrar y Recuperar usan la misma máscara y las coordenadas de la imagen, también
+después de girar o ampliar. El trazo acepta mouse, dedo y lápiz, se ve el
+tamaño del pincel y la página no se desplaza mientras se pinta. Deshacer y
+rehacer siguen cada corrección. El contorno se actualiza con la máscara. Los
+huecos de un píxel, rodeados por la prenda, dejan ver la tela original; no se
+inventa textura ni se cambió BiRefNet. Los restos grandes, como otra prenda o
+una percha, se quitan con Borrar.
+
+La vista del editor usa la misma imagen sRGB que compone el servidor. La
+miniatura del formulario y la ficha guardada salen de esa composición, hasta
+1400 px y calidad 82. El original privado se conserva. El zoom no entra en el
+archivo.
+
+«Aplicar cambios» sigue conservando los datos del formulario. «Guardar y cargar
+otra», cuando el guardado sale bien, limpia foto, modelo, talle, color,
+cantidad, costo, precio, notas y la autorización de vidriera, y muestra el
+código con el enlace a la ficha. Si el guardado falla, no borra lo escrito.
+Se quitó el texto de reconocimiento visual. Las categorías que solo se diferencian
+por mayúsculas se muestran una vez; los registros no se fusionaron. El indicador
+de desarrollo de Next.js no se muestra en la pantalla.
+
+Pruebas del 15/12 por la tarde: recorte automático, borrado, recuperación,
+deshacer, rehacer, zoom y giro con la coordenada dentro de la foto. Se
+simularon eventos de mouse, dedo y lápiz; la prueba física del S Pen queda para
+el propietario. «Aplicar cambios» conservó el formulario. El guardado creó la
+pieza 1068, privada, de 900 × 1200, con revisión y original. Un segundo ingreso
+creó la 1069 sin arrastrar datos. 1068 no está en la vidriera. TypeScript
+compiló sin errores. Siguen siete ventas y la caja abierta con $ 10.000.
+No se modificó BiRefNet ni se inició otra fase. Las piezas 1068 y 1069 quedan
+en el inventario de prueba.
+
 ## Credenciales de prueba — 15/12/2026
 
 La dueña de Tienda Alfa entra con `elena.alfa@tienda-stock.test`. La

@@ -1,7 +1,7 @@
 import { createHash, randomUUID } from 'node:crypto';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import sharp from 'sharp';
-import { firmaValida } from '@/lib/inventario/imagen';
+import { derivarBuffer, firmaValida } from '@/lib/inventario/imagen';
 import { componer, orientar, type FondoForma, type RecetaForma } from '@/lib/forma/componer';
 import { cupoDeForma, enTurno, segmentarEnTrabajador } from '@/lib/forma/procesador';
 
@@ -97,6 +97,13 @@ async function leerOriginal(supabase: SupabaseClient, ruta: string) {
   const { data, error } = await supabase.storage.from(BALDE).download(ruta);
   if (error || !data) throw new Error('No se encontró la fotografía original');
   return Buffer.from(await data.arrayBuffer());
+}
+
+export async function leerBase(supabase: SupabaseClient, tenantId: string, activoId: string) {
+  const { data: activo } = await supabase.from('forma_activos').select('ruta, tenant_id').eq('id', activoId).maybeSingle();
+  if (!activo || activo.tenant_id !== tenantId) throw new Error('La fotografía no pertenece a este comercio');
+  const original = await leerOriginal(supabase, activo.ruta as string);
+  return (await orientar(original)).trabajo;
 }
 
 export async function pedirSegmentacion(supabase: SupabaseClient, tenantId: string, activoId: string) {
@@ -241,10 +248,7 @@ export async function guardarRevision(
   };
   const original = await leerOriginal(supabase, activo.ruta as string);
   const compuesto = await componer(original, completa);
-  const vista = await sharp(compuesto)
-    .resize({ width: 900, height: 900, fit: 'inside', withoutEnlargement: true })
-    .webp({ quality: 80 })
-    .toBuffer();
+  const vista = (await derivarBuffer(compuesto)).ficha;
 
   let rutaMascara: string | null = null;
   const revisionId = randomUUID();

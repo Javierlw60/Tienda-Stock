@@ -12,10 +12,28 @@ export type RecetaEditor = {
 
 type Opciones = {
   archivo: File;
-  segmentar: (aviso: (texto: string) => void) => Promise<Uint8Array | null>;
+  segmentar: (aviso: (texto: string) => void) => Promise<{ mascara: Uint8Array | null; base: Blob | null }>;
   aplicar: (receta: RecetaEditor) => Promise<void>;
   cancelar: () => void;
 };
+
+function cerrarHuecos(alpha: Uint8Array, w: number, h: number) {
+  const previo = alpha.slice();
+  for (let y = 1; y < h - 1; y += 1) {
+    for (let x = 1; x < w - 1; x += 1) {
+      const indice = y * w + x;
+      if (previo[indice] >= 128) continue;
+      let firmes = 0;
+      for (let dy = -1; dy <= 1; dy += 1) {
+        for (let dx = -1; dx <= 1; dx += 1) {
+          if (!dx && !dy) continue;
+          if (previo[(y + dy) * w + (x + dx)] >= 200) firmes += 1;
+        }
+      }
+      if (firmes >= 6) alpha[indice] = 255;
+    }
+  }
+}
 
 export function montarEditor(raiz: HTMLElement, opciones: Opciones) {
   const pantalla = raiz.querySelector<HTMLCanvasElement>('#pantalla')!;
@@ -84,7 +102,12 @@ function montar(raiz: HTMLElement, pantalla: HTMLCanvasElement, opciones: Opcion
     (porId('centrar') as HTMLButtonElement).disabled = fondo === 'original' || !caja;
     (porId<HTMLInputElement>('margen')).disabled = fondo === 'original' || !caja;
     porId('pincelValor').textContent = `${porId<HTMLInputElement>('pincel').value} px`;
+    porId('pincelFila').hidden = herramienta === 'move' || vista !== 'result';
     porId('margenValor').textContent = `${porId<HTMLInputElement>('margen').value} %`;
+    raiz.querySelectorAll<HTMLButtonElement>('[data-t], #centrar, #contorno').forEach((boton) => {
+      const activo = boton.dataset.t ? boton.dataset.t === herramienta : boton.id === 'centrar' ? centrado : contorno;
+      boton.setAttribute('aria-pressed', activo ? 'true' : 'false');
+    });
     porId('porcentaje').textContent = `${Math.round(zoom * 100)}%`;
     porId('lados').hidden = vista !== 'compare';
     porId('ocupado').hidden = !ocupado;
@@ -134,9 +157,7 @@ function montar(raiz: HTMLElement, pantalla: HTMLCanvasElement, opciones: Opcion
     if (!caja) centrado = false;
     const advertencia = porId('advertencia');
     advertencia.hidden = !!caja && !tocaBorde;
-    advertencia.textContent = caja
-      ? 'La selección toca el borde. Revisá si falta tela. Solo se puede recuperar lo que aparece en la foto.'
-      : 'Selección vacía. Usá Recuperar o restablecé la selección.';
+    advertencia.textContent = caja ? 'La selección toca el borde.' : 'Selección vacía.';
     refrescar();
     marcar();
     dibujar();
@@ -205,16 +226,15 @@ function montar(raiz: HTMLElement, pantalla: HTMLCanvasElement, opciones: Opcion
     contexto.setTransform(dpr, 0, 0, dpr, 0, 0);
     contexto.clearRect(0, 0, w, h);
     const plano = encuadre();
-    const reservaX = w < 720 ? 16 : 32;
-    const reservaY = h < 520 ? 28 : 72;
-    const escalaBase = Math.min((w - reservaX) / plano.w, (h - reservaY) / plano.h);
+    const margenVista = 16;
+    const escalaBase = Math.min((w - margenVista * 2) / plano.w, (h - margenVista * 2) / plano.h);
     const escala = escalaBase * zoom;
     const fw = plano.w * escala;
     const fh = plano.h * escala;
     if (zoom <= 1) desplazamiento = [0, 0];
     else {
-      const topeX = Math.max(0, (fw - (w - reservaX)) / 2);
-      const topeY = Math.max(0, (fh - (h - reservaY)) / 2);
+      const topeX = Math.max(0, (fw - (w - margenVista * 2)) / 2);
+      const topeY = Math.max(0, (fh - (h - margenVista * 2)) / 2);
       desplazamiento = [Math.max(-topeX, Math.min(topeX, desplazamiento[0])), Math.max(-topeY, Math.min(topeY, desplazamiento[1]))];
     }
     const x = w / 2 + desplazamiento[0];
@@ -281,20 +301,28 @@ function montar(raiz: HTMLElement, pantalla: HTMLCanvasElement, opciones: Opcion
     return { x: evento.clientX - cajaPantalla.left, y: evento.clientY - cajaPantalla.top };
   }
 
-  function pincel(desde: { x: number; y: number }, hasta: { x: number; y: number }) {
-    if (!mascara) return;
+  function pincel(puntos: { x: number; y: number }[]) {
+    if (!mascara || puntos.length === 0) return;
     const ctx = mascara.getContext('2d')!;
+    ctx.save();
     ctx.globalCompositeOperation = herramienta === 'paint' ? 'source-over' : 'destination-out';
     ctx.lineWidth = Number(porId<HTMLInputElement>('pincel').value);
     ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
     ctx.strokeStyle = '#fff';
     ctx.beginPath();
-    ctx.moveTo(desde.x, desde.y);
-    ctx.lineTo(hasta.x + 0.001, hasta.y);
+    ctx.moveTo(puntos[0].x, puntos[0].y);
+    if (puntos.length === 1) ctx.lineTo(puntos[0].x + 0.01, puntos[0].y);
+    else for (const puntoTrazo of puntos.slice(1)) ctx.lineTo(puntoTrazo.x, puntoTrazo.y);
     ctx.stroke();
-    ctx.globalCompositeOperation = 'source-over';
+    ctx.restore();
     refrescar();
     pedirDibujo();
+  }
+
+  function imagenDe(evento: PointerEvent) {
+    const puntero = punto(evento);
+    return { puntero, imagen: matriz!.inverse().transformPoint(new DOMPoint(puntero.x, puntero.y)) };
   }
 
   function aplicarAlfa(valores: Uint8Array, etiqueta: string) {
@@ -305,9 +333,31 @@ function montar(raiz: HTMLElement, pantalla: HTMLCanvasElement, opciones: Opcion
     vista = 'result';
     fondo = 'white';
     centrado = false;
+    contorno = true;
     zoom = 1;
     desplazamiento = [0, 0];
     analizar();
+  }
+
+  async function copiarBase(base: Blob) {
+    if (!origen) return;
+    const url = URL.createObjectURL(base);
+    try {
+      const imagen = await new Promise<HTMLImageElement>((ok, error) => {
+        const elemento = new Image();
+        elemento.onload = () => ok(elemento);
+        elemento.onerror = () => error(new Error('No se pudo preparar la fotografía'));
+        elemento.src = url;
+      });
+      if (!origen || imagen.naturalWidth !== ancho || imagen.naturalHeight !== alto) return;
+      const ctx = origen.getContext('2d')!;
+      ctx.clearRect(0, 0, ancho, alto);
+      ctx.drawImage(imagen, 0, 0);
+    } catch {
+      return;
+    } finally {
+      URL.revokeObjectURL(url);
+    }
   }
 
   async function abrir() {
@@ -346,8 +396,10 @@ function montar(raiz: HTMLElement, pantalla: HTMLCanvasElement, opciones: Opcion
       ocupado = true;
       porId('ocupado').textContent = 'Eliminando fondo…';
       marcar();
-      const cruda = await opciones.segmentar(avisar);
+      const resultado = await opciones.segmentar(avisar);
       if (cerrado) return;
+      if (resultado.base) await copiarBase(resultado.base);
+      const cruda = resultado.mascara;
       if (cruda && cruda.length === 1024 * 1024) {
         const pequena = document.createElement('canvas');
         pequena.width = 1024;
@@ -367,6 +419,7 @@ function montar(raiz: HTMLElement, pantalla: HTMLCanvasElement, opciones: Opcion
         const pixeles = ctx.getImageData(0, 0, ancho, alto).data;
         automatica = new Uint8Array(ancho * alto);
         for (let i = 0; i < automatica.length; i += 1) automatica[i] = pixeles[i * 4];
+        cerrarHuecos(automatica, ancho, alto);
         ocupado = false;
         aplicarAlfa(automatica, 'Automática');
         sucio = false;
@@ -392,39 +445,47 @@ function montar(raiz: HTMLElement, pantalla: HTMLCanvasElement, opciones: Opcion
 
   function alBajar(evento: PointerEvent) {
     if (!origen || ocupado || arrastre || !matriz || evento.button !== 0) return;
-    pantalla.setPointerCapture(evento.pointerId);
-    const puntero = punto(evento);
-    const imagen = matriz.inverse().transformPoint(new DOMPoint(puntero.x, puntero.y));
+    evento.preventDefault();
+    try {
+      pantalla.setPointerCapture(evento.pointerId);
+    } catch {
+      /* El navegador puede rechazar la captura en un evento no confiable. */
+    }
+    const { puntero, imagen } = imagenDe(evento);
     const tipo = vista === 'compare' ? 'compare' : vista === 'source' || herramienta === 'move' ? 'move' : herramienta;
     arrastre = { id: evento.pointerId, tipo, punto: puntero, imagen, desplazamiento: [...desplazamiento] };
     if (tipo === 'paint' || tipo === 'erase') {
       empujar();
       clase = 'Manual';
-      pincel(imagen, imagen);
+      pincel([imagen]);
     }
   }
 
   function alMover(evento: PointerEvent) {
     if (!origen || !matriz || ocupado) return;
-    const puntero = punto(evento);
-    const imagen = matriz.inverse().transformPoint(new DOMPoint(puntero.x, puntero.y));
+    const { puntero, imagen } = imagenDe(evento);
     const cursor = porId<HTMLElement>('cursor');
-    if (herramienta !== 'move' && vista === 'result' && evento.pointerType !== 'touch' && marco) {
-      const medida = Number(porId<HTMLInputElement>('pincel').value) * marco.escala;
+    if (herramienta !== 'move' && vista === 'result' && marco) {
+      const medida = Math.max(8, Number(porId<HTMLInputElement>('pincel').value) * marco.escala);
       cursor.style.display = 'block';
       cursor.style.left = `${puntero.x}px`;
       cursor.style.top = `${puntero.y}px`;
       cursor.style.width = `${medida}px`;
+      cursor.style.height = `${medida}px`;
     } else cursor.style.display = 'none';
     if (!arrastre || evento.pointerId !== arrastre.id || !marco) return;
+    if (arrastre.tipo === 'paint' || arrastre.tipo === 'erase') evento.preventDefault();
     if (arrastre.tipo === 'move') {
       if (zoom <= 1) return;
       desplazamiento = [arrastre.desplazamiento[0] + puntero.x - arrastre.punto.x, arrastre.desplazamiento[1] + puntero.y - arrastre.punto.y];
     }
     else if (arrastre.tipo === 'compare') division = Math.max(0, Math.min(1, (puntero.x - marco.izquierda) / marco.ancho));
     else {
-      pincel(arrastre.imagen, imagen);
-      arrastre.imagen = imagen;
+      const eventos = evento.getCoalescedEvents?.() ?? [evento];
+      const puntos = [arrastre.imagen];
+      for (const muestra of eventos) puntos.push(imagenDe(muestra).imagen);
+      pincel(puntos);
+      arrastre.imagen = puntos[puntos.length - 1];
     }
     pedirDibujo();
   }
@@ -447,6 +508,7 @@ function montar(raiz: HTMLElement, pantalla: HTMLCanvasElement, opciones: Opcion
   pantalla.addEventListener('pointermove', alMover);
   pantalla.addEventListener('pointerup', alSoltar);
   pantalla.addEventListener('pointercancel', alSoltar);
+  pantalla.addEventListener('lostpointercapture', alSoltar);
   pantalla.addEventListener('wheel', (evento) => {
     if (evento.ctrlKey || evento.metaKey) return;
     evento.preventDefault();
@@ -520,7 +582,6 @@ function montar(raiz: HTMLElement, pantalla: HTMLCanvasElement, opciones: Opcion
       herramienta = boton.dataset.t as typeof herramienta;
       vista = 'result';
       if (herramienta !== 'move' && fondo === 'original') fondo = 'white';
-      if (herramienta !== 'move') centrado = false;
       marcar();
       pedirDibujo();
     };
