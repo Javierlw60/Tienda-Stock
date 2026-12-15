@@ -205,12 +205,20 @@ function montar(raiz: HTMLElement, pantalla: HTMLCanvasElement, opciones: Opcion
     contexto.setTransform(dpr, 0, 0, dpr, 0, 0);
     contexto.clearRect(0, 0, w, h);
     const plano = encuadre();
-    const escala = Math.min((w - 32) / plano.w, (h - (h < 360 ? 60 : 96)) / plano.h) * zoom;
+    const reservaX = w < 720 ? 16 : 32;
+    const reservaY = h < 520 ? 28 : 72;
+    const escalaBase = Math.min((w - reservaX) / plano.w, (h - reservaY) / plano.h);
+    const escala = escalaBase * zoom;
     const fw = plano.w * escala;
     const fh = plano.h * escala;
-    desplazamiento = [Math.max(-fw / 2, Math.min(fw / 2, desplazamiento[0])), Math.max(-fh / 2, Math.min(fh / 2, desplazamiento[1]))];
+    if (zoom <= 1) desplazamiento = [0, 0];
+    else {
+      const topeX = Math.max(0, (fw - (w - reservaX)) / 2);
+      const topeY = Math.max(0, (fh - (h - reservaY)) / 2);
+      desplazamiento = [Math.max(-topeX, Math.min(topeX, desplazamiento[0])), Math.max(-topeY, Math.min(topeY, desplazamiento[1]))];
+    }
     const x = w / 2 + desplazamiento[0];
-    const y = h / 2 + desplazamiento[1] - (h < 360 ? 18 : 13);
+    const y = h / 2 + desplazamiento[1];
     const izquierda = x - fw / 2;
     const arriba = y - fh / 2;
     marco = { izquierda, arriba, ancho: fw, alto: fh, escala };
@@ -336,7 +344,7 @@ function montar(raiz: HTMLElement, pantalla: HTMLCanvasElement, opciones: Opcion
       analizar();
       if (factor < 1) avisar(`Se edita una copia de ${ancho} × ${alto} px. El original se conserva.`);
       ocupado = true;
-      porId('ocupado').textContent = 'Quitando el fondo en esta computadora…';
+      porId('ocupado').textContent = 'Eliminando fondo…';
       marcar();
       const cruda = await opciones.segmentar(avisar);
       if (cerrado) return;
@@ -409,7 +417,10 @@ function montar(raiz: HTMLElement, pantalla: HTMLCanvasElement, opciones: Opcion
       cursor.style.width = `${medida}px`;
     } else cursor.style.display = 'none';
     if (!arrastre || evento.pointerId !== arrastre.id || !marco) return;
-    if (arrastre.tipo === 'move') desplazamiento = [arrastre.desplazamiento[0] + puntero.x - arrastre.punto.x, arrastre.desplazamiento[1] + puntero.y - arrastre.punto.y];
+    if (arrastre.tipo === 'move') {
+      if (zoom <= 1) return;
+      desplazamiento = [arrastre.desplazamiento[0] + puntero.x - arrastre.punto.x, arrastre.desplazamiento[1] + puntero.y - arrastre.punto.y];
+    }
     else if (arrastre.tipo === 'compare') division = Math.max(0, Math.min(1, (puntero.x - marco.izquierda) / marco.ancho));
     else {
       pincel(arrastre.imagen, imagen);
@@ -427,6 +438,7 @@ function montar(raiz: HTMLElement, pantalla: HTMLCanvasElement, opciones: Opcion
 
   function ampliar(factor: number) {
     zoom = Math.min(10, Math.max(0.5, zoom * factor));
+    if (zoom <= 1) desplazamiento = [0, 0];
     pedirDibujo();
     marcar();
   }
@@ -441,7 +453,18 @@ function montar(raiz: HTMLElement, pantalla: HTMLCanvasElement, opciones: Opcion
     ampliar(evento.deltaY < 0 ? 1.15 : 1 / 1.15);
   }, { passive: false });
 
-  const observar = new ResizeObserver(() => pedirDibujo());
+  let vistaAnterior = { w: 0, h: 0 };
+  const observar = new ResizeObserver(() => {
+    const w = pantalla.clientWidth;
+    const h = pantalla.clientHeight;
+    const cambioDeOrientacion = vistaAnterior.w > 0 && vistaAnterior.h > 0 && (w > h) !== (vistaAnterior.w > vistaAnterior.h);
+    vistaAnterior = { w, h };
+    if (cambioDeOrientacion) {
+      zoom = 1;
+      desplazamiento = [0, 0];
+    }
+    pedirDibujo();
+  });
   observar.observe(pantalla);
 
   porId('acercar').onclick = () => ampliar(1.35);
@@ -536,7 +559,7 @@ function montar(raiz: HTMLElement, pantalla: HTMLCanvasElement, opciones: Opcion
       return;
     }
     ocupado = true;
-    porId('ocupado').textContent = 'Aplicando la edición…';
+    porId('ocupado').textContent = 'Aplicando cambios…';
     marcar();
     try {
       const blob = fondo === 'original' ? null : await new Promise<Blob | null>((ok) => mascara!.toBlob(ok, 'image/png'));

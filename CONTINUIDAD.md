@@ -1361,3 +1361,47 @@ claves: solo indica que la cuenta de prueba se consulta en `app/.env.lab`.
 El protocolo permanente ahora también exige comprobar el firewall antes de
 habilitar el túnel cuando cambian los puertos, y prohíbe ejecutar scripts de
 seed sobre el laboratorio existente. No se modificó ninguna funcionalidad.
+
+## Fase 3A.1 — Corrección de Forma — 15/12/2026
+
+La prueba física en el Samsung rechazaba «Aplicar cambios» con «La edición no
+corresponde a esta fotografía». La foto de la cámara queda guardada en
+horizontal, 4000 × 3000, con orientación EXIF 6. El celular la muestra en
+vertical y calcula 2291 × 3055. Sharp, en cambio, informaba 4000 × 3000
+después de `rotate()` aunque los píxeles reales ya eran 3000 × 4000. El
+servidor armaba 3055 × 2291 y rechazaba la edición. Las fotos de escritorio
+sin EXIF coincidían, por eso antes parecía funcionar.
+
+`orientar()` ahora usa el tamaño visible, el que ya aplica el navegador. La
+igualdad de dimensiones sigue siendo obligatoria: una revisión de 3055 × 2291
+sobre esa foto vertical se rechaza. Una máscara vacía también. Una fotografía
+de otro comercio responde «La fotografía no pertenece a este comercio».
+
+Había un segundo fallo que esa prueba no alcanzaba a mostrar. Sharp valida el
+recorte antes de ampliar el lienzo. Con margen y centrado, «Aplicar cambios»
+podía fallar aunque las medidas coincidieran. La ampliación ahora se
+materializa y después se recorta. No se aflojó ninguna validación.
+
+El aviso blanco de la esquina era un cartel vacío, sin texto. Se eliminó. El
+desplazamiento del lienzo solo ocurre con zoom mayor a 1 y no deja salir la
+foto. Al volver a 100 %, o al girar el celular, el encuadre se recentra. La
+máscara, el historial, los márgenes y el centrado se conservan. Girar no vuelve
+a segmentar. Recuperar y Borrar no mueven el lienzo.
+
+En vertical el lienzo queda arriba y las herramientas abajo, sin tapar el
+título. En horizontal el lienzo queda a la izquierda y un panel compacto a la
+derecha. «Aplicar cambios» se destaca en violeta cuando está habilitado. Los
+mensajes son «Eliminando fondo…» y «Aplicando cambios…».
+
+Se probó en la interfaz con una foto de 4000 × 3000 y orientación 6, que el
+editor midió como 2291 × 3055. Se eliminó el fondo, se subió el margen a 18 %,
+se centró y se pintó una corrección. Al girar se conservaron la máscara, el
+historial, el margen y el centrado. «Aplicar cambios» volvió al formulario con
+el nombre, la categoría, la marca, la descripción, el talle M, el color azul,
+el costo y la nota intactos. El guardado creó la pieza 1064: foto editada de
+1400 × 1400, privada, revisión asociada y original de 4000 × 3000 conservado.
+No aparece en la vidriera. Se revisó 360 × 740, 412 × 915, 740 × 360, 915 × 412
+y escritorio a 1280 × 800. TypeScript compiló sin errores. Siguen las ventas
+000001 a 000007 y la caja abierta con $ 10.000 iniciales. No se modificó
+BiRefNet ni se inició otra fase. La pieza 1064 queda en el inventario de
+prueba, junto con 1062 y 1063.

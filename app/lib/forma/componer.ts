@@ -51,7 +51,9 @@ async function recortar(imagen: Buffer, ancho: number, alto: number, x: number, 
   const margenSuperior = Math.max(0, -arriba);
   const margenDerecho = Math.max(0, izquierda + ventanaAncho - ancho);
   const margenInferior = Math.max(0, arriba + ventanaAlto - alto);
-  return sharp(imagen)
+  // Sharp comprueba el recorte contra la imagen previa. Si el margen agranda
+  // el lienzo, la ampliación tiene que materializarse antes de recortar.
+  const extendida = await sharp(imagen)
     .extend({
       left: margenIzquierdo,
       top: margenSuperior,
@@ -59,6 +61,9 @@ async function recortar(imagen: Buffer, ancho: number, alto: number, x: number, 
       bottom: margenInferior,
       background: fondoDe(fondo),
     })
+    .png()
+    .toBuffer();
+  return sharp(extendida)
     .extract({
       left: izquierda + margenIzquierdo,
       top: arriba + margenSuperior,
@@ -70,16 +75,25 @@ async function recortar(imagen: Buffer, ancho: number, alto: number, x: number, 
 }
 
 export async function orientar(original: Buffer) {
-  const base = sharp(original, { failOn: 'error', animated: false }).rotate();
-  const meta = await base.metadata();
-  if (!meta.width || !meta.height) throw new Error('No se pudo leer la fotografía');
-  const medida = medidaDeTrabajo(meta.width, meta.height);
-  const trabajo = await base
-    .clone()
+  const cabecera = await sharp(original, { failOn: 'error', animated: false }).metadata();
+  if (!cabecera.width || !cabecera.height) throw new Error('No se pudo leer la fotografía');
+  // metadata() no aplica la orientación EXIF. Una foto de celular guarda los
+  // píxeles en horizontal y el navegador los muestra girados. El tamaño de
+  // trabajo tiene que coincidir con esa imagen visible.
+  const gira = [5, 6, 7, 8].includes(cabecera.orientation ?? 1);
+  const anchoReal = gira ? cabecera.height : cabecera.width;
+  const altoReal = gira ? cabecera.width : cabecera.height;
+  const medida = medidaDeTrabajo(anchoReal, altoReal);
+  const trabajo = await sharp(original, { failOn: 'error', animated: false })
+    .rotate()
     .resize({ width: medida.ancho, height: medida.alto, fit: 'fill' })
     .png()
     .toBuffer();
-  return { ...medida, originalAncho: meta.width, originalAlto: meta.height, trabajo };
+  const salida = await sharp(trabajo).metadata();
+  if (salida.width !== medida.ancho || salida.height !== medida.alto) {
+    throw new Error('No se pudo preparar la fotografía');
+  }
+  return { ...medida, originalAncho: anchoReal, originalAlto: altoReal, trabajo };
 }
 
 export async function componer(original: Buffer, receta: RecetaForma) {

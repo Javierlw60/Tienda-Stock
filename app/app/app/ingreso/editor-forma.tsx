@@ -16,6 +16,14 @@ async function errorDe(respuesta: Response) {
   return cuerpo?.error || 'No se pudo completar la edición';
 }
 
+function Icono({ d }: { d: string }) {
+  return (
+    <svg viewBox="0 0 24 24" aria-hidden="true">
+      <path d={d} fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  );
+}
+
 export function EditorForma({
   archivo,
   clave,
@@ -109,8 +117,14 @@ export function EditorForma({
         <div className={estilos.mesa}>
           <div className={estilos.barra}>
             <div className={estilos.par}>
-              <button id="deshacer" type="button">Deshacer</button>
-              <button id="rehacer" type="button">Rehacer</button>
+              <button id="deshacer" type="button" aria-label="Deshacer">
+                <Icono d="M9 14 4 9l5-5" />
+                <span className={estilos.nombre}>Deshacer</span>
+              </button>
+              <button id="rehacer" type="button" aria-label="Rehacer">
+                <Icono d="m15 14 5-5-5-5" />
+                <span className={estilos.nombre}>Rehacer</span>
+              </button>
             </div>
             <div className={estilos.grupo}>
               <button type="button" data-v="result">Resultado</button>
@@ -121,7 +135,6 @@ export function EditorForma({
           </div>
           <div className={estilos.escenario}>
             <canvas id="pantalla" className={estilos.pantalla} />
-            <div id="aviso" className={estilos.aviso} />
             <div id="lados" className={estilos.lados} hidden>
               <span>Original</span>
               <span>Edición</span>
@@ -139,12 +152,30 @@ export function EditorForma({
           <section className={estilos.bloque}>
             <h2>Corrección</h2>
             <div className={estilos.herramientas}>
-              <button type="button" data-t="move">Mover</button>
-              <button type="button" data-t="paint">Recuperar</button>
-              <button type="button" data-t="erase">Borrar</button>
-              <button id="izquierda" type="button">Izquierda</button>
-              <button id="derecha" type="button">Derecha</button>
-              <button id="centrar" type="button">Centrar</button>
+              <button type="button" data-t="move" aria-label="Mover">
+                <Icono d="M12 3v18M3 12h18M8 7l4-4 4 4M8 17l4 4 4-4" />
+                <span className={estilos.nombre}>Mover</span>
+              </button>
+              <button type="button" data-t="paint" aria-label="Recuperar">
+                <Icono d="M4 20c4-1 6-4 7-8 2 1 5 1 8-2-3 6-6 9-11 10H4z" />
+                <span className={estilos.nombre}>Recuperar</span>
+              </button>
+              <button type="button" data-t="erase" aria-label="Borrar">
+                <Icono d="M4 16 14 6l4 4-10 10H4v-4zM9 21h11" />
+                <span className={estilos.nombre}>Borrar</span>
+              </button>
+              <button id="izquierda" type="button" aria-label="Girar a la izquierda">
+                <Icono d="M4 10a8 8 0 1 1 2 6M4 10V5M4 10h5" />
+                <span className={estilos.nombre}>Izquierda</span>
+              </button>
+              <button id="derecha" type="button" aria-label="Girar a la derecha">
+                <Icono d="M20 10a8 8 0 1 0-2 6M20 10V5M20 10h-5" />
+                <span className={estilos.nombre}>Derecha</span>
+              </button>
+              <button id="centrar" type="button" aria-label="Centrar">
+                <Icono d="M12 4v16M4 12h16M9 9l3-3 3 3M9 15l3 3 3-3" />
+                <span className={estilos.nombre}>Centrar</span>
+              </button>
             </div>
             <label className={estilos.etiqueta} htmlFor="pincel">
               Pincel <output id="pincelValor">28 px</output>
@@ -162,17 +193,17 @@ export function EditorForma({
           <section className={estilos.bloque}>
             <h2>Fondo</h2>
             <div className={estilos.fondos}>
-              <button type="button" data-bg="white">
+              <button type="button" data-bg="white" aria-label="Fondo blanco">
                 <span className={estilos.muestra} />
-                Blanco
+                <span className={estilos.nombre}>Blanco</span>
               </button>
-              <button type="button" data-bg="transparent">
+              <button type="button" data-bg="transparent" aria-label="Fondo transparente">
                 <span className={`${estilos.muestra} ${estilos.transparente}`} />
-                Transparente
+                <span className={estilos.nombre}>Transparente</span>
               </button>
-              <button type="button" data-bg="original">
+              <button type="button" data-bg="original" aria-label="Fondo original">
                 <span className={estilos.muestra} />
-                Original
+                <span className={estilos.nombre}>Original</span>
               </button>
             </div>
           </section>
