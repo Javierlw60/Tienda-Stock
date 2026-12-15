@@ -32,8 +32,9 @@ un cambio que requiera autorización.
   `app/tests/seguridad.spec.ts` contra este laboratorio: borran Tienda Alfa y
   Tienda Beta.
 - No modificar producción, Supabase remoto ni Cloudflare desde Cursor.
-- No iniciar una fase nueva sin autorización. La integración de Forma sigue
-  sin empezar.
+- No iniciar una fase nueva sin autorización. Forma está en prueba en la rama
+  `experimento/03a-forma-integracion`, detrás de `FORMA_EXPERIMENTAL` y solo
+  para el comercio de prueba. No habilitarla en otros comercios.
 
 ## Inicio de jornada
 

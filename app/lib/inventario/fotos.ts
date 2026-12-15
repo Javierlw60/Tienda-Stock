@@ -67,8 +67,12 @@ export async function limpiarHuerfanas(supabase: SupabaseClient, tenantId: strin
   if (!carpetas?.length) return;
   const { data: fotos } = await supabase.from('fotografias').select('ruta, ruta_mini').eq('tenant_id', tenantId);
   const usadas = new Set((fotos ?? []).flatMap((foto) => [foto.ruta, foto.ruta_mini]));
+  const limite = Date.now() - 60 * 60 * 1000;
   const sueltas = carpetas
-    .filter((carpeta) => carpeta.name && !carpeta.name.includes('.'))
+    .filter((carpeta) => {
+      const momento = Date.parse(carpeta.created_at ?? '');
+      return carpeta.name && !carpeta.name.includes('.') && Number.isFinite(momento) && momento < limite;
+    })
     .flatMap((carpeta) => [`${tenantId}/${carpeta.name}/ficha.webp`, `${tenantId}/${carpeta.name}/mini.webp`])
     .filter((ruta) => !usadas.has(ruta));
   if (sueltas.length > 0) await supabase.storage.from(BALDE).remove(sueltas);

@@ -29,6 +29,13 @@ export function errorDeInventario(error: { message?: string } | null, reserva: s
     'Los datos comerciales',
     'El coeficiente',
     'Ese dato',
+    'La revisión',
+    'La fotografía',
+    'Esta clave',
+    'La máscara',
+    'La edición',
+    'La selección',
+    'Forma',
   ].some((marca) => texto.includes(marca));
   return conocido ? texto : reserva;
 }

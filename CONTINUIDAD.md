@@ -1293,3 +1293,55 @@ caja abierta, efectivo esperado $ 62.000, 18 fotografías de prenda, 36 objetos
 en `prendas`, una vidriera y 18 fotos del laboratorio visual. Next.js del
 worktree escucha en 127.0.0.1:3000 y lo sostiene el proceso de Cursor, no una
 terminal manual del propietario. La integración de Forma no se inició.
+
+## Forma experimental — 15/12/2026
+
+El propietario autorizó la prueba de Forma dentro del ingreso de mercadería.
+La rama es `experimento/03a-forma-integracion`, creada desde `e369754`. No se
+tocó `main`, Portal Digital, ventas, caja, el dashboard ni la vidriera visual.
+
+Antes de la migración se guardó
+`D:\Proyectos_respaldos\Tienda-Stock\2026-12-15_13-45-forma`. El volcado se
+listó con `pg_restore -l` y no se restauró sobre la base viva. Los pesos de
+BiRefNet Lite siguen en
+`D:\Proyectos_respaldos\Tienda-Stock\Forma_2A10-7_2026-12-14_19-19-13`.
+
+La migración `0014_forma_experimental.sql` agrega `fotografias.publicar`
+(las fotos históricas quedan publicables), el balde privado `forma-privado` y
+las tablas de activos, revisiones, trabajos y comprobantes. La vidriera filtra
+las fotos no autorizadas tanto en el catálogo como al resolver cada archivo.
+
+Forma se enciende con `FORMA_EXPERIMENTAL=1` y solo para Tienda Alfa. Esas
+variables viven en `app/.env.lab`, que no se versiona. El procesador Python
+escucha en `127.0.0.1:18766`, exige un secreto y mantiene el modelo cargado.
+Atiende una inferencia por vez, con una espera de hasta seis pedidos. No tiene
+apagado remoto ni publica archivos.
+
+En el ingreso, después de elegir una foto, se ofrece «Usar original» o
+«Editar fotografía». El editor reutiliza el recorte, la corrección manual, el
+pincel, deshacer y rehacer, el zoom, la rotación, el centrado, los márgenes,
+los tres fondos, la comparación y el restablecimiento. «Aplicar cambios»
+devuelve la foto al formulario sin borrar los datos ya escritos. «Cancelar»
+vuelve a la foto original. El guardado sigue siendo el ingreso normal. Una
+foto editada no se publica en la vidriera salvo que el propietario marque la
+autorización.
+
+Para iniciar: `scripts\laboratorio\iniciar.ps1`, después
+`scripts\laboratorio\iniciar-forma.ps1` y
+`scripts\laboratorio\iniciar-app.ps1`. Para apagar solo el procesador,
+`scripts\laboratorio\detener-forma.ps1`. Para apagar el laboratorio, detener
+Next.js de este worktree y ejecutar `detener.ps1`. Con
+`FORMA_EXPERIMENTAL=0` y Next.js reiniciado, el ingreso tradicional sigue
+igual.
+
+Pruebas del 15/12: el ingreso tradicional guardó la pieza 1063 con foto
+publicable y sin revisión de Forma. La edición guardó la pieza 1062, conservó
+el original, asoció la revisión y dejó la foto fuera de la vidriera. Cancelar
+el editor no borró los datos del formulario. La pieza 1062 se ve en el
+inventario. Alfa no lee filas de Forma de Beta. Dos inferencias cálidas
+tardaron 7,9 s y 7,2 s. El proceso del modelo usa unos 2333 MiB de trabajo y
+3360 MiB privados. TypeScript compiló sin errores. Siguen las ventas 000001 a
+000007 y la caja abierta con $ 10.000 iniciales. No se inició otra fase.
+
+Quedaron en el inventario de prueba las piezas 1062 y 1063. No forman parte
+del stock histórico.

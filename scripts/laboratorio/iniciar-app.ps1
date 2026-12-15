@@ -40,6 +40,9 @@ $env:NEXT_PUBLIC_SUPABASE_URL = $url
 $env:NEXT_PUBLIC_SUPABASE_ANON_KEY = $valores['NEXT_PUBLIC_SUPABASE_ANON_KEY']
 $env:SUPABASE_SERVICE_ROLE_KEY = $valores['SUPABASE_SERVICE_ROLE_KEY']
 $env:LABORATORIO_VISUAL = 'local'
+foreach ($nombre in 'FORMA_EXPERIMENTAL', 'FORMA_COMERCIOS', 'FORMA_SECRETO', 'FORMA_PUERTO') {
+  if ($valores[$nombre]) { Set-Item -Path "Env:$nombre" -Value $valores[$nombre] }
+}
 
 Write-Host 'Next.js usa http://127.0.0.1:54741. Las claves no se muestran.'
 Set-Location $app

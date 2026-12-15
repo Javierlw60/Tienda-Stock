@@ -1,8 +1,9 @@
 'use client';
 
 import Link from 'next/link';
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { FotoAmpliable } from '@/components/visor-foto';
+import { EditorForma } from './editor-forma';
 import { createClient } from '@/lib/supabase/client';
 import { pesos } from '@/lib/inventario/formato';
 import { motorVisual } from '@/lib/inventario/motor';
@@ -33,10 +34,12 @@ export function FormularioIngreso({
   modelosIniciales,
   categorias,
   coeficiente,
+  formaActiva = false,
 }: {
   modelosIniciales: ModeloIngreso[];
   categorias: string[];
   coeficiente: number | null;
+  formaActiva?: boolean;
 }) {
   const [modelos, setModelos] = useState(modelosIniciales);
   const [modeloId, setModeloId] = useState('');
@@ -52,6 +55,11 @@ export function FormularioIngreso({
   const [precio, setPrecio] = useState<number | null>(null);
   const [foto, setFoto] = useState<File | null>(null);
   const [vista, setVista] = useState<string | null>(null);
+  const [decision, setDecision] = useState<'pendiente' | 'original' | 'editada'>('pendiente');
+  const [editor, setEditor] = useState(false);
+  const [activoId, setActivoId] = useState<string | null>(null);
+  const [revisionId, setRevisionId] = useState<string | null>(null);
+  const [publicar, setPublicar] = useState(false);
   const [clave, setClave] = useState(() => crypto.randomUUID());
   const [aviso, setAviso] = useState<string | null>(null);
   const [enlace, setEnlace] = useState<string | null>(null);
@@ -66,8 +74,20 @@ export function FormularioIngreso({
     if (vista) URL.revokeObjectURL(vista);
     setFoto(archivo);
     setVista(archivo ? URL.createObjectURL(archivo) : null);
+    setDecision('pendiente');
+    setEditor(false);
+    setActivoId(null);
+    setRevisionId(null);
+    setPublicar(false);
     setError(null);
   }
+
+  useEffect(() => {
+    if (!foto && !revisionId) return;
+    const avisar = (evento: BeforeUnloadEvent) => evento.preventDefault();
+    window.addEventListener('beforeunload', avisar);
+    return () => window.removeEventListener('beforeunload', avisar);
+  }, [foto, revisionId]);
 
   async function preverPrecio(valor: string) {
     const numero = Number(valor.replace(',', '.'));
@@ -92,6 +112,10 @@ export function FormularioIngreso({
       setError('Elegí una foto antes de guardar.');
       return;
     }
+    if (formaActiva && decision === 'pendiente') {
+      setError('Elegí si querés usar la foto original o editarla.');
+      return;
+    }
     if (!elegido && (!nombre.trim() || !categoria.trim())) {
       setError('El modelo nuevo necesita nombre y categoría.');
       return;
@@ -104,7 +128,13 @@ export function FormularioIngreso({
     setGuardando(true);
     const datos = new FormData();
     datos.set('clave', clave);
-    datos.set('foto', foto);
+    if (revisionId && activoId) {
+      datos.set('activoId', activoId);
+      datos.set('revisionId', revisionId);
+      datos.set('publicar', publicar ? '1' : '0');
+    } else {
+      datos.set('foto', foto);
+    }
     datos.set('modeloId', elegido?.id ?? '');
     datos.set('nombre', elegido?.nombre ?? nombre);
     datos.set('categoria', elegido?.categoria ?? categoria);
@@ -192,8 +222,41 @@ export function FormularioIngreso({
               Quitar
             </button>
           )}
+          {formaActiva && foto && decision === 'pendiente' && (
+            <>
+              <button type="button" className={boton} onClick={() => setDecision('original')}>
+                Usar original
+              </button>
+              <button type="button" className={secundario} onClick={() => setEditor(true)}>
+                Editar fotografía
+              </button>
+            </>
+          )}
         </div>
+        {decision === 'original' && <p className="mt-3 text-sm text-muted">Se va a guardar la fotografía original.</p>}
+        {decision === 'editada' && (
+          <label className="mt-3 flex items-start gap-2 text-sm">
+            <input type="checkbox" className="mt-1" checked={publicar} onChange={(evento) => setPublicar(evento.target.checked)} />
+            Autorizar esta fotografía en la vidriera
+          </label>
+        )}
       </section>
+      {editor && foto && (
+        <EditorForma
+          archivo={foto}
+          clave={clave}
+          onCancelar={() => setEditor(false)}
+          onAplicar={(activo, revision, vistaUrl) => {
+            if (vista) URL.revokeObjectURL(vista);
+            setVista(vistaUrl);
+            setActivoId(activo);
+            setRevisionId(revision);
+            setDecision('editada');
+            setPublicar(false);
+            setEditor(false);
+          }}
+        />
+      )}
 
       <div className="grid gap-3">
       <section className="rounded-3xl border border-[#E7E2F5] bg-white p-4">

@@ -1,4 +1,5 @@
 # Credenciales y secretos
+forma/trabajador/*.log
 .env
 .env.*
 !.env.example
