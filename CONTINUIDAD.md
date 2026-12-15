@@ -1607,3 +1607,115 @@ túnel, el firewall ni Forma.
 
 Se revisó escritorio y 412 × 915. TypeScript compiló sin errores. No se inició
 otra fase.
+
+## Cierre de jornada — 15/12/2026
+
+El propietario aprueba la integración funcional de Forma. En el Samsung
+Galaxy S26 Ultra confirmó la PWA instalada, en vertical y en horizontal. La
+rama es `experimento/03a-forma-integracion`. El código de esta jornada queda
+en el commit documental de este cierre. No se fusionó nada y `main` sigue en
+`141be2b`. No se borraron ramas.
+
+Forma quedó usable dentro del ingreso: edición, guardado, limpieza del
+formulario y prenda visible en el inventario. En horizontal, Deshacer y
+Rehacer están en el encabezado y la fotografía aprovecha la altura. La
+presentación vertical se conservó. Cada unidad muestra su fotografía o la
+compartida por las unidades idénticas de su variante. Las 1071 a 1080, verde
+XL, ya no toman la foto negra de la 1036. La vidriera administrativa abre la
+vista previa en la misma ventana y vuelve con «Volver a administración».
+Guardar vidriera muestra «Guardando…» y «Cambios guardados correctamente».
+Las siete ventas siguen siendo las del 14 de diciembre. El dashboard las
+presenta como ventas de hoy y, este día, dice «Sin ventas hoy».
+
+La PWA instalada desde Chrome quedó en modo independiente. El icono anterior,
+que era un acceso directo, mostraba el nombre y el dominio. La reinstalación
+como aplicación los retiró. Cloudflare Access y el túnel no se modificaron.
+
+### Laboratorio al cierre
+
+Migraciones `0001` a `0014`, aplicadas. No hay migraciones pendientes en el
+repositorio. Siguen 7 ventas, 57 piezas, 28 fotografías de prenda, 1 vidriera,
+16 activos de Forma, 9 revisiones, 32 trabajos y 8 comprobantes. La caja sigue
+abierta, con efectivo inicial $ 10.000. No se cerró ni se reescribió.
+
+| Servicio | Puerto |
+| --- | --- |
+| API, Auth, REST y Storage | 54741 |
+| PostgreSQL | 54742 |
+| Studio | 54743 |
+| Mailpit | 54744 |
+| Analytics | 54747 |
+| Base sombra | 54740 |
+| Next.js | 3000, solo en 127.0.0.1 |
+| Procesador de Forma | 18766, solo en 127.0.0.1 |
+
+Respaldo nuevo, sin pisar los anteriores:
+
+`D:\Proyectos_respaldos\Tienda-Stock\2026-12-15_20-29`
+
+Incluye el bundle de todas las ramas, el volcado de PostgreSQL, el tar de
+Storage, las migraciones, la documentación y la configuración local. Los
+hashes están en `SHA256SUMS.txt`. `configuracion/.env.lab` queda solo en ese
+respaldo privado. No se publica. Los pesos de BiRefNet Lite no se copiaron de
+nuevo. Siguen en
+`D:\Proyectos_respaldos\Tienda-Stock\Forma_2A10-7_2026-12-14_19-19-13`,
+incluido `work\seg105\model.safetensors`. El volcado anterior a Forma sigue en
+`D:\Proyectos_respaldos\Tienda-Stock\2026-12-15_13-45-forma`.
+
+### Cómo apagar y reanudar solo Tienda-Stock
+
+Codex apaga el túnel primero. Después, desde
+`D:\Proyectos\Tienda-Stock-wt-02a6`:
+
+```
+powershell -File scripts\laboratorio\detener-forma.ps1
+powershell -File scripts\laboratorio\detener.ps1
+```
+
+`detener.ps1` ejecuta `npx supabase stop` del proyecto
+`tienda-stock-lab-local` y conserva los volúmenes. Si Next.js de esta
+aplicación sigue en el puerto 3000, cerrar solo ese proceso. No usar
+`docker compose down -v`, `docker volume prune` ni `supabase db reset`, y no
+detener contenedores de otros proyectos.
+
+Para reanudar, con Docker Desktop en marcha:
+
+```
+powershell -File scripts\laboratorio\iniciar.ps1
+powershell -File scripts\laboratorio\iniciar-app.ps1
+powershell -File scripts\laboratorio\iniciar-forma.ps1
+```
+
+La API local es http://127.0.0.1:54741. La aplicación queda en
+http://127.0.0.1:3000 y Forma en http://127.0.0.1:18766/estado. El acceso
+móvil lo vuelve a abrir Codex, con Cloudflare Access. No ejecutar
+`scripts\laboratorio\seed.mjs` ni `app/tests/seguridad.spec.ts` contra este
+laboratorio: borran las tiendas de prueba.
+
+### Próxima etapa, todavía no iniciada
+
+Etiquetas comerciales, impresión individual y por lote, códigos de barras,
+lectores físicos y lectura con la cámara del celular. No se empezó. El
+reconocimiento visual neuronal, con los fondos ya eliminados, queda para
+Codex en su entorno independiente.
+
+### Pendientes
+
+- Confirmación física, en el Samsung, de mantener presionado Deshacer para
+  repetir el paso. La integración de Forma está aprobada; ese gesto quedó
+  sin una comprobación explícita del propietario.
+- En la vidriera pública, no mostrar la fotografía de un color distinto al
+  de la variante elegida. Hoy la ficha pública de la remera estampada muestra
+  la única foto autorizada, la negra, también al elegir XL verde. La foto
+  verde no está autorizada y no debe publicarse para resolverlo.
+- Reconocimiento visual neuronal con fondos eliminados. Lo investiga Codex.
+- Etiquetas, impresión y códigos de barras.
+- Cambios, devoluciones y reportes.
+- Alertas de reposición.
+- Integración con Portal Digital.
+- Facturación fiscal.
+- Validación general de seguridad en entorno aislado.
+- Limitación histórica de la auditoría `caja_reabierta`, que no identifica
+  usuario.
+
+No iniciar otra fase sin autorización.
