@@ -1088,4 +1088,62 @@ sesión sigue abierta.
 
 Sigue sin etiquetas, sin prueba de la cámara en el teléfono físico, sin
 pasarela, sin factura fiscal, sin devoluciones, sin cola offline y con una
+sola caja activa.
+
+## Fase 3.2 — Ajustes finales de venta y caja — 14/12/2026
+
+Rama `trabajo/03-2-ajustes-finales-ventas`, creada desde `77ac127`.
+No se movieron `main`, producción, Cloudflare, Supabase remoto, Forma ni el
+motor visual. No hubo migración ni escritura en la base: no corresponde un
+respaldo nuevo. El último volcado sigue siendo
+`D:\Proyectos_respaldos\Tienda-Stock\2026-12-14_20-10\laboratorio.dump`.
+
+Se quitó el texto «No hace falta volver a escribirlo». Un pago electrónico
+muestra solo el medio y el importe. Los descuentos individuales y el general
+siguen con las mismas validaciones del servidor, pero los selectores aparecen
+solo al pedirlos. Cada descuento activo se identifica, se puede modificar o
+quitar, y el ahorro y el total se recalculan. En el pago combinado quedó un
+solo campo, «Importe en efectivo», que vale a la vez como aplicado y como
+recibido. El segundo medio toma el saldo. «Calcular vuelto» es opcional y es
+la única forma de escribir un recibido distinto. El vuelto no se muestra si
+el aplicado todavía no existe y no se cuenta como ingreso de caja. El carrito
+largo se desplaza por dentro; el total y confirmar quedan en el pie.
+
+La nota `caja_reabierta` (`b40fbb0d-a309-4812-9ade-731326759d99`) no tiene
+usuario a propósito. El cierre accidental de la fase 3.1, el 14/12/2026 a
+las 23:04:08 UTC, dejó la sesión `ea4a3403-b860-4f4a-ab69-95b030699376` en
+$ 62.000 con diferencia cero. La auditoría `caja_cerrada`
+(`280c9f69-b4b3-49a6-ae6f-78e0db3f57b5`) sí identifica a Elena
+(`5c5eb02e-7e04-4990-ab11-19103ed8216b`). Al reabrir, el responsable se leyó
+después de anular `cerrada_por`, y por eso el usuario de la nota quedó nulo.
+No se inventó un usuario ni se reescribió esa fila. Un intento anterior que
+borraba la auditoría fue rechazado por el disparador y no alteró datos. La
+sesión sigue abierta, las ventas 000001 a 000007 no cambiaron y
+`trg_sesion_cerrada` sigue activo. No hay reapertura libre de cajas cerradas.
+
+Pruebas hechas en la interfaz, sin confirmar una venta nueva y sin tocar el
+inventario. La campera #1024 sigue en stock y la caja sigue abierta con
+efectivo esperado $ 62.000 y siete ventas:
+
+- Venta de $ 56.000, pago combinado: se escribió `10000` una sola vez y se
+  eligió débito. Quedó efectivo $ 10.000, débito $ 46.000, saldo $ 0, vuelto
+  $ 0 y confirmar habilitado.
+- Con «Calcular vuelto» y recibido $ 20.000: vuelto $ 10.000, débito
+  $ 46.000 y confirmar habilitado. Antes de escribir el recibido no apareció
+  un vuelto ficticio y confirmar quedó deshabilitado.
+- Efectivo como segundo medio: débito $ 10.000, efectivo $ 46.000, vuelto
+  $ 0, sin un segundo importe para tipear.
+- Descuento del 10 % en la prenda y otro 10 % general: total $ 45.360,
+  ahorro $ 10.640, y el saldo del combinado se recalculó a $ 35.360.
+- Débito único: solo «Débito» y el importe. Efectivo único con $ 50.000
+  recibidos sobre $ 45.360: vuelto $ 4.640.
+- Cierre con el campo vacío y la casilla marcada: el botón sigue
+  deshabilitado y avisa que un campo vacío no es cero pesos. Escribir `0`
+  muestra $ 0,00 y un faltante de $ 62.000 que exige observación. No se
+  cerró la caja.
+- En 390×844 y 844×390 no hubo desplazamiento horizontal.
+- `tsc --noEmit` terminó sin errores.
+
+Sigue sin etiquetas, sin prueba de la cámara en el teléfono físico, sin
+pasarela, sin factura fiscal, sin devoluciones, sin cola offline y con una
 sola caja activa. No iniciar otra fase sin autorización.

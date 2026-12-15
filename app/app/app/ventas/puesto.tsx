@@ -28,6 +28,7 @@ interface LineaPago {
   importe: string;
   manual: boolean;
   recibido: string;
+  vuelto: boolean;
 }
 
 type Cobro =
@@ -71,7 +72,7 @@ function opciones(valores: string[]) {
   return [...new Set(valores.filter(Boolean))].sort((a, b) => a.localeCompare(b, 'es'));
 }
 
-function Campo({ id, etiqueta, valor, alCambiar }: { id: string; etiqueta: string; valor: string; alCambiar: (valor: string) => void }) {
+function Campo({ id, etiqueta, valor, alCambiar, alto = false }: { id: string; etiqueta: string; valor: string; alCambiar: (valor: string) => void; alto?: boolean }) {
   return (
     <label className="block text-xs font-medium" htmlFor={id}>
       {etiqueta}
@@ -82,9 +83,108 @@ function Campo({ id, etiqueta, valor, alCambiar }: { id: string; etiqueta: strin
         placeholder="Ej. 10000"
         value={valor}
         onChange={(evento) => alCambiar(evento.target.value)}
-        className="mt-1 min-h-11 w-full rounded-xl border border-line bg-white px-3 text-base"
+        className={`mt-0.5 w-full rounded-xl border border-line bg-white px-3 text-base ${alto ? 'min-h-11' : 'min-h-10'}`}
       />
     </label>
+  );
+}
+
+function vueltoLinea(linea: LineaPago & { aplicado: number }) {
+  if (linea.medio !== 'efectivo' || linea.aplicado <= 0) return null;
+  if (!linea.vuelto) return 0;
+  const recibido = leerImporte(linea.recibido);
+  if (recibido === null) return null;
+  return recibido - linea.aplicado;
+}
+
+function VueltoResumen({ lineas }: { lineas: Array<LineaPago & { aplicado: number }> }) {
+  const efectivo = lineas.filter((linea) => linea.medio === 'efectivo' && linea.aplicado > 0);
+  const vueltos = efectivo.map(vueltoLinea);
+  const falta = vueltos.find((valor) => valor !== null && valor < 0);
+  if (falta !== undefined && falta !== null) return <p role="alert" className="text-sm text-[#8E2424]">Faltan {pesos(textoImporte(-falta))}</p>;
+  if (efectivo.length === 0 || vueltos.some((valor) => valor === null)) return null;
+  const total = vueltos.reduce<number>((suma, valor) => suma + (valor ?? 0), 0);
+  return <p className="text-sm">Vuelto {pesos(textoImporte(total))}</p>;
+}
+
+function Combinado({ lineas, resuelto, total, saldo, alCambiar }: {
+  lineas: LineaPago[];
+  resuelto: Array<LineaPago & { aplicado: number }>;
+  total: number;
+  saldo: number;
+  alCambiar: (valor: Extract<Cobro, { tipo: 'combinado' }>) => void;
+}) {
+  const primera = lineas[0];
+  const segunda = lineas[1];
+  const primeraResuelta = resuelto[0];
+  if (!primera || !primeraResuelta) return null;
+
+  function guardar(nuevas: LineaPago[]) {
+    alCambiar({ tipo: 'combinado', lineas: nuevas });
+  }
+
+  function elegirSegundo(medio: MedioPago) {
+    const aplicado = leerImporte(primera.importe) ?? 0;
+    const resto = Math.max(0, total - aplicado);
+    guardar([primera, { medio, importe: importeNatural(resto), manual: false, recibido: '', vuelto: false }]);
+  }
+
+  const vueltoPrimero = vueltoLinea(primeraResuelta);
+
+  return (
+    <div className="mt-2 space-y-1.5">
+      <label className="block text-xs font-medium">Primer medio
+        <select aria-label="Primer medio" value={primera.medio} onChange={(evento) => {
+          const medio = evento.target.value as MedioPago;
+          guardar([{ ...primera, medio, vuelto: medio === 'efectivo' ? primera.vuelto : false }, ...lineas.slice(1)]);
+        }} className="mt-0.5 min-h-10 w-full rounded-xl border border-line bg-white px-2 text-sm">
+          {MEDIOS.map((medio) => <option key={medio.id} value={medio.id}>{medio.nombre}</option>)}
+        </select>
+      </label>
+      <Campo
+        id="importe-combinado-0"
+        etiqueta={primera.medio === 'efectivo' ? 'Importe en efectivo' : 'Importe'}
+        valor={primera.importe}
+        alCambiar={(valor) => guardar([{ ...primera, importe: valor, manual: true }, ...lineas.slice(1)])}
+      />
+      {primera.medio === 'efectivo' && primeraResuelta.aplicado > 0 && (
+        <button type="button" onClick={() => guardar([{ ...primera, vuelto: !primera.vuelto, recibido: '' }, ...lineas.slice(1)])} className="min-h-10 text-sm font-medium text-[#32275F]">Calcular vuelto</button>
+      )}
+      {primera.vuelto && primera.medio === 'efectivo' && (
+        <Campo id="recibido-combinado-0" etiqueta="Efectivo recibido" valor={primera.recibido} alCambiar={(valor) => guardar([{ ...primera, recibido: valor }, ...lineas.slice(1)])} />
+      )}
+      {!segunda && primera.vuelto && vueltoPrimero !== null && vueltoPrimero >= 0 && <p className="text-sm">Vuelto {pesos(textoImporte(vueltoPrimero))}</p>}
+      {!segunda && primera.vuelto && vueltoPrimero !== null && vueltoPrimero < 0 && <p role="alert" className="text-sm text-[#8E2424]">Faltan {pesos(textoImporte(-vueltoPrimero))}</p>}
+      <label className="block text-xs font-medium">Segundo medio
+        <select aria-label="Segundo medio" value={segunda?.medio ?? ''} onChange={(evento) => { if (evento.target.value) elegirSegundo(evento.target.value as MedioPago); }} className="mt-0.5 min-h-10 w-full rounded-xl border border-line bg-white px-2 text-sm">
+          <option value="">Elegir</option>
+          {MEDIOS.map((medio) => <option key={medio.id} value={medio.id}>{medio.nombre}</option>)}
+        </select>
+      </label>
+      {segunda && resuelto[1] && (
+        <>
+          {segunda.medio === 'efectivo' && resuelto[1].aplicado > 0 && (
+            <button type="button" onClick={() => guardar([primera, { ...segunda, vuelto: !segunda.vuelto, recibido: '' }])} className="min-h-10 text-sm font-medium text-[#32275F]">Calcular vuelto</button>
+          )}
+          {segunda.vuelto && segunda.medio === 'efectivo' && (
+            <Campo id="recibido-combinado-1" etiqueta="Efectivo recibido" valor={segunda.recibido} alCambiar={(valor) => guardar([primera, { ...segunda, recibido: valor }])} />
+          )}
+          <ul className="text-sm">
+            {resuelto.map((linea, indice) => (
+              <li key={indice} className="flex justify-between gap-3">
+                <span>{MEDIOS.find((medio) => medio.id === linea.medio)?.nombre}</span>
+                <span>{pesos(textoImporte(Math.max(0, linea.aplicado)))}</span>
+              </li>
+            ))}
+          </ul>
+          <p className="text-sm">{resuelto.some((linea) => linea.aplicado <= 0) ? 'Revisá los importes' : saldo > 0 ? `Saldo pendiente ${pesos(textoImporte(saldo))}` : saldo < 0 ? `Exceso ${pesos(textoImporte(-saldo))}` : `Saldo pendiente ${pesos(textoImporte(0))}`}</p>
+          <VueltoResumen lineas={resuelto} />
+        </>
+      )}
+      {!segunda && primeraResuelta.aplicado > 0 && (
+        <p className="text-sm">Saldo pendiente {pesos(textoImporte(Math.max(0, total - primeraResuelta.aplicado)))}</p>
+      )}
+    </div>
   );
 }
 
@@ -99,7 +199,7 @@ export function Apertura({ responsable }: { responsable: string }) {
   async function abrir(evento: React.FormEvent) {
     evento.preventDefault();
     if (inicial === null || inicial < 0) {
-      setError('Ingresá el efectivo inicial. 10000 significa diez mil pesos.');
+      setError('Ingresá el efectivo inicial.');
       return;
     }
     setEnviando(true);
@@ -119,7 +219,7 @@ export function Apertura({ responsable }: { responsable: string }) {
       <h1 className="mt-1 text-2xl font-semibold tracking-tight">Abrir caja</h1>
       <p className="mt-2 text-sm leading-6 text-muted">{responsable} queda a cargo de este turno.</p>
       <div className="mt-4">
-        <Campo id="efectivo-inicial" etiqueta="Efectivo inicial" valor={efectivo} alCambiar={setEfectivo} />
+        <Campo id="efectivo-inicial" etiqueta="Efectivo inicial" valor={efectivo} alCambiar={setEfectivo} alto />
       </div>
       <label className="mt-4 block text-sm font-medium" htmlFor="nota-apertura">Observaciones</label>
       <textarea id="nota-apertura" value={nota} onChange={(evento) => setNota(evento.target.value)} maxLength={500} className="mt-1 min-h-20 w-full rounded-xl border border-line px-3 py-2" />
@@ -171,6 +271,7 @@ export function Puesto({ prendas, responsable, puedeDescontar }: { prendas: Pren
   const [descuentoTipo, setDescuentoTipo] = useState<'ninguno' | 'importe' | 'porcentaje'>('ninguno');
   const [descuentoValor, setDescuentoValor] = useState('');
   const [cobro, setCobro] = useState<Cobro>(null);
+  const [editor, setEditor] = useState<string | null>(null);
   const [vista, setVista] = useState<'productos' | 'cobro'>('productos');
   const [camara, setCamara] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -189,7 +290,7 @@ export function Puesto({ prendas, responsable, puedeDescontar }: { prendas: Pren
     const descuentos = carrito.reduce((suma, linea) => suma + descuentoDe(centavos(linea.prenda.precio), linea.tipo, linea.valor), 0);
     const base = subtotal - descuentos;
     const general = descuentoDe(base, descuentoTipo, descuentoValor);
-    return { subtotal, descuentos: descuentos + general, total: base - general };
+    return { subtotal, descuentos: descuentos + general, general, total: base - general };
   }, [carrito, descuentoTipo, descuentoValor]);
 
   const resuelto = useMemo(() => {
@@ -211,7 +312,11 @@ export function Puesto({ prendas, responsable, puedeDescontar }: { prendas: Pren
     && resuelto.length >= 2
     && saldoCombinado === 0
     && resuelto.every((linea) => linea.aplicado > 0)
-    && resuelto.every((linea) => linea.medio !== 'efectivo' || (leerImporte(linea.recibido) ?? -1) >= linea.aplicado);
+    && resuelto.every((linea) => {
+      if (linea.medio !== 'efectivo') return true;
+      const recibido = linea.vuelto ? leerImporte(linea.recibido) : linea.aplicado;
+      return recibido !== null && recibido >= linea.aplicado;
+    });
 
   function agregar(prenda: PrendaCaja) {
     setError(null);
@@ -269,7 +374,7 @@ export function Puesto({ prendas, responsable, puedeDescontar }: { prendas: Pren
   function elegirMedio(medio: MedioPago | 'combinado') {
     setError(null);
     if (medio === 'combinado') {
-      setCobro({ tipo: 'combinado', lineas: [{ medio: 'efectivo', importe: '', manual: true, recibido: '' }] });
+      setCobro({ tipo: 'combinado', lineas: [{ medio: 'efectivo', importe: '', manual: true, recibido: '', vuelto: false }] });
       return;
     }
     if (medio === 'efectivo') {
@@ -298,7 +403,7 @@ export function Puesto({ prendas, responsable, puedeDescontar }: { prendas: Pren
         ? [{ medio: 'efectivo', importe: textoImporte(cuentas.total), recibido: textoImporte(recibidoEfectivo ?? 0) }]
         : resuelto.map((linea) => (
           linea.medio === 'efectivo'
-            ? { medio: linea.medio, importe: textoImporte(linea.aplicado), recibido: textoImporte(leerImporte(linea.recibido) ?? 0) }
+            ? { medio: linea.medio, importe: textoImporte(linea.aplicado), recibido: textoImporte(linea.vuelto ? (leerImporte(linea.recibido) ?? 0) : linea.aplicado) }
             : { medio: linea.medio, importe: textoImporte(linea.aplicado) }
         ));
     const resultado = await confirmarVenta({
@@ -332,7 +437,7 @@ export function Puesto({ prendas, responsable, puedeDescontar }: { prendas: Pren
         type="button"
         aria-pressed={activo}
         onClick={() => elegirMedio(medio)}
-        className={`min-h-11 rounded-full px-3 text-sm font-semibold ${activo ? 'bg-[#32275F] text-white' : 'bg-white text-[#32275F] ring-1 ring-[#D9D3EA]'}`}
+        className={`min-h-10 rounded-full px-3 text-sm font-semibold ${activo ? 'bg-[#32275F] text-white' : 'bg-white text-[#32275F] ring-1 ring-[#D9D3EA]'}`}
       >
         {nombre}
       </button>
@@ -417,146 +522,114 @@ export function Puesto({ prendas, responsable, puedeDescontar }: { prendas: Pren
           {visibles.length === 0 && <p className="py-6 text-sm text-muted">Ninguna unidad disponible coincide.</p>}
         </section>
 
-        <section className={`${vista === 'productos' ? 'hidden lg:flex' : 'flex'} min-h-0 flex-col overflow-y-auto overflow-x-hidden rounded-3xl bg-white p-3 shadow-[0_8px_24px_rgba(50,39,95,0.06)]`}>
-          <div className="flex items-center justify-between lg:hidden">
-            <button type="button" onClick={() => setVista('productos')} className="min-h-11 text-sm font-medium text-[#32275F]">← Productos</button>
-            <button type="button" onClick={() => { setCarrito([]); setCobro(null); clave.current = crypto.randomUUID(); }} className="min-h-11 text-sm text-[#8E2424]">Vaciar</button>
+        <section className={`${vista === 'productos' ? 'hidden lg:flex' : 'flex'} max-h-full min-h-0 flex-col self-start overflow-hidden rounded-2xl bg-white shadow-[0_8px_24px_rgba(50,39,95,0.06)]`}>
+          <div className="flex shrink-0 items-center justify-between px-3 pt-2 lg:hidden">
+            <button type="button" onClick={() => setVista('productos')} className="min-h-10 text-sm font-medium text-[#32275F]">← Productos</button>
+            <button type="button" onClick={() => { setCarrito([]); setCobro(null); setEditor(null); clave.current = crypto.randomUUID(); }} className="min-h-10 text-sm text-[#8E2424]">Vaciar</button>
           </div>
-          <div className="hidden items-center justify-between lg:flex">
-            <h2 className="font-semibold">Cobro</h2>
-            <button type="button" onClick={() => { setCarrito([]); setCobro(null); clave.current = crypto.randomUUID(); setError(null); }} className="min-h-10 text-sm font-medium text-[#32275F]">Cancelar</button>
+          <div className="hidden shrink-0 items-center justify-between px-3 pt-2 lg:flex">
+            <h2 className="text-sm font-semibold">Cobro</h2>
+            <button type="button" onClick={() => { setCarrito([]); setCobro(null); setEditor(null); clave.current = crypto.randomUUID(); setError(null); }} className="min-h-10 text-sm font-medium text-[#32275F]">Cancelar</button>
           </div>
-          <ul className="mt-1 divide-y divide-[#F0ECF7]">
+          <ul className="min-h-0 flex-1 overflow-y-auto overflow-x-hidden px-3">
             {carrito.map((linea) => {
               const base = centavos(linea.prenda.precio);
               const descuento = descuentoDe(base, linea.tipo, linea.valor);
+              const abierto = editor === linea.prenda.id;
               return (
-                <li key={linea.prenda.id} className="py-2">
+                <li key={linea.prenda.id} className="border-b border-[#F0ECF7] py-1.5">
                   <div className="flex items-start justify-between gap-2">
                     <p className="min-w-0 text-sm font-medium">{linea.prenda.nombre}</p>
-                    <button type="button" onClick={() => setCarrito((actual) => actual.filter((item) => item.prenda.id !== linea.prenda.id))} className="min-h-10 shrink-0 text-xs text-[#8E2424]">Quitar</button>
+                    <button type="button" onClick={() => { setCarrito((actual) => actual.filter((item) => item.prenda.id !== linea.prenda.id)); setEditor((actual) => actual === linea.prenda.id ? null : actual); }} className="min-h-10 shrink-0 text-xs text-[#8E2424]">Quitar</button>
                   </div>
                   <p className="text-xs text-muted">#{linea.prenda.codigo} · {linea.prenda.talle} · {linea.prenda.color}</p>
                   <p className="text-sm">{pesos(linea.prenda.precio)}{descuento > 0 ? ` − ${pesos(textoImporte(descuento))} = ${pesos(textoImporte(base - descuento))}` : ''}</p>
-                  {puedeDescontar && (
+                  {puedeDescontar && !abierto && descuento === 0 && (
+                    <button type="button" onClick={() => setEditor(linea.prenda.id)} className="min-h-10 text-sm font-medium text-[#32275F]">Descuento</button>
+                  )}
+                  {puedeDescontar && descuento > 0 && !abierto && (
+                    <p className="flex flex-wrap items-center gap-2 text-sm">
+                      <span className="font-medium text-[#32275F]">Descuento − {pesos(textoImporte(descuento))}</span>
+                      <button type="button" onClick={() => setEditor(linea.prenda.id)} className="min-h-10 font-medium text-[#32275F]">Modificar</button>
+                      <button type="button" onClick={() => setCarrito((actual) => actual.map((item) => item.prenda.id === linea.prenda.id ? { ...item, tipo: 'ninguno', valor: '' } : item))} className="min-h-10 text-[#8E2424]">Quitar descuento</button>
+                    </p>
+                  )}
+                  {puedeDescontar && abierto && (
                     <div className="mt-1 flex gap-2">
-                      <select aria-label={`Descuento de ${linea.prenda.nombre}`} value={linea.tipo} onChange={(evento) => setCarrito((actual) => actual.map((item) => item.prenda.id === linea.prenda.id ? { ...item, tipo: evento.target.value as Linea['tipo'] } : item))} className="min-h-10 rounded-lg border border-line px-2 text-xs">
-                        <option value="ninguno">Sin descuento</option>
+                      <select aria-label={`Descuento de ${linea.prenda.nombre}`} value={linea.tipo === 'ninguno' ? '' : linea.tipo} onChange={(evento) => setCarrito((actual) => actual.map((item) => item.prenda.id === linea.prenda.id ? { ...item, tipo: (evento.target.value || 'ninguno') as Linea['tipo'] } : item))} className="min-h-10 rounded-lg border border-line px-2 text-sm">
+                        <option value="">Tipo</option>
                         <option value="porcentaje">Porcentaje</option>
                         <option value="importe">Importe</option>
                       </select>
-                      {linea.tipo !== 'ninguno' && (
-                        <input aria-label="Valor del descuento" inputMode="decimal" placeholder={linea.tipo === 'porcentaje' ? '10' : '1000'} value={linea.valor} onChange={(evento) => setCarrito((actual) => actual.map((item) => item.prenda.id === linea.prenda.id ? { ...item, valor: evento.target.value } : item))} className="min-h-10 w-24 rounded-lg border border-line px-2" />
-                      )}
+                      <input aria-label="Valor del descuento" inputMode="decimal" placeholder={linea.tipo === 'importe' ? '1000' : '10'} value={linea.valor} onChange={(evento) => setCarrito((actual) => actual.map((item) => item.prenda.id === linea.prenda.id ? { ...item, valor: evento.target.value } : item))} className="min-h-10 w-24 rounded-lg border border-line px-2" />
+                      <button type="button" onClick={() => setEditor(null)} className="min-h-10 text-sm font-medium text-[#32275F]">Listo</button>
                     </div>
                   )}
                 </li>
               );
             })}
           </ul>
-          {carrito.length === 0 && <p className="py-4 text-sm text-muted">Elegí las prendas. Cancelar no toca el inventario.</p>}
-          {puedeDescontar && carrito.length > 0 && (
-            <div className="mt-2 flex gap-2">
-              <select aria-label="Descuento de la venta" value={descuentoTipo} onChange={(evento) => setDescuentoTipo(evento.target.value as typeof descuentoTipo)} className="min-h-10 flex-1 rounded-lg border border-line px-2 text-xs">
-                <option value="ninguno">Sin descuento general</option>
-                <option value="porcentaje">Porcentaje general</option>
-                <option value="importe">Importe general</option>
-              </select>
-              {descuentoTipo !== 'ninguno' && <input aria-label="Valor del descuento general" inputMode="decimal" placeholder={descuentoTipo === 'porcentaje' ? '10' : '1000'} value={descuentoValor} onChange={(evento) => setDescuentoValor(evento.target.value)} className="min-h-10 w-24 rounded-lg border border-line px-2" />}
-            </div>
-          )}
-          <p className="mt-3 text-xs uppercase tracking-wide text-muted">Total</p>
-          <p className="text-3xl font-semibold text-[#32275F]">{pesos(textoImporte(cuentas.total))}</p>
-          <p className="text-xs text-muted">{carrito.length} {carrito.length === 1 ? 'prenda' : 'prendas'} · Descuentos {pesos(textoImporte(cuentas.descuentos))}</p>
+          {carrito.length === 0 && <p className="px-3 py-3 text-sm text-muted">Elegí una prenda.</p>}
+          <div className="shrink-0 border-t border-[#F0ECF7] px-3 py-2">
+            {carrito.length > 0 && (
+              <div className="flex items-center justify-between gap-2 text-sm">
+                <span>Subtotal {pesos(textoImporte(cuentas.subtotal))}</span>
+                {puedeDescontar && editor !== 'general' && cuentas.general === 0 && (
+                  <button type="button" onClick={() => setEditor('general')} className="min-h-10 font-medium text-[#32275F]">Aplicar descuento general</button>
+                )}
+              </div>
+            )}
+            {puedeDescontar && cuentas.general > 0 && editor !== 'general' && (
+              <p className="flex flex-wrap items-center gap-2 text-sm">
+                <span className="font-medium text-[#32275F]">Descuento general − {pesos(textoImporte(cuentas.general))}</span>
+                <button type="button" onClick={() => setEditor('general')} className="min-h-10 font-medium text-[#32275F]">Modificar</button>
+                <button type="button" onClick={() => { setDescuentoTipo('ninguno'); setDescuentoValor(''); }} className="min-h-10 text-[#8E2424]">Quitar descuento</button>
+              </p>
+            )}
+            {puedeDescontar && editor === 'general' && (
+              <div className="mt-1 flex gap-2">
+                <select aria-label="Descuento de la venta" value={descuentoTipo === 'ninguno' ? '' : descuentoTipo} onChange={(evento) => setDescuentoTipo((evento.target.value || 'ninguno') as typeof descuentoTipo)} className="min-h-10 flex-1 rounded-lg border border-line px-2 text-sm">
+                  <option value="">Tipo</option>
+                  <option value="porcentaje">Porcentaje</option>
+                  <option value="importe">Importe</option>
+                </select>
+                <input aria-label="Valor del descuento general" inputMode="decimal" placeholder={descuentoTipo === 'importe' ? '1000' : '10'} value={descuentoValor} onChange={(evento) => setDescuentoValor(evento.target.value)} className="min-h-10 w-24 rounded-lg border border-line px-2" />
+                <button type="button" onClick={() => setEditor(null)} className="min-h-10 text-sm font-medium text-[#32275F]">Listo</button>
+              </div>
+            )}
+            <p className="mt-1 text-xs uppercase tracking-wide text-muted">Total</p>
+            <p className="text-2xl font-semibold leading-none text-[#32275F]">{pesos(textoImporte(cuentas.total))}</p>
+            <p className="text-xs text-muted">{carrito.length} {carrito.length === 1 ? 'prenda' : 'prendas'} · Ahorro {pesos(textoImporte(cuentas.descuentos))}</p>
 
-          <div className="mt-3 flex flex-wrap gap-2">
+            <div className="mt-2 flex flex-wrap gap-1.5">
             {MEDIOS.map((medio) => botonMedio(medio.id, medio.nombre))}
             {botonMedio('combinado', 'Pago combinado')}
           </div>
 
-          {cobro?.tipo === 'unico' && (
-            <p className="mt-3 rounded-xl bg-[#F7F4FC] px-3 py-2 text-sm">{MEDIOS.find((medio) => medio.id === cobro.medio)?.nombre} {pesos(textoImporte(cuentas.total))}. No hace falta volver a escribirlo.</p>
-          )}
-          {cobro?.tipo === 'efectivo' && (
-            <div className="mt-3 space-y-2">
-              <p className="text-sm">Efectivo aplicado {pesos(textoImporte(cuentas.total))}</p>
-              <Campo id="efectivo-recibido" etiqueta="Efectivo recibido" valor={cobro.exacto ? importeNatural(cuentas.total) : cobro.recibido} alCambiar={(valor) => setCobro({ tipo: 'efectivo', recibido: valor, exacto: false })} />
-              <button type="button" onClick={() => setCobro({ tipo: 'efectivo', recibido: importeNatural(cuentas.total), exacto: true })} className="min-h-11 rounded-full bg-[#E7E2FF] px-4 text-sm font-semibold text-[#32275F]">Importe exacto</button>
-              {recibidoEfectivo !== null && vueltoUnico !== null && vueltoUnico >= 0 && (
-                <p className="text-sm">Recibido {pesos(textoImporte(recibidoEfectivo))} · Vuelto {pesos(textoImporte(vueltoUnico))}</p>
-              )}
-              {recibidoEfectivo !== null && vueltoUnico !== null && vueltoUnico < 0 && (
-                <p role="alert" className="text-sm text-[#8E2424]">Faltan {pesos(textoImporte(-vueltoUnico))}. Completá el saldo con un pago combinado o ingresá un importe mayor.</p>
-              )}
-            </div>
-          )}
-          {cobro?.tipo === 'combinado' && (
-            <div className="mt-3 space-y-3">
-              {resuelto.map((linea, indice) => (
-                <div key={indice} className="rounded-xl bg-[#F7F4FC] p-3">
-                  <p className="text-xs font-medium">{indice === 0 ? 'Primer pago' : 'Saldo'}</p>
-                  <div className="mt-2 flex flex-wrap gap-1">
-                    {MEDIOS.map((medio) => (
-                      <button key={medio.id} type="button" aria-pressed={linea.medio === medio.id} onClick={() => setCobro((actual) => {
-                        if (actual?.tipo !== 'combinado') return actual;
-                        const lineas = actual.lineas.map((item, i) => i === indice ? { ...item, medio: medio.id } : item);
-                        return { tipo: 'combinado', lineas };
-                      })} className={`min-h-9 rounded-full px-2 text-xs font-semibold ${linea.medio === medio.id ? 'bg-[#32275F] text-white' : 'bg-white text-[#32275F]'}`}>{medio.nombre}</button>
-                    ))}
-                  </div>
-                  <div className="mt-2">
-                    <Campo
-                      id={`importe-combinado-${indice}`}
-                      etiqueta={linea.medio === 'efectivo' ? 'Efectivo aplicado' : 'Importe'}
-                      valor={linea.manual ? linea.importe : importeNatural(Math.max(0, linea.aplicado))}
-                      alCambiar={(valor) => setCobro((actual) => {
-                        if (actual?.tipo !== 'combinado') return actual;
-                        const lineas = actual.lineas.map((item, i) => i === indice ? { ...item, importe: valor, manual: true } : item);
-                        return { tipo: 'combinado', lineas };
-                      })}
-                    />
-                  </div>
-                  {linea.medio === 'efectivo' && (
-                    <div className="mt-2">
-                      <Campo id={`recibido-combinado-${indice}`} etiqueta="Efectivo recibido" valor={linea.recibido} alCambiar={(valor) => setCobro((actual) => {
-                        if (actual?.tipo !== 'combinado') return actual;
-                        const lineas = actual.lineas.map((item, i) => i === indice ? { ...item, recibido: valor } : item);
-                        return { tipo: 'combinado', lineas };
-                      })} />
-                      {leerImporte(linea.recibido) !== null && ((leerImporte(linea.recibido) ?? 0) >= linea.aplicado ? (
-                        <p className="mt-1 text-sm">Vuelto {pesos(textoImporte((leerImporte(linea.recibido) ?? 0) - linea.aplicado))}</p>
-                      ) : (
-                        <p role="alert" className="mt-1 text-sm text-[#8E2424]">Faltan {pesos(textoImporte(linea.aplicado - (leerImporte(linea.recibido) ?? 0)))}</p>
-                      ))}
-                    </div>
-                  )}
-                </div>
-              ))}
-              {cobro.lineas.length < 2 && (
-                <div>
-                  <p className="text-sm">Saldo pendiente {pesos(textoImporte(Math.max(0, cuentas.total - (leerImporte(cobro.lineas[0]?.importe ?? '') ?? 0))))}</p>
-                  <div className="mt-2 flex flex-wrap gap-1">
-                    {MEDIOS.map((medio) => (
-                      <button key={medio.id} type="button" onClick={() => setCobro((actual) => {
-                        if (actual?.tipo !== 'combinado' || actual.lineas.length !== 1) return actual;
-                        const aplicado = leerImporte(actual.lineas[0].importe) ?? 0;
-                        const saldo = Math.max(0, cuentas.total - aplicado);
-                        return { tipo: 'combinado', lineas: [...actual.lineas, { medio: medio.id, importe: importeNatural(saldo), manual: false, recibido: '' }] };
-                      })} className="min-h-10 rounded-full bg-white px-3 text-xs font-semibold text-[#32275F] ring-1 ring-[#D9D3EA]">{medio.nombre}</button>
-                    ))}
-                  </div>
-                </div>
-              )}
-              {cobro.lineas.length >= 2 && (saldoCombinado !== 0 || resuelto.some((linea) => linea.aplicado <= 0)) && (
-                <p role="alert" className="text-sm text-[#8E2424]">{saldoCombinado > 0 ? `Saldo pendiente ${pesos(textoImporte(saldoCombinado))}` : saldoCombinado < 0 ? `Exceso ${pesos(textoImporte(-saldoCombinado))}` : 'Revisá los importes: no pueden ser cero ni superar el total.'}</p>
-              )}
-            </div>
-          )}
-
-          {error && <p role="alert" className="mt-3 rounded-xl bg-[#F8E8E8] px-3 py-2 text-sm text-[#8E2424]">{error}</p>}
-          <button type="button" disabled={!puedeConfirmar()} onClick={() => void confirmar()} className="mt-3 min-h-12 w-full rounded-full bg-[#32275F] text-base font-semibold text-white disabled:opacity-40">
-            {enviando ? 'Confirmando…' : 'Confirmar venta'}
-          </button>
+            {cobro?.tipo === 'unico' && (
+              <p className="mt-2 text-sm font-medium">{MEDIOS.find((medio) => medio.id === cobro.medio)?.nombre} {pesos(textoImporte(cuentas.total))}</p>
+            )}
+            {cobro?.tipo === 'efectivo' && (
+              <div className="mt-2 space-y-1">
+                <p className="text-sm">Efectivo {pesos(textoImporte(cuentas.total))}</p>
+                <Campo id="efectivo-recibido" etiqueta="Efectivo recibido" valor={cobro.exacto ? importeNatural(cuentas.total) : cobro.recibido} alCambiar={(valor) => setCobro({ tipo: 'efectivo', recibido: valor, exacto: false })} />
+                <button type="button" onClick={() => setCobro({ tipo: 'efectivo', recibido: importeNatural(cuentas.total), exacto: true })} className="min-h-10 rounded-full bg-[#E7E2FF] px-3 text-sm font-semibold text-[#32275F]">Importe exacto</button>
+                {recibidoEfectivo !== null && vueltoUnico !== null && vueltoUnico >= 0 && (
+                  <p className="text-sm">Recibido {pesos(textoImporte(recibidoEfectivo))} · Vuelto {pesos(textoImporte(vueltoUnico))}</p>
+                )}
+                {recibidoEfectivo !== null && vueltoUnico !== null && vueltoUnico < 0 && (
+                  <p role="alert" className="text-sm text-[#8E2424]">Faltan {pesos(textoImporte(-vueltoUnico))}. Usá un pago combinado o un importe mayor.</p>
+                )}
+              </div>
+            )}
+            {cobro?.tipo === 'combinado' && (
+              <Combinado lineas={cobro.lineas} resuelto={resuelto} total={cuentas.total} saldo={saldoCombinado} alCambiar={(valor) => setCobro(valor)} />
+            )}
+            {error && <p role="alert" className="mt-2 rounded-xl bg-[#F8E8E8] px-3 py-2 text-sm text-[#8E2424]">{error}</p>}
+            <button type="button" disabled={!puedeConfirmar()} onClick={() => void confirmar()} className="mt-2 min-h-12 w-full rounded-full bg-[#32275F] text-base font-semibold text-white disabled:opacity-40">
+              {enviando ? 'Confirmando…' : 'Confirmar venta'}
+            </button>
+          </div>
         </section>
       </div>
 

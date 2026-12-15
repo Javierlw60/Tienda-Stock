@@ -32,7 +32,7 @@ export function Comprobante({ children }: { children: ReactNode }) {
       </div>
       <div className="mx-auto" style={{ width: ancho, maxWidth: '100%' }}>{children}</div>
       <p className="no-imprimir mx-auto mt-3 max-w-xl text-center text-xs leading-5 text-muted">
-        La impresión usa el diálogo del navegador. El ancho prepara el ticket para una térmica de 58 o 80 mm.
+        El ancho prepara el ticket para una térmica de 58 o 80 mm.
       </p>
     </div>
   );

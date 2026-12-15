@@ -58,7 +58,7 @@ export function PanelCaja({ resumen, zona, cierres }: { resumen: ResumenCaja; zo
     const centavosImporte = leerImporte(importe);
     if (centavosImporte === null || centavosImporte <= 0) {
       setEnviando(false);
-      setError('Ingresá el importe. 10000 significa diez mil pesos.');
+      setError('Ingresá el importe.');
       return;
     }
     const resultado = await registrarMovimiento(tipo, textoImporte(centavosImporte), motivo);
@@ -155,7 +155,8 @@ export function PanelCaja({ resumen, zona, cierres }: { resumen: ResumenCaja; zo
             <input type="checkbox" checked={confirma} onChange={(evento) => setConfirma(evento.target.checked)} />
             Confirmo el cierre definitivo
           </label>
-          <button type="submit" disabled={enviando || !confirma || contadoCentavos === null || (diferencia !== 0 && nota.trim() === '')} className="mt-3 min-h-11 rounded-full bg-[#8E2424] px-5 text-sm font-semibold text-white disabled:opacity-50">{enviando ? 'Cerrando…' : 'Cerrar caja'}</button>
+          {confirma && contado.trim() === '' && <p role="alert" className="mt-2 text-sm text-[#8E2424]">Ingresá el efectivo contado. Un campo vacío no es cero pesos.</p>}
+          <button type="submit" disabled={enviando || !confirma || contado.trim() === '' || contadoCentavos === null || (diferencia !== 0 && nota.trim() === '')} className="mt-3 min-h-11 rounded-full bg-[#8E2424] px-5 text-sm font-semibold text-white disabled:opacity-50">{enviando ? 'Cerrando…' : 'Cerrar caja'}</button>
         </form>
       </section>
 
