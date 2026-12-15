@@ -1353,3 +1353,11 @@ contraseña se lee en `app/.env.lab`, clave `LAB_PASSWORD`. El archivo está
 ignorado por Git. No se modificó la contraseña, no se ejecutó el seed y no se
 alteró ninguna cuenta. `scripts/laboratorio/seed.mjs` usa esa misma clave y
 sigue prohibido en este laboratorio.
+
+## Protocolo — credenciales, puertos y seed — 15/12/2026
+
+Se aprobó el commit documental `1c5cd7f`. No contiene contraseñas, tokens ni
+claves: solo indica que la cuenta de prueba se consulta en `app/.env.lab`.
+El protocolo permanente ahora también exige comprobar el firewall antes de
+habilitar el túnel cuando cambian los puertos, y prohíbe ejecutar scripts de
+seed sobre el laboratorio existente. No se modificó ninguna funcionalidad.

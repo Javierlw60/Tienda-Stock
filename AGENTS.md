@@ -26,11 +26,14 @@ un cambio que requiera autorización.
 
 - No fusionar ramas ni modificar `main` sin autorización.
 - No cambiar puertos, Windows, políticas de seguridad ni proyectos ajenos sin
-  autorización.
+  autorización. Si se cambian puertos, hay que verificar también las
+  protecciones del firewall antes de habilitar el túnel.
+- Las credenciales de prueba se consultan localmente en `app/.env.lab`. No se
+  copian a documentos, commits ni al chat.
 - No eliminar volúmenes ni ejecutar `supabase db reset`.
-- No ejecutar `scripts/laboratorio/seed.mjs`, `restaurar-datos.ps1` ni
-  `app/tests/seguridad.spec.ts` contra este laboratorio: borran Tienda Alfa y
-  Tienda Beta.
+- No ejecutar scripts de seed sobre el laboratorio existente. Eso incluye
+  `scripts/laboratorio/seed.mjs`, `restaurar-datos.ps1` y
+  `app/tests/seguridad.spec.ts`: borran Tienda Alfa y Tienda Beta.
 - No modificar producción, Supabase remoto ni Cloudflare desde Cursor.
 - No iniciar una fase nueva sin autorización. Forma está en prueba en la rama
   `experimento/03a-forma-integracion`, detrás de `FORMA_EXPERIMENTAL` y solo
