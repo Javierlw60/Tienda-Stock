@@ -46,9 +46,9 @@ Solución propuesta (híbrida, escalable):
 - **Nivel 3 — Fallback humano:** si la confianza < umbral, la app muestra las 3 fotos
   más parecidas y el operador elige o da de alta un artículo nuevo. Nunca bloquea la
   operación; el humano siempre puede confirmar.
-- **Refuerzo opcional — QR auto-generado:** **DESCARTADO por ahora** (el local no tiene
-  impresora). Se deja como opción futura para clientes que sí tengan impresora de
-  etiquetas; el diseño no depende de ella.
+- **Refuerzo opcional — etiqueta imprimible:** en su momento se dejó para más
+  adelante porque el local no tenía impresora. La Fase 4.1 lo retomó con Code 128
+  sobre el código interno de cada unidad. No se inventan códigos EAN.
 
 ### 2.2 Modelo de datos: UNIDAD INDIVIDUAL (decidido)
 - **Pieza única = unidad:** cada prenda es distinta → cada pieza tiene su propio código
@@ -253,6 +253,17 @@ el cupón de POS, las devoluciones, la facturación fiscal y las pasarelas.
 - Historial de ventas del día por dispositivo/turno.
 - Modo offline con cola de sincronización.
 - **QA:** venta simultánea desde 2 dispositivos sin corromper stock (concurrencia).
+
+### FASE 4.1 — Etiquetas y códigos de barras
+Implementada en `trabajo/04-1-etiquetas-codigos-barras`, desde el commit
+`5025e7c`. No reemplaza las devoluciones.
+
+- Cada unidad física conserva su código. El código de barras es Code 128, juego B, y se dibuja en el navegador.
+- La sección Etiquetas filtra por código, modelo, categoría, talle, color, fecha de ingreso y lote. Permite impresión individual, múltiple, por lote y reimpresión, con vista previa.
+- Formatos iniciales: 50 × 30 mm, 60 × 40 mm, 40 × 60 mm y hoja A4. Ancho, alto, margen y separación son configurables.
+- La impresión usa el diálogo del navegador, sirve para PDF y para la impresora térmica con su controlador, y no modifica el stock.
+- La lectura acepta un escáner que escribe como teclado, la cámara del navegador o el ingreso manual.
+- En inventario, el código abre la ficha de esa unidad. En ventas, agrega esa unidad al carrito. El stock se descuenta solo al confirmar la venta.
 
 ### FASE 4 — Devoluciones y reingreso (3–5 días)
 - Pantarga de devolución: buscar venta → devolver total/parcial → reingreso a stock.

@@ -1,7 +1,9 @@
 'use client';
 
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import { useMemo, useState } from 'react';
+import { LectorCodigo } from '@/components/lector-codigo';
 import { FotoAmpliable } from '@/components/visor-foto';
 import { pesos } from '@/lib/inventario/formato';
 import { AYUDA_ROTACION, rotacion, type NivelRotacion } from '@/lib/inventario/rotacion';
@@ -71,6 +73,18 @@ export function InventarioVista({ prendas, umbral }: { prendas: PrendaVista[]; u
   const [direccion, setDireccion] = useState<'asc' | 'desc'>('asc');
   const [pagina, setPagina] = useState(0);
   const [filtros, setFiltros] = useState(false);
+  const [aviso, setAviso] = useState<string | null>(null);
+  const router = useRouter();
+
+  function abrirUnidad(codigo: string) {
+    const prenda = prendas.find((item) => String(item.codigo) === codigo);
+    if (!prenda) {
+      setAviso(`El código ${codigo} no está en este comercio.`);
+      return;
+    }
+    setAviso(null);
+    router.push(`/app/stock/${prenda.id}`);
+  }
 
   const categorias = categoriasUnificadas(prendas);
   const talles = [...new Set(prendas.map((prenda) => prenda.talle).filter(Boolean))];
@@ -140,7 +154,9 @@ export function InventarioVista({ prendas, umbral }: { prendas: PrendaVista[]; u
 
   return (
     <div>
-      <div className="flex flex-wrap items-center gap-2">
+      <LectorCodigo onCodigo={abrirUnidad} />
+      {aviso ? <p role="alert" className="mt-2 text-sm text-[#8E2424]">{aviso}</p> : null}
+      <div className="mt-3 flex flex-wrap items-center gap-2">
         <label className="min-w-[14rem] flex-1">
           <span className="sr-only">Buscar prendas, modelos o códigos</span>
           <input

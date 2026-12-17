@@ -1,0 +1,67 @@
+import { fechaCorta } from '@/lib/inventario/formato';
+import { firmarRutas } from '@/lib/inventario/fotos';
+import { createClient } from '@/lib/supabase/server';
+import { PanelEtiquetas, type LoteEtiqueta, type UnidadEtiqueta } from './panel';
+
+export default async function PaginaEtiquetas() {
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  const { data: perfil } = await supabase
+    .from('users')
+    .select('tenant_id, tenants(nombre_local, logo_url)')
+    .eq('id', user?.id ?? '')
+    .maybeSingle();
+  const tenant = perfil?.tenants as { nombre_local?: string; logo_url?: string | null } | null;
+  const { data: vidriera } = await supabase
+    .from('vidrieras')
+    .select('nombre_comercial, logo_ruta')
+    .eq('tenant_id', perfil?.tenant_id ?? '')
+    .maybeSingle();
+  const rutaLogo = vidriera?.logo_ruta ?? null;
+  const firmas = rutaLogo ? await firmarRutas(supabase, [rutaLogo]) : new Map<string, string>();
+  const logoRemoto = tenant?.logo_url && /^https?:\/\//.test(tenant.logo_url) ? tenant.logo_url : null;
+
+  const { data: piezas } = await supabase
+    .from('piezas')
+    .select('id, codigo, nombre_generico, categoria, talle, color, precio_venta, fecha_ingreso')
+    .order('codigo');
+  const { data: ingresos } = await supabase
+    .from('ingresos')
+    .select('id, codigos, created_at')
+    .order('created_at', { ascending: false });
+
+  const lotePorCodigo = new Map<number, string>();
+  const lotes: LoteEtiqueta[] = (ingresos ?? []).map((ingreso) => {
+    const codigos = [...(ingreso.codigos ?? [])].sort((a, b) => a - b);
+    for (const numero of codigos) {
+      if (!lotePorCodigo.has(numero)) lotePorCodigo.set(numero, ingreso.id);
+    }
+    const primero = codigos[0];
+    const ultimo = codigos.at(-1);
+    const rango = primero === undefined ? 'sin códigos' : primero === ultimo ? `#${primero}` : `#${primero} a #${ultimo}`;
+    return { id: ingreso.id, texto: `${fechaCorta(ingreso.created_at)} · ${rango}` };
+  });
+
+  const unidades: UnidadEtiqueta[] = (piezas ?? []).map((pieza) => ({
+    id: pieza.id,
+    codigo: pieza.codigo,
+    nombre: pieza.nombre_generico,
+    categoria: pieza.categoria,
+    talle: pieza.talle ?? '',
+    color: pieza.color ?? '',
+    precio: Number(pieza.precio_venta),
+    fecha: pieza.fecha_ingreso,
+    loteId: lotePorCodigo.get(pieza.codigo) ?? null,
+  }));
+
+  return (
+    <PanelEtiquetas
+      comercio={vidriera?.nombre_comercial || tenant?.nombre_local || 'Tienda'}
+      logo={firmas.get(rutaLogo ?? '') ?? logoRemoto}
+      unidades={unidades}
+      lotes={lotes}
+    />
+  );
+}

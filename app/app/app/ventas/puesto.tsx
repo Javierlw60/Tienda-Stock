@@ -2,6 +2,8 @@
 
 import { useMemo, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
+import { LectorCodigo } from '@/components/lector-codigo';
+import { estadoDeCodigo } from '@/lib/etiquetas/consulta';
 import { abrirCaja, confirmarVenta } from '@/lib/ventas/acciones';
 import { MEDIOS, centavos, descuentoDe, importeNatural, leerImporte, pesos, textoImporte, type MedioPago } from '@/lib/ventas/dinero';
 
@@ -49,11 +51,6 @@ interface VentaLista {
   numero: string;
   total: string | number;
   pagos: PagoResuelto[];
-}
-
-declare class BarcodeDetector {
-  constructor(opciones?: { formats?: string[] });
-  detect(fuente: CanvasImageSource): Promise<Array<{ rawValue: string }>>;
 }
 
 function valorSql(tipo: string, valor: string) {
@@ -259,8 +256,6 @@ export function VentaRealizada({ venta }: { venta: VentaLista }) {
 
 export function Puesto({ prendas, responsable, puedeDescontar }: { prendas: PrendaCaja[]; responsable: string; puedeDescontar: boolean }) {
   const router = useRouter();
-  const video = useRef<HTMLVideoElement>(null);
-  const stream = useRef<MediaStream | null>(null);
   const clave = useRef(crypto.randomUUID());
   const enviandoRef = useRef(false);
   const [consulta, setConsulta] = useState('');
@@ -273,7 +268,6 @@ export function Puesto({ prendas, responsable, puedeDescontar }: { prendas: Pren
   const [cobro, setCobro] = useState<Cobro>(null);
   const [editor, setEditor] = useState<string | null>(null);
   const [vista, setVista] = useState<'productos' | 'cobro'>('productos');
-  const [camara, setCamara] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [enviando, setEnviando] = useState(false);
 
@@ -319,56 +313,23 @@ export function Puesto({ prendas, responsable, puedeDescontar }: { prendas: Pren
     });
 
   function agregar(prenda: PrendaCaja) {
+    if (carrito.some((linea) => linea.prenda.id === prenda.id)) {
+      setError(`La unidad ${prenda.codigo} ya está en el carrito.`);
+      return;
+    }
     setError(null);
-    setCarrito((actual) => (actual.some((linea) => linea.prenda.id === prenda.id) ? actual : [...actual, { prenda, tipo: 'ninguno', valor: '' }]));
-  }
-
-  function buscarCodigo(codigo: string) {
-    const encontrada = prendas.find((prenda) => String(prenda.codigo) === codigo);
-    if (!encontrada) {
-      setError(`No hay una unidad disponible con el código ${codigo}.`);
-      return;
-    }
-    agregar(encontrada);
     setConsulta('');
+    setCarrito((actual) => [...actual, { prenda, tipo: 'ninguno', valor: '' }]);
   }
 
-  function cerrarCamara() {
-    stream.current?.getTracks().forEach((pista) => pista.stop());
-    stream.current = null;
-    setCamara(false);
-  }
-
-  async function escanear() {
-    if (!('BarcodeDetector' in window)) {
-      setError('Este navegador no lee códigos con la cámara. Tipeá el código o usá un lector de teclado.');
+  async function buscarCodigo(codigo: string) {
+    const encontrada = prendas.find((prenda) => String(prenda.codigo) === codigo);
+    if (encontrada) {
+      agregar(encontrada);
       return;
     }
-    try {
-      const flujo = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } });
-      stream.current = flujo;
-      setCamara(true);
-      window.setTimeout(async () => {
-        if (!video.current) return;
-        video.current.srcObject = flujo;
-        await video.current.play();
-        const detector = new BarcodeDetector({ formats: ['code_128', 'ean_13', 'ean_8', 'code_39', 'qr_code'] });
-        const leer = async () => {
-          if (!video.current || !stream.current) return;
-          const marcas = await detector.detect(video.current);
-          const digitos = marcas[0]?.rawValue.replace(/\D/g, '') ?? '';
-          if (digitos) {
-            buscarCodigo(digitos);
-            cerrarCamara();
-            return;
-          }
-          window.requestAnimationFrame(() => void leer());
-        };
-        void leer();
-      }, 200);
-    } catch {
-      setError('No se pudo usar la cámara. El ingreso manual sigue disponible.');
-    }
+    setConsulta('');
+    setError(await estadoDeCodigo(Number(codigo)));
   }
 
   function elegirMedio(medio: MedioPago | 'combinado') {
@@ -458,30 +419,24 @@ export function Puesto({ prendas, responsable, puedeDescontar }: { prendas: Pren
           </div>
         </div>
         <div className={`${vista === 'cobro' ? 'hidden lg:block' : ''}`}>
-          <div className="mt-2 flex gap-2">
-            <label className="min-w-0 flex-1">
-              <span className="sr-only">Buscar por código o nombre</span>
-              <input
-                value={consulta}
-                placeholder="Código o nombre"
-                onChange={(evento) => setConsulta(evento.target.value)}
-                onKeyDown={(evento) => {
-                  if (evento.key !== 'Enter') return;
-                  evento.preventDefault();
-                  const codigo = consulta.trim();
-                  if (/^\d+$/.test(codigo)) buscarCodigo(codigo);
-                }}
-                className="min-h-11 w-full rounded-xl border border-line bg-white px-3"
-              />
-            </label>
-            <button type="button" onClick={() => void escanear()} className="min-h-11 shrink-0 rounded-full bg-[#32275F] px-4 text-sm font-semibold text-white">Cámara</button>
+          <div className="mt-2">
+            <LectorCodigo onCodigo={(codigo) => void buscarCodigo(codigo)} />
           </div>
-          {camara && (
-            <div className="mt-2 overflow-hidden rounded-2xl bg-black">
-              <video ref={video} muted playsInline className="max-h-48 w-full object-contain" />
-              <button type="button" onClick={cerrarCamara} className="min-h-11 w-full bg-white text-sm font-semibold">Cerrar cámara</button>
-            </div>
-          )}
+          <label className="mt-2 block min-w-0">
+            <span className="sr-only">Buscar por nombre</span>
+            <input
+              value={consulta}
+              placeholder="Nombre"
+              onChange={(evento) => setConsulta(evento.target.value)}
+              onKeyDown={(evento) => {
+                if (evento.key !== 'Enter') return;
+                evento.preventDefault();
+                const codigo = consulta.trim();
+                if (/^\d+$/.test(codigo)) void buscarCodigo(codigo);
+              }}
+              className="min-h-11 w-full rounded-xl border border-line bg-white px-3"
+            />
+          </label>
           <div className="mt-2 grid grid-cols-3 gap-2">
             <select aria-label="Categoría" value={categoria} onChange={(evento) => setCategoria(evento.target.value)} className="min-h-10 rounded-lg border border-line bg-white px-2 text-sm">
               <option value="">Categoría</option>
@@ -538,12 +493,21 @@ export function Puesto({ prendas, responsable, puedeDescontar }: { prendas: Pren
               const abierto = editor === linea.prenda.id;
               return (
                 <li key={linea.prenda.id} className="border-b border-[#F0ECF7] py-1.5">
-                  <div className="flex items-start justify-between gap-2">
-                    <p className="min-w-0 text-sm font-medium">{linea.prenda.nombre}</p>
-                    <button type="button" onClick={() => { setCarrito((actual) => actual.filter((item) => item.prenda.id !== linea.prenda.id)); setEditor((actual) => actual === linea.prenda.id ? null : actual); }} className="min-h-10 shrink-0 text-xs text-[#8E2424]">Quitar</button>
+                  <div className="flex items-start gap-2">
+                    {linea.prenda.foto ? (
+                      <img src={linea.prenda.foto} alt="" className="h-10 w-10 shrink-0 rounded-lg bg-[#F4F1FA] object-contain" />
+                    ) : (
+                      <span className="grid h-10 w-10 shrink-0 place-items-center rounded-lg bg-[#F4F1FA] text-[10px] text-muted">Sin foto</span>
+                    )}
+                    <div className="min-w-0 flex-1">
+                      <div className="flex items-start justify-between gap-2">
+                        <p className="min-w-0 text-sm font-medium">{linea.prenda.nombre}</p>
+                        <button type="button" onClick={() => { setCarrito((actual) => actual.filter((item) => item.prenda.id !== linea.prenda.id)); setEditor((actual) => actual === linea.prenda.id ? null : actual); }} className="min-h-10 shrink-0 text-xs text-[#8E2424]">Quitar</button>
+                      </div>
+                      <p className="text-xs text-muted">#{linea.prenda.codigo} · {linea.prenda.talle} · {linea.prenda.color}</p>
+                      <p className="text-sm">{pesos(linea.prenda.precio)}{descuento > 0 ? ` − ${pesos(textoImporte(descuento))} = ${pesos(textoImporte(base - descuento))}` : ''}</p>
+                    </div>
                   </div>
-                  <p className="text-xs text-muted">#{linea.prenda.codigo} · {linea.prenda.talle} · {linea.prenda.color}</p>
-                  <p className="text-sm">{pesos(linea.prenda.precio)}{descuento > 0 ? ` − ${pesos(textoImporte(descuento))} = ${pesos(textoImporte(base - descuento))}` : ''}</p>
                   {puedeDescontar && !abierto && descuento === 0 && (
                     <button type="button" onClick={() => setEditor(linea.prenda.id)} className="min-h-10 text-sm font-medium text-[#32275F]">Descuento</button>
                   )}

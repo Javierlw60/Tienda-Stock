@@ -9,6 +9,7 @@ const LINKS = [
   { href: '/app/ingreso', label: 'Ingreso de mercadería', icono: 'ingreso' },
   { href: '/app/laboratorio', label: 'Laboratorio visual', icono: 'laboratorio' },
   { href: '/app/stock', label: 'Stock', icono: 'stock' },
+  { href: '/app/etiquetas', label: 'Etiquetas', icono: 'etiquetas' },
   { href: '/app/vidriera', label: 'Vidriera digital', icono: 'vidriera' },
   { href: '/app/ventas', label: 'Ventas', icono: 'ventas' },
   { href: '/app/devoluciones', label: 'Devoluciones', icono: 'vuelta' },
@@ -32,6 +33,7 @@ function Icono({ nombre }: { nombre: (typeof LINKS)[number]['icono'] }) {
     panel: 'M3 3h5v5H3V3Zm7 0h5v5h-5V3ZM3 10h5v5H3v-5Zm7 0h5v5h-5v-5Z',
     ingreso: 'M9 3v8M6 8l3 3 3-3M4 15h10',
     stock: 'M3 6.5 9 3l6 3.5v7L9 17l-6-3.5v-7ZM3 6.5 9 10l6-3.5M9 10v7',
+    etiquetas: 'M4 3.5h1.2M7 3.5h1M10 3.5h1.2M13 3.5h1M4 7h1.2M7 7h1M10 7h1.2M13 7h1M4 10.5h1.2M7 10.5h1M10 10.5h1.2M13 10.5h1M5 14.5h8',
     ventas: 'M3 4h2l1.2 7h7.2l1.2-4.5H6M8 14.5h.1M13 14.5h.1',
     vuelta: 'M6 6H3V3M3.5 6.5A6 6 0 1 1 4 12',
     reportes: 'M3 14V8M7.5 14V4M12 14V7M16 14H2',
@@ -69,7 +71,7 @@ export default function Sidebar({
   }, [pathname]);
 
   return (
-    <aside className="relative z-30 flex shrink-0 flex-col bg-[#32275F] text-white lg:h-full lg:w-[232px] lg:overflow-hidden">
+    <aside className="no-imprimir relative z-30 flex shrink-0 flex-col bg-[#32275F] text-white lg:h-full lg:w-[232px] lg:overflow-hidden">
       <div className="relative z-30 flex shrink-0 items-center gap-2 px-3 py-3 lg:px-4 lg:pb-3 lg:pt-5">
         <button
           type="button"

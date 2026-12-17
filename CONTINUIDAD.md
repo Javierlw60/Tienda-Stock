@@ -1692,12 +1692,62 @@ móvil lo vuelve a abrir Codex, con Cloudflare Access. No ejecutar
 `scripts\laboratorio\seed.mjs` ni `app/tests/seguridad.spec.ts` contra este
 laboratorio: borran las tiendas de prueba.
 
-### Próxima etapa, todavía no iniciada
+### Próxima etapa, preparada el 15/12 y hecha el 17/12
 
 Etiquetas comerciales, impresión individual y por lote, códigos de barras,
-lectores físicos y lectura con la cámara del celular. No se empezó. El
+lectores físicos y lectura con la cámara del celular. El 15 de diciembre
+quedó solo anotada. Se implementó el 17 de diciembre como Fase 4.1. El
 reconocimiento visual neuronal, con los fondos ya eliminados, queda para
 Codex en su entorno independiente.
+
+## Reanudación — 17/12/2026
+
+Se retomó el worktree `D:\Proyectos\Tienda-Stock-wt-02a6` en el commit
+`5025e7c`, con los volúmenes de Supabase intactos. La API, Next.js y Forma
+volvieron a responder. Siguieron 7 ventas, 57 piezas, 28 fotografías, 1
+vidriera, 16 activos de Forma, 9 revisiones, 32 trabajos y 8 comprobantes.
+La caja seguía abierta. No se ejecutó semilla ni se borró ningún volumen.
+
+## Fase 4.1 — Etiquetas y códigos de barras — 17/12/2026
+
+Rama `trabajo/04-1-etiquetas-codigos-barras`, creada desde `5025e7c`. No se
+fusionó con `main` y no se tocó Forma, Cloudflare ni Portal Digital. No hubo
+migración: el código de barras se calcula desde `piezas.codigo` y el diseño
+de la etiqueta queda en el navegador.
+
+La sección nueva es `/app/etiquetas`. Cada unidad conserva su código. Las
+1071 a 1080 siguen siendo la remera estampada verde XL, a $ 30.000, y cada
+una tiene un Code 128 distinto. Un decodificador local leyó esos diez
+códigos. La impresión individual y la múltiple salen por el diálogo del
+navegador, con la página en milímetros, y no cambian el stock. En inventario,
+el 1071 abre su ficha. En ventas, entra al carrito con foto, talle, color y
+precio; repetirlo avisa que ya está. Una unidad vendida o un código de otro
+comercio no se agregan. Confirmar la venta sigue siendo el único descuento.
+
+### Rutas y piezas
+
+- `/app/etiquetas`: filtros, selección, lote, vista previa e impresión.
+- `app/lib/etiquetas/code128.ts`: Code 128, juego B, y su decodificador.
+- `app/lib/etiquetas/consulta.ts`: estado de un código dentro del comercio.
+- `app/components/lector-codigo.tsx`: teclado, cámara y escritura manual.
+- `app/components/codigo-barras.tsx`: dibujo SVG.
+- Inventario y ventas usan el mismo lector.
+
+### Pruebas
+
+Automatizadas, sin impresora ni lector físico: los códigos 1071 a 1080 se
+codifican y ZXing los lee; `tsc --noEmit` compila; la pantalla muestra diez
+etiquetas distintas de 50 × 30 mm, verde XL; el medio de impresión oculta el
+menú; el celular vertical y el horizontal no desbordan. En el navegador se
+abrió la ficha exacta de la 1071, la venta rechazó el duplicado, la 1017
+vendida y el código 9999, y el carrito se canceló. Siguen 7 ventas y la 1071
+en stock.
+
+Queda para el propietario, con impresora o lector real: guardar el PDF desde
+el diálogo del navegador, imprimir en la térmica y leer una etiqueta con el
+escáner USB o con la cámara del Samsung. Esta sesión no pudo generar el
+archivo PDF porque el navegador de revisión bloquea esa orden, y el
+Chromium de Playwright no está instalado en esta máquina.
 
 ### Pendientes
 
@@ -1709,7 +1759,7 @@ Codex en su entorno independiente.
   la única foto autorizada, la negra, también al elegir XL verde. La foto
   verde no está autorizada y no debe publicarse para resolverlo.
 - Reconocimiento visual neuronal con fondos eliminados. Lo investiga Codex.
-- Etiquetas, impresión y códigos de barras.
+- Impresión física y lectura con el escáner o la cámara del Samsung. La pantalla ya está lista.
 - Cambios, devoluciones y reportes.
 - Alertas de reposición.
 - Integración con Portal Digital.
