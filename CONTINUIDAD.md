@@ -1850,7 +1850,7 @@ no alterar el stock: el enlace de impresión se comprobó con las unidades
 Queda para el propietario la impresión física y la decisión sobre el código
 del fabricante.
 
-### Pendientes
+### Pendientes de fases anteriores
 
 - Confirmación física, en el Samsung, de mantener presionado Deshacer para
   repetir el paso. La integración de Forma está aprobada; ese gesto quedó
@@ -1873,5 +1873,140 @@ del fabricante.
 - Validación general de seguridad en entorno aislado.
 - Limitación histórica de la auditoría `caja_reabierta`, que no identifica
   usuario.
+
+## Fase 4.3 — Etiquetas, inventario y cobro — 17/12/2026
+
+Rama `trabajo/04-3-experiencia-comercial`, creada desde `e077143`. No se
+fusionó con `main`. No hubo migración. No se tocaron las fotografías de
+Storage, los precios, los códigos, las ventas históricas, la caja, Forma,
+Cloudflare ni el algoritmo Code 128. Imprimir sigue siendo opcional y no
+cambia el stock. Confirmar la venta sigue siendo el único descuento.
+
+### Causas
+
+Una etiqueta térmica de 50 × 30 mm ocupaba tres hojas porque el marco de la
+aplicación mide una pantalla completa y el listado dejaba un margen de 12 px
+antes de la etiqueta. El navegador partía esa altura en páginas del tamaño
+de la etiqueta. Además, la última hoja pedía un salto de página. En Tienda
+Alfa el botón Logotipo no mostraba nada: el comercio no tiene logotipo
+guardado. En ventas, cada unidad física era una tarjeta, aunque 1028 y 1029
+son la misma camisa y las 1071 a 1080 son la misma remera. En el celular
+horizontal, el encabezado y los filtros dejaban el catálogo sin altura
+útil. La tabla de inventario se desplazaba de más y recortaba las fotos.
+
+### Etiquetas
+
+Cada tarjeta muestra la miniatura de la unidad o, si no tiene, la de su
+misma variante, entre la casilla y la descripción. Si no hay foto, dice
+«Sin foto». Las fechas del listado y de los lotes son DD/MM/AAAA. El listado
+carga de a 40. «Elegir esta página (N)» marca solo esa página y la selección
+se conserva al cambiar de página. En el celular, una barra fija muestra
+cuántas hay elegidas, «Ver etiquetas» e «Imprimir», con margen para el borde
+inferior de Android. Abrir la vista previa no borra la selección, los
+filtros ni el lugar del listado.
+
+En escritorio la vista previa puede crecer hasta 2,4 veces. La etiqueta
+impresa no cambia: 50 × 30 mm siguen siendo 50 × 30 mm. El logotipo de
+laboratorio, una percha y una prenda en un solo color, se usa solo para
+Tienda Alfa cuando el laboratorio local está activo y el comercio no tiene
+un logotipo propio. Queda arriba del precio, a la derecha. No reemplaza el
+logotipo de otro comercio.
+
+La impresión térmica pone una etiqueta por hoja, en los milímetros elegidos.
+La hoja A4 reparte varias y dice cuántas entran: con 50 × 30 mm, margen de
+hoja 8 mm y separación 2 mm, entran 24. Diez etiquetas ocupan una sola hoja
+A4 y conservan diez códigos distintos. El navegador no permite apagar desde
+la página sus encabezados y pies; el texto de la pantalla pide desactivarlos
+en el diálogo de impresión.
+
+Queda anotado, sin implementar: hoja Oficio con medidas configurables, una
+cola persistente de etiquetas pendientes y el aprovechamiento de una hoja
+autoadhesiva ya empezada.
+
+### Inventario
+
+Sigue la vista de fotos y el orden alfabético. En el Samsung horizontal la
+tabla entra en el ancho, con las fotos completas y sin recortarlas mediante
+`overflow: hidden`. En el vertical angosto la tabla se puede desplazar. Las
+fechas de la tabla, la ficha y los movimientos son DD/MM/AAAA. Cada unidad
+muestra los días reales desde el ingreso, calculados con la zona del
+comercio: «0 días», «2 días», «17 días». Los colores siguen los mismos
+umbrales, 15 días y 30 días. Si un grupo tiene ingresos distintos, se muestra
+el rango, por ejemplo «2 días a 17 días», y el color corresponde a la unidad
+más antigua. El filtro dice «Menos de 15 días», «De 15 a 29 días» y «30 días
+o más».
+
+Queda para después la configuración de esos umbrales y el módulo Rotación y
+ofertas. Esta fase no cambia el cálculo de ventas ni el historial.
+
+### Ventas
+
+El catálogo agrupa por modelo, talle, color y precio de venta. No agrupa
+solo por nombre y no fusiona las unidades en la base. La camisa azul M
+muestra stock 2 y los códigos 1028 y 1029. La remera verde XL muestra stock
+10 y el rango 1071 a 1080. Un toque elige la unidad disponible más antigua
+que todavía no está en el carrito. Otro toque elige la siguiente, hasta
+agotar el stock. Escribir o escanear un código elige esa unidad y no la
+cambia por otra. El mismo código no entra dos veces. Agregar al carrito no
+descuenta el stock. Quitar o vaciar libera la selección.
+
+En el celular, la barra muestra la cantidad y el total, y se puede desplegar
+un resumen con número de ítem, código, talle, color e importe. Cobrar queda
+siempre visible. En horizontal los filtros arrancan plegados y el catálogo
+tiene un área para recorrer. Desde Cobrar, el botón Atrás de Android y
+«Productos» vuelven al catálogo con el carrito. Vaciar lo limpia y vuelve al
+catálogo. La búsqueda y el lugar del listado se conservan al ir y volver.
+
+Los medios quedan en tres filas: Efectivo, Débito y Crédito; Transferencia y
+Billetera virtual; Pago combinado centrado. Efectivo calcula el vuelto al
+escribir. Enter o Listo cierra el campo y acerca Confirmar venta, sin
+confirmarla. Débito, crédito, transferencia y billetera muestran el importe
+y acercan la confirmación. El pago combinado muestra el saldo pendiente.
+La venta solo se confirma con el botón.
+
+En escritorio siguen el catálogo de dos columnas, de izquierda a derecha y
+de arriba hacia abajo, y el panel de cobro. Las reglas de descuento, caja,
+devoluciones e historial no cambiaron.
+
+### Pruebas
+
+`tsc --noEmit` compiló. Un control local verificó la agrupación de 1028 y
+1029, el rango 1071 a 1080, la fecha 15/12/2026 y los días 0, 2 y 17 con los
+mismos umbrales.
+
+En el navegador, a 1280 × 900: las tarjetas de etiquetas miden unos 52 px,
+cargan la miniatura o «Sin foto», y la fecha es DD/MM/AAAA. La selección de
+la página 1 sigue al pasar a la página 2. Diez códigos, 1071 a 1080, forman
+una hoja A4 de 210 × 297 mm, con cada etiqueta en 50 × 30 mm. Una etiqueta
+térmica mide 50 × 30 mm y el documento de impresión tiene esa misma altura.
+El logotipo de laboratorio aparece y se oculta con el botón. En ventas, el
+catálogo queda en dos columnas, A-Z, con el panel de cobro al lado.
+
+Samsung simulado, 412 × 915: la barra de etiquetas muestra las 10 elegidas y
+abrir la vista previa conserva el desplazamiento. La tabla de inventario se
+puede desplazar y la foto sigue en 48 px. En ventas, la camisa agrupa 1028
+y 1029; dos toques eligen uno y después el otro; el tercero queda
+inhabilitado. El código 1030 entra exactamente. Repetir 1028 avisa y no lo
+cambia. Los medios ocupan las tres filas pedidas, con botones de 40 px.
+
+Samsung simulado, 915 × 412: la tabla entra sin desplazamiento lateral. En
+ventas los filtros arrancan plegados, el catálogo se recorre y Cobrar queda
+en pantalla. Efectivo con un poncho de $ 32.000 y $ 50.000 recibidos mostró
+vuelto $ 18.000 y dejó Confirmar venta a la vista, sin pulsarlo. El pago
+combinado cubrió el saldo y también dejó el botón a la vista. Atrás volvió
+al catálogo en `/app/ventas` con el carrito. Vaciar lo dejó en cero.
+
+No se confirmó ninguna venta. Siguen 7 ventas, 57 piezas, la 1071 en stock
+y las dos cajas principales activas, una por comercio. El navegador de
+revisión volvió a bloquear la generación del PDF. Esta comprobación es de
+pantalla y de simulación: no es una prueba física de impresora, de escáner
+USB ni del Samsung.
+
+### Pendiente de esta fase
+
+- Impresión física en térmica y en A4, y lectura de una etiqueta impresa.
+- El gesto de mantener presionado Deshacer, en el Samsung.
+- Hoja Oficio, cola de impresión y hojas autoadhesivas parciales.
+- Umbrales de antigüedad configurables y el módulo Rotación y ofertas.
 
 No iniciar otra fase sin autorización.

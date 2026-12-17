@@ -20,7 +20,7 @@ test('la demostración fotográfica se ve en el panel, el inventario y la ficha'
   await expect(page.getByRole('heading', { name: 'Inventario' })).toBeVisible();
   await expect(page.getByRole('img', { name: 'Jean clásico' }).first()).toBeVisible();
   await expect(page.getByText('Rotación normal')).toHaveCount(0);
-  await expect(page.locator('p').filter({ hasText: 'Antigüedad breve' }).first()).toBeVisible();
+  await expect(page.getByText(/\d+ días/).first()).toBeVisible();
   await sinDesborde(page);
 
   await page.goto('/app/ingreso');

@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
+import { diaDelComercio } from '@/lib/inventario/rotacion';
 import { createClient } from '@/lib/supabase/server';
 import { asociarFotos, firmarRutas } from '@/lib/inventario/fotos';
 import { FichaPrenda, type MovimientoFicha, type VarianteFicha } from './ficha';
@@ -33,6 +34,7 @@ export default async function Pagina({ params }: { params: Promise<{ id: string 
     .eq('pieza_id', pieza.id)
     .order('created_at', { ascending: false });
   const { data: umbral } = await supabase.rpc('umbral_rotacion');
+  const { data: zona } = await supabase.rpc('zona_comercio');
   const { data: perfil } = await supabase.rpc('datos_dueno', { p_id: pieza.id });
   const dueno = perfil !== null && typeof perfil === 'object';
   const datos = (perfil ?? {}) as { costo?: number; llave?: boolean; coeficiente?: number | null };
@@ -92,6 +94,7 @@ export default async function Pagina({ params }: { params: Promise<{ id: string 
           fecha={pieza.fecha_ingreso}
           estado={pieza.estado}
           umbral={typeof umbral === 'number' ? umbral : 15}
+          hoy={diaDelComercio(typeof zona === 'string' ? zona : undefined)}
           dueno={dueno}
           costo={typeof datos.costo === 'number' ? datos.costo : datos.costo ? Number(datos.costo) : null}
           llave={Boolean(datos.llave)}

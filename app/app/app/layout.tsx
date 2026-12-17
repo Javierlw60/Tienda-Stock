@@ -36,7 +36,7 @@ export default async function AppLayout({
           rol={perfil.rol}
           laboratorio={laboratorioLocalHabilitado()}
         />
-        <main className="flex min-h-0 min-w-0 flex-1 flex-col overflow-y-auto overflow-x-hidden bg-[#F6F3FC] px-4 py-4 md:px-6 md:py-5">{children}</main>
+        <main className="flex min-h-0 min-w-0 flex-1 flex-col overflow-y-auto overflow-x-hidden bg-[#F6F3FC] px-4 py-4 md:px-6 md:py-5 [@media(max-height:540px)]:px-3 [@media(max-height:540px)]:py-2">{children}</main>
       </div>
     </div>
   );

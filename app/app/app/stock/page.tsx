@@ -1,3 +1,4 @@
+import { diaDelComercio } from '@/lib/inventario/rotacion';
 import { createClient } from '@/lib/supabase/server';
 import { asociarFotos, firmarRutas, varianteDeFoto } from '@/lib/inventario/fotos';
 import { InventarioVista, type PrendaVista } from './vista';
@@ -12,6 +13,8 @@ export default async function Pagina() {
     .from('fotografias')
     .select('pieza_id, ruta, ruta_mini, piezas!fotografias_pieza_id_fkey(variante_id)');
   const { data: umbral } = await supabase.rpc('umbral_rotacion');
+  const { data: zona } = await supabase.rpc('zona_comercio');
+  const hoy = diaDelComercio(typeof zona === 'string' ? zona : undefined);
   const asociadas = asociarFotos(
     (fotos ?? []).map((foto) => ({
       piezaId: foto.pieza_id,
@@ -48,7 +51,7 @@ export default async function Pagina() {
       <h1 className="text-3xl font-semibold tracking-tight">Inventario</h1>
       <p className="mt-1 text-sm text-muted">Las prendas cargadas en la tienda, con su foto y su código.</p>
       <div className="mt-5">
-        <InventarioVista prendas={prendas} umbral={typeof umbral === 'number' ? umbral : 15} />
+        <InventarioVista prendas={prendas} umbral={typeof umbral === 'number' ? umbral : 15} hoy={hoy} />
       </div>
     </section>
   );

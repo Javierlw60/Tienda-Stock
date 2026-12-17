@@ -13,3 +13,23 @@ export function fechaCorta(valor: string | null | undefined) {
   if (Number.isNaN(fecha.getTime())) return '—';
   return new Intl.DateTimeFormat('es-AR', { day: 'numeric', month: 'short', year: 'numeric' }).format(fecha);
 }
+
+export function fechaNumerica(valor: string | null | undefined, zona = 'America/Argentina/Buenos_Aires') {
+  if (!valor) return '—';
+  const texto = valor.trim();
+  const calendario = texto.length <= 10 ? texto.slice(0, 10) : diaEnZona(texto, zona);
+  const partes = calendario.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+  if (!partes) return '—';
+  return `${partes[3]}/${partes[2]}/${partes[1]}`;
+}
+
+function diaEnZona(valor: string, zona: string) {
+  const fecha = new Date(valor);
+  if (Number.isNaN(fecha.getTime())) return '';
+  return new Intl.DateTimeFormat('en-CA', {
+    timeZone: zona,
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  }).format(fecha);
+}

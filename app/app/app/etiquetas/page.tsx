@@ -1,5 +1,5 @@
-import { fechaCorta } from '@/lib/inventario/formato';
-import { firmarRutas } from '@/lib/inventario/fotos';
+import { fechaNumerica } from '@/lib/inventario/formato';
+import { asociarFotos, firmarRutas, varianteDeFoto } from '@/lib/inventario/fotos';
 import { createClient } from '@/lib/supabase/server';
 import { PanelEtiquetas, type LoteEtiqueta, type UnidadEtiqueta } from './panel';
 
@@ -31,10 +31,13 @@ export default async function PaginaEtiquetas({
   const rutaLogo = vidriera?.logo_ruta ?? null;
   const firmas = rutaLogo ? await firmarRutas(supabase, [rutaLogo]) : new Map<string, string>();
   const logoRemoto = tenant?.logo_url && /^https?:\/\//.test(tenant.logo_url) ? tenant.logo_url : null;
+  const logoReal = firmas.get(rutaLogo ?? '') ?? logoRemoto;
+  const esAlfaDeLaboratorio = process.env.LABORATORIO_VISUAL === 'local' && (tenant?.nombre_local === 'Tienda Alfa' || vidriera?.nombre_comercial === 'Tienda Alfa');
+  const logo = logoReal ?? (esAlfaDeLaboratorio ? '/laboratorio/logo-alfa.svg' : null);
 
   const { data: piezas } = await supabase
     .from('piezas')
-    .select('id, codigo, nombre_generico, categoria, talle, color, precio_venta, fecha_ingreso')
+    .select('id, codigo, nombre_generico, categoria, talle, color, precio_venta, fecha_ingreso, variante_id')
     .order('codigo');
   const { data: ingresos } = await supabase
     .from('ingresos')
@@ -50,25 +53,41 @@ export default async function PaginaEtiquetas({
     const primero = codigos[0];
     const ultimo = codigos.at(-1);
     const rango = primero === undefined ? 'sin códigos' : primero === ultimo ? `#${primero}` : `#${primero} a #${ultimo}`;
-    return { id: ingreso.id, texto: `${fechaCorta(ingreso.created_at)} · ${rango}` };
+    return { id: ingreso.id, texto: `${fechaNumerica(ingreso.created_at)} · ${rango}` };
   });
 
-  const unidades: UnidadEtiqueta[] = (piezas ?? []).map((pieza) => ({
-    id: pieza.id,
-    codigo: pieza.codigo,
-    nombre: pieza.nombre_generico,
-    categoria: pieza.categoria,
-    talle: pieza.talle ?? '',
-    color: pieza.color ?? '',
-    precio: Number(pieza.precio_venta),
-    fecha: pieza.fecha_ingreso,
-    loteId: lotePorCodigo.get(pieza.codigo) ?? null,
-  }));
+  const { data: fotos } = await supabase
+    .from('fotografias')
+    .select('pieza_id, ruta_mini, piezas!fotografias_pieza_id_fkey(variante_id)');
+  const asociadas = asociarFotos(
+    (fotos ?? []).map((foto) => ({
+      piezaId: foto.pieza_id,
+      varianteId: varianteDeFoto(foto.piezas),
+      mini: foto.ruta_mini,
+      ficha: foto.ruta_mini,
+    })),
+  );
+
+  const unidades: UnidadEtiqueta[] = (piezas ?? []).map((pieza) => {
+    const ruta = asociadas.de(pieza.id, pieza.variante_id)?.mini ?? null;
+    return {
+      id: pieza.id,
+      codigo: pieza.codigo,
+      nombre: pieza.nombre_generico,
+      categoria: pieza.categoria,
+      talle: pieza.talle ?? '',
+      color: pieza.color ?? '',
+      precio: Number(pieza.precio_venta),
+      fecha: pieza.fecha_ingreso,
+      loteId: lotePorCodigo.get(pieza.codigo) ?? null,
+      foto: ruta ? `/api/inventario/miniatura?ruta=${encodeURIComponent(ruta)}` : null,
+    };
+  });
 
   return (
     <PanelEtiquetas
       comercio={vidriera?.nombre_comercial || tenant?.nombre_local || 'Tienda'}
-      logo={firmas.get(rutaLogo ?? '') ?? logoRemoto}
+      logo={logo}
       unidades={unidades}
       lotes={lotes}
       piezasIniciales={piezasIniciales}

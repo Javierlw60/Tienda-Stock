@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { FotoAmpliable } from '@/components/visor-foto';
-import { fechaCorta, pesos } from '@/lib/inventario/formato';
+import { fechaNumerica, pesos } from '@/lib/inventario/formato';
 import { AYUDA_ROTACION, rotacion } from '@/lib/inventario/rotacion';
 
 export interface VarianteFicha {
@@ -45,6 +45,7 @@ export function FichaPrenda({
   fecha,
   estado,
   umbral,
+  hoy,
   dueno,
   costo,
   llave,
@@ -70,6 +71,7 @@ export function FichaPrenda({
   fecha: string;
   estado: string;
   umbral: number;
+  hoy: string;
   dueno: boolean;
   costo: number | null;
   llave: boolean;
@@ -82,7 +84,7 @@ export function FichaPrenda({
   movimientos: MovimientoFicha[];
 }) {
   const router = useRouter();
-  const giro = rotacion(fecha, umbral);
+  const giro = rotacion(fecha, umbral, hoy);
   const [error, setError] = useState<string | null>(null);
   const [aviso, setAviso] = useState<string | null>(null);
   const [guardando, setGuardando] = useState(false);
@@ -161,7 +163,7 @@ export function FichaPrenda({
 
       <div className="space-y-4">
         <div>
-          <p className="text-sm text-muted">#{codigo} · Ingreso {fechaCorta(fecha)}</p>
+          <p className="text-sm text-muted">#{codigo} · Ingreso {fechaNumerica(fecha)}</p>
           <p className="mt-1 text-lg font-semibold">{pesos(precio)}</p>
           <p className="text-sm text-[#1F7A4D]">{estado === 'en_stock' ? 'Disponible' : estado === 'merma' ? 'Merma' : estado}</p>
         </div>
@@ -223,7 +225,7 @@ export function FichaPrenda({
               {movimientos.map((movimiento) => (
                 <li key={movimiento.id} className="flex flex-wrap justify-between gap-2">
                   <span>{movimiento.tipo === 'ingreso' ? 'Ingreso' : 'Ajuste'}{movimiento.motivo ? ` · ${movimiento.motivo}` : ''}</span>
-                  <span className="text-muted">{fechaCorta(movimiento.fecha)} · {movimiento.cantidad > 0 ? `+${movimiento.cantidad}` : movimiento.cantidad}</span>
+                  <span className="text-muted">{fechaNumerica(movimiento.fecha)} · {movimiento.cantidad > 0 ? `+${movimiento.cantidad}` : movimiento.cantidad}</span>
                 </li>
               ))}
             </ul>

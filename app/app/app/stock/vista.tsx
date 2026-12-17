@@ -7,7 +7,7 @@ import { LectorCodigo } from '@/components/lector-codigo';
 import { SelectorOrden } from '@/components/selector-orden';
 import { compararOrden, type OrdenLista } from '@/lib/listas/orden';
 import { FotoAmpliable } from '@/components/visor-foto';
-import { pesos } from '@/lib/inventario/formato';
+import { fechaNumerica, pesos } from '@/lib/inventario/formato';
 import { AYUDA_ROTACION, rotacion, type NivelRotacion } from '@/lib/inventario/rotacion';
 
 export interface PrendaVista {
@@ -61,7 +61,7 @@ function estadoComercial(prendas: PrendaVista[]) {
   return 'Parcial';
 }
 
-export function InventarioVista({ prendas, umbral }: { prendas: PrendaVista[]; umbral: number }) {
+export function InventarioVista({ prendas, umbral, hoy }: { prendas: PrendaVista[]; umbral: number; hoy: string }) {
   const [modo, setModo] = useState<'fotos' | 'tabla'>('fotos');
   const [texto, setTexto] = useState('');
   const [categoria, setCategoria] = useState('');
@@ -96,7 +96,7 @@ export function InventarioVista({ prendas, umbral }: { prendas: PrendaVista[]; u
     const piso = minimo === '' ? null : Number(minimo);
     const techo = maximo === '' ? null : Number(maximo);
     return prendas.filter((prenda) => {
-      const nivel = rotacion(prenda.fecha, umbral).nivel;
+      const nivel = rotacion(prenda.fecha, umbral, hoy).nivel;
       const coincide =
         !busqueda ||
         prenda.nombre.toLowerCase().includes(busqueda) ||
@@ -112,7 +112,7 @@ export function InventarioVista({ prendas, umbral }: { prendas: PrendaVista[]; u
         (techo === null || Number.isNaN(techo) || prenda.precio <= techo)
       );
     });
-  }, [antiguedad, categoria, color, disponibilidad, maximo, minimo, prendas, talle, texto, umbral]);
+  }, [antiguedad, categoria, color, disponibilidad, hoy, maximo, minimo, prendas, talle, texto, umbral]);
 
   const ordenadas = useMemo(() => [...filtradas].sort(compararOrden(orden)), [filtradas, orden]);
 
@@ -212,9 +212,9 @@ export function InventarioVista({ prendas, umbral }: { prendas: PrendaVista[]; u
         </select>
         <select className={campo} value={antiguedad} onChange={(evento) => cambiarFiltro(() => setAntiguedad(evento.target.value))} aria-label="Antigüedad">
           <option value="">Antigüedad</option>
-          <option value="normal">Antigüedad breve</option>
-          <option value="atencion">Antigüedad en observación</option>
-          <option value="prolongada">Antigüedad prolongada</option>
+          <option value="normal">Menos de {umbral} días</option>
+          <option value="atencion">De {umbral} a {umbral * 2 - 1} días</option>
+          <option value="prolongada">{umbral * 2} días o más</option>
         </select>
         <div className="grid grid-cols-2 gap-2">
           <input className={`${campo} min-w-0`} inputMode="numeric" placeholder="Mín." aria-label="Precio mínimo" value={minimo} onChange={(evento) => cambiarFiltro(() => setMinimo(evento.target.value))} />
@@ -230,8 +230,12 @@ export function InventarioVista({ prendas, umbral }: { prendas: PrendaVista[]; u
       ) : modo === 'fotos' ? (
         <div className="mt-4 grid grid-cols-2 gap-2 md:grid-cols-3 xl:grid-cols-4">
           {(corte as PrendaVista[][]).map((grupo) => {
+            const edades = grupo.map((prenda) => rotacion(prenda.fecha, umbral, hoy));
+            const menor = edades.reduce((actual, candidato) => (candidato.dias < actual.dias ? candidato : actual));
+            const mayor = edades.reduce((actual, candidato) => (candidato.dias > actual.dias ? candidato : actual));
+            const antiguedad = menor.dias === mayor.dias ? menor.texto : `${menor.texto} a ${mayor.texto}`;
             const muestra = [...grupo].sort((a, b) => a.fecha.localeCompare(b.fecha) || a.codigo - b.codigo)[0];
-            const giro = rotacion(muestra.fecha, umbral);
+            const giro = mayor;
             const disponibles = grupo.filter((prenda) => prenda.estado === 'en_stock').length;
             const codigos = grupo.map((prenda) => prenda.codigo).sort((a, b) => a - b);
             const codigo = codigos.length > 1 ? `#${codigos[0]}–#${codigos[codigos.length - 1]}` : `#${codigos[0]}`;
@@ -250,54 +254,54 @@ export function InventarioVista({ prendas, umbral }: { prendas: PrendaVista[]; u
                   <p className="truncate text-xs capitalize text-muted">{[muestra.color, muestra.talle].filter(Boolean).join(' · ') || 'Sin talle ni color'}</p>
                   <p className="text-base font-semibold">{pesos(muestra.precio)}</p>
                   <p className="text-xs text-[#1F7A4D]">{estadoComercial(grupo)} · {disponibles}</p>
-                  <p className={`inline-flex rounded-full px-2 py-0.5 text-[11px] font-medium ${pill[giro.nivel]}`}>{giro.texto}</p>
+                  <p className={`inline-flex rounded-full px-2 py-0.5 text-[11px] font-medium ${pill[giro.nivel]}`}>{antiguedad}</p>
                 </Link>
               </article>
             );
           })}
         </div>
       ) : (
-        <div className="mt-4 overflow-hidden rounded-2xl border border-[#E7E2F5] bg-white">
-          <div className="overflow-x-auto">
-            <table className="w-full min-w-[46rem] text-left text-sm">
+        <div className="mt-4 rounded-2xl border border-[#E7E2F5] bg-white">
+          <div className="overflow-x-auto min-[680px]:overflow-x-visible">
+            <table className="w-full min-w-[34rem] text-left text-sm min-[680px]:min-w-0 min-[680px]:table-fixed">
               <thead className="bg-[#3A2F78] text-white">
                 <tr>
-                  <th className="px-4 py-3 font-medium">Foto</th>
+                  <th className="w-14 px-2 py-2 font-medium">Foto</th>
                   {([
                     ['nombre', 'Prenda'],
                     ['codigo', 'Código'],
                     ['precio', 'Precio'],
                     ['fecha', 'Ingreso'],
                   ] as const).map(([columna, etiqueta]) => (
-                    <th key={columna} className="px-4 py-3 font-medium">
+                    <th key={columna} className="px-2 py-2 font-medium">
                       <button type="button" className="min-h-10" onClick={() => ordenar(columna)}>
                         {etiqueta}{marca(columna)}
                       </button>
                     </th>
                   ))}
-                  <th className="px-4 py-3 font-medium">Estado</th>
+                  <th className="w-24 px-2 py-2 font-medium">Estado</th>
                 </tr>
               </thead>
               <tbody>
                 {(corte as PrendaVista[]).map((prenda, indice) => {
-                  const giro = rotacion(prenda.fecha, umbral);
+                  const giro = rotacion(prenda.fecha, umbral, hoy);
                   return (
                     <tr key={prenda.id} className={indice % 2 ? 'bg-[#F7F4FC]' : 'bg-white'}>
-                      <td className="px-4 py-2">
+                      <td className="px-2 py-1.5">
                         {prenda.foto ? (
-                          <FotoAmpliable src={prenda.foto} amplia={prenda.fotoFicha} alt={prenda.nombre} className="h-16 w-16 rounded-xl bg-[#F3F0FA] object-contain" marcoClassName="relative h-16 w-16" />
+                          <FotoAmpliable src={prenda.foto} amplia={prenda.fotoFicha} alt={prenda.nombre} className="h-12 w-12 rounded-lg bg-[#F3F0FA] object-contain" marcoClassName="relative h-12 w-12" />
                         ) : (
-                          <span className="grid h-16 w-16 place-items-center rounded-xl bg-[#ECE8F4] text-[10px] text-muted" role="img" aria-label={`Sin foto de ${prenda.nombre}`}>Sin foto</span>
+                          <span className="grid h-12 w-12 place-items-center rounded-lg bg-[#ECE8F4] text-[10px] text-muted" role="img" aria-label={`Sin foto de ${prenda.nombre}`}>Sin foto</span>
                         )}
                       </td>
-                      <td className="px-4 py-2">
+                      <td className="px-2 py-1.5">
                         <Link href={`/app/stock/${prenda.id}`} className="font-medium underline-offset-2 hover:underline">{prenda.nombre}</Link>
                         <span className="block text-xs capitalize text-muted">{[prenda.color, prenda.talle].filter(Boolean).join(' · ')}</span>
                       </td>
-                      <td className="px-4 py-2">#{prenda.codigo}</td>
-                      <td className="px-4 py-2">{pesos(prenda.precio)}</td>
-                      <td className="px-4 py-2">{prenda.fecha}</td>
-                      <td className="px-4 py-2">
+                      <td className="px-2 py-1.5">#{prenda.codigo}</td>
+                      <td className="px-2 py-1.5">{pesos(prenda.precio)}</td>
+                      <td className="px-2 py-1.5">{fechaNumerica(prenda.fecha)}</td>
+                      <td className="px-2 py-1.5">
                         <span className="block">{prenda.estado === 'en_stock' ? 'Disponible' : prenda.estado === 'merma' ? 'Merma' : prenda.estado}</span>
                         <span className={`mt-1 inline-flex rounded-full px-2 py-0.5 text-xs ${pill[giro.nivel]}`}>{giro.texto}</span>
                       </td>

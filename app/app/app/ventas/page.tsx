@@ -69,6 +69,7 @@ export default async function PaginaVentas({
       id: pieza.id,
       codigo: pieza.codigo,
       nombre: pieza.nombre_generico,
+      modeloId: pieza.modelo_id,
       categoria: pieza.categoria,
       talle: pieza.talle ?? '',
       color: pieza.color ?? '',
