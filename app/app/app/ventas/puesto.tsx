@@ -2,7 +2,10 @@
 
 import { useMemo, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
+import { FotoPrenda } from '@/components/foto-prenda';
 import { LectorCodigo } from '@/components/lector-codigo';
+import { SelectorOrden } from '@/components/selector-orden';
+import { compararOrden, type OrdenLista } from '@/lib/listas/orden';
 import { estadoDeCodigo } from '@/lib/etiquetas/consulta';
 import { abrirCaja, confirmarVenta } from '@/lib/ventas/acciones';
 import { MEDIOS, centavos, descuentoDe, importeNatural, leerImporte, pesos, textoImporte, type MedioPago } from '@/lib/ventas/dinero';
@@ -15,6 +18,7 @@ export interface PrendaCaja {
   talle: string;
   color: string;
   precio: string;
+  fecha: string;
   variantes: number;
   foto: string | null;
 }
@@ -259,6 +263,7 @@ export function Puesto({ prendas, responsable, puedeDescontar }: { prendas: Pren
   const clave = useRef(crypto.randomUUID());
   const enviandoRef = useRef(false);
   const [consulta, setConsulta] = useState('');
+  const [orden, setOrden] = useState<OrdenLista>('nombre-asc');
   const [categoria, setCategoria] = useState('');
   const [talle, setTalle] = useState('');
   const [color, setColor] = useState('');
@@ -276,8 +281,8 @@ export function Puesto({ prendas, responsable, puedeDescontar }: { prendas: Pren
     return prendas.filter((prenda) => {
       const coincide = !texto || prenda.nombre.toLowerCase().includes(texto) || String(prenda.codigo).includes(texto);
       return coincide && (!categoria || prenda.categoria === categoria) && (!talle || prenda.talle === talle) && (!color || prenda.color === color);
-    });
-  }, [categoria, color, consulta, prendas, talle]);
+    }).sort(compararOrden(orden));
+  }, [categoria, color, consulta, orden, prendas, talle]);
 
   const cuentas = useMemo(() => {
     const subtotal = carrito.reduce((suma, linea) => suma + centavos(linea.prenda.precio), 0);
@@ -437,7 +442,8 @@ export function Puesto({ prendas, responsable, puedeDescontar }: { prendas: Pren
               className="min-h-11 w-full rounded-xl border border-line bg-white px-3"
             />
           </label>
-          <div className="mt-2 grid grid-cols-3 gap-2">
+          <div className="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-4">
+            <SelectorOrden valor={orden} onChange={setOrden} />
             <select aria-label="Categoría" value={categoria} onChange={(evento) => setCategoria(evento.target.value)} className="min-h-10 rounded-lg border border-line bg-white px-2 text-sm">
               <option value="">Categoría</option>
               {opciones(prendas.map((prenda) => prenda.categoria)).map((item) => <option key={item}>{item}</option>)}
@@ -460,11 +466,7 @@ export function Puesto({ prendas, responsable, puedeDescontar }: { prendas: Pren
             {visibles.map((prenda) => (
               <li key={prenda.id}>
                 <button type="button" onClick={() => agregar(prenda)} className="flex w-full min-w-0 items-center gap-2 rounded-xl bg-white px-2 py-1.5 text-left">
-                  {prenda.foto ? (
-                    <img src={prenda.foto} alt="" className="h-10 w-10 shrink-0 rounded-lg bg-[#F4F1FA] object-contain" />
-                  ) : (
-                    <span className="grid h-10 w-10 shrink-0 place-items-center rounded-lg bg-[#F4F1FA] text-[10px] text-muted">Sin foto</span>
-                  )}
+                  <FotoPrenda src={prenda.foto} />
                   <span className="min-w-0 flex-1">
                     <span className="block truncate text-sm font-medium">{prenda.nombre}</span>
                     <span className="block truncate text-xs text-muted">#{prenda.codigo} · {prenda.talle} · {prenda.color}</span>
@@ -494,11 +496,7 @@ export function Puesto({ prendas, responsable, puedeDescontar }: { prendas: Pren
               return (
                 <li key={linea.prenda.id} className="border-b border-[#F0ECF7] py-1.5">
                   <div className="flex items-start gap-2">
-                    {linea.prenda.foto ? (
-                      <img src={linea.prenda.foto} alt="" className="h-10 w-10 shrink-0 rounded-lg bg-[#F4F1FA] object-contain" />
-                    ) : (
-                      <span className="grid h-10 w-10 shrink-0 place-items-center rounded-lg bg-[#F4F1FA] text-[10px] text-muted">Sin foto</span>
-                    )}
+                    <FotoPrenda src={linea.prenda.foto} />
                     <div className="min-w-0 flex-1">
                       <div className="flex items-start justify-between gap-2">
                         <p className="min-w-0 text-sm font-medium">{linea.prenda.nombre}</p>

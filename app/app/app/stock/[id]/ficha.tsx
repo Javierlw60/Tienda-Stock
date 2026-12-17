@@ -228,7 +228,6 @@ export function FichaPrenda({
               ))}
             </ul>
           )}
-          <p className="mt-3 text-xs text-muted">Todavía no hay ventas de esta prenda.</p>
         </section>
 
         {estado === 'en_stock' || estado === 'merma' ? (

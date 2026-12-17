@@ -1,5 +1,5 @@
 import { createClient } from '@/lib/supabase/server';
-import { asociarFotos, firmarRutas, varianteDeFoto } from '@/lib/inventario/fotos';
+import { asociarFotos, varianteDeFoto } from '@/lib/inventario/fotos';
 import { Apertura, Puesto, VentaRealizada, type PrendaCaja } from './puesto';
 
 export default async function PaginaVentas({
@@ -41,7 +41,7 @@ export default async function PaginaVentas({
 
   const { data: filas } = await supabase
     .from('piezas')
-    .select('id, codigo, nombre_generico, categoria, talle, color, estado, precio_venta, precio_oferta, modelo_id, variante_id')
+    .select('id, codigo, nombre_generico, categoria, talle, color, estado, precio_venta, precio_oferta, fecha_ingreso, modelo_id, variante_id')
     .in('estado', ['en_stock', 'en_oferta'])
     .order('codigo');
   const piezas = filas ?? [];
@@ -57,10 +57,6 @@ export default async function PaginaVentas({
     })),
   );
   const elegidas = piezas.map((pieza) => asociadas.de(pieza.id, pieza.variante_id));
-  const firmas = await firmarRutas(
-    supabase,
-    elegidas.flatMap((rutas) => (rutas ? [rutas.mini] : [])),
-  );
   const grupos = new Map<string, number>();
   for (const pieza of piezas) {
     const clave = `${pieza.modelo_id ?? pieza.id}|${pieza.talle ?? ''}|${pieza.color ?? ''}`;
@@ -77,8 +73,9 @@ export default async function PaginaVentas({
       talle: pieza.talle ?? '',
       color: pieza.color ?? '',
       precio: String(oferta ? pieza.precio_oferta : pieza.precio_venta),
+      fecha: pieza.fecha_ingreso,
       variantes: grupos.get(`${pieza.modelo_id ?? pieza.id}|${pieza.talle ?? ''}|${pieza.color ?? ''}`) ?? 1,
-      foto: firmas.get(ruta ?? '') ?? null,
+      foto: ruta ? `/api/inventario/miniatura?ruta=${encodeURIComponent(ruta)}` : null,
     };
   });
 

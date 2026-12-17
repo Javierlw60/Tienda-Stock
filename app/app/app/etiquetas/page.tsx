@@ -3,7 +3,16 @@ import { firmarRutas } from '@/lib/inventario/fotos';
 import { createClient } from '@/lib/supabase/server';
 import { PanelEtiquetas, type LoteEtiqueta, type UnidadEtiqueta } from './panel';
 
-export default async function PaginaEtiquetas() {
+export default async function PaginaEtiquetas({
+  searchParams,
+}: {
+  searchParams: Promise<{ piezas?: string }>;
+}) {
+  const parametros = await searchParams;
+  const piezasIniciales = (parametros.piezas ?? '')
+    .split(',')
+    .map((id) => id.trim())
+    .filter((id) => /^[0-9a-f-]{36}$/i.test(id));
   const supabase = await createClient();
   const {
     data: { user },
@@ -62,6 +71,7 @@ export default async function PaginaEtiquetas() {
       logo={firmas.get(rutaLogo ?? '') ?? logoRemoto}
       unidades={unidades}
       lotes={lotes}
+      piezasIniciales={piezasIniciales}
     />
   );
 }

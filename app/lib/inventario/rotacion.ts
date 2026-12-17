@@ -13,4 +13,4 @@ export function rotacion(fecha: string, umbral: number, hoy = new Date()) {
 }
 
 export const AYUDA_ROTACION =
-  'Cuenta los días desde el ingreso. Todavía no hay ventas, así que esto no mide una rotación real.';
+  'Cuenta los días desde el ingreso. Muestra la antigüedad de la unidad; no calcula las ventas.';

@@ -1749,6 +1749,107 @@ escáner USB o con la cámara del Samsung. Esta sesión no pudo generar el
 archivo PDF porque el navegador de revisión bloquea esa orden, y el
 Chromium de Playwright no está instalado en esta máquina.
 
+## Fase 4.2 — Etiquetas, orden y fotos del carrito — 17/12/2026
+
+Rama `trabajo/04-2-etiquetas-ventas`, creada desde `76d0283`. No se fusionó
+con `main`. No hubo migración. No se tocó Forma, el algoritmo Code 128, los
+precios, el stock, los códigos, la caja, Supabase, Cloudflare ni el
+reconocimiento visual. Codex sigue con el catálogo maestro de indumentaria;
+esta fase no integra modelos neuronales.
+
+### Pantalla de etiquetas
+
+En escritorio y en el celular horizontal, la búsqueda y la selección quedan
+a la izquierda y el formato, la vista previa y la impresión a la derecha,
+cerca de 65/35. La vista previa permanece visible al recorrer el listado.
+Los filtros de categoría, talle, color, lote y fechas están en «Más filtros».
+En el celular vertical la pantalla se apila y los controles siguen cómodos
+para el dedo. El listado ya no vive en un recuadro bajo: se recorre con la
+página. La etiqueta de 50 × 30 mm sigue midiendo 189 × 113 px en pantalla y
+la impresión sigue en milímetros. Imprimir no cambia el stock.
+
+La tienda funciona sin impresora, sin etiquetas físicas y sin lector. El
+código interno sigue identificando cada unidad, y imprimirlo es opcional.
+Después de un ingreso exitoso, el botón habitual sigue siendo «Guardar y
+cargar otra». Al lado aparece «Imprimir etiquetas», que abre esas unidades
+ya creadas. No genera otro ingreso, no duplica registros y no descuenta
+stock. Los formatos chicos, 50 × 30, 60 × 40 y 40 × 60 mm, siguen disponibles.
+No se asume una impresora Bluetooth ni se agregó un controlador.
+
+### Orden
+
+Etiquetas, Stock y Ventas comparten el mismo orden. El predeterminado es
+nombre A-Z, con las reglas del español de Argentina y sin distinguir
+mayúsculas. Si dos nombres empatan, decide el código individual, de menor a
+mayor. El orden se aplica antes de paginar y no borra la búsqueda, los
+filtros ni la selección.
+
+### Inventario
+
+La ruta del inventario es `/app/stock`. El menú, el tablero, la ficha, el
+ingreso y el lector ya apuntaban ahí. `/app/inventario` ahora redirige a
+`/app/stock` y no duplica la pantalla.
+
+La leyenda de antigüedad dice que cuenta los días desde el ingreso y que no
+calcula las ventas. El cálculo y el historial no cambiaron.
+
+### Fotos del carrito
+
+El catálogo mostraba la foto y el carrito pedía de nuevo la dirección
+firmada. Esa dirección vence a los 30 minutos: la imagen ya vista seguía en
+pantalla y la nueva del carrito quedaba rota. Ahora el catálogo y el carrito
+piden la miniatura por la aplicación, con la sesión del comercio, y usan la
+foto de la unidad o, si no tiene, la de su misma variante. Si no hay una
+imagen válida, se muestra «Sin foto». No se reasignaron fotografías ni se
+modificó Storage. La 1036, la 1038 y las verdes XL 1071 a 1080 cargan en el
+carrito la misma foto que en el catálogo. Las 1071 a 1080 comparten la de su
+variante.
+
+### Propuesta: código del fabricante
+
+Todavía no se implementa. Queda para la decisión del propietario.
+
+El código interno de cada unidad sigue siendo `piezas.codigo`. El código del
+fabricante o del proveedor sería otro dato, opcional, guardado en la
+variante y no en la unidad. Un mismo código de fabricante puede corresponder
+a varias unidades físicas de esa variante, por ejemplo todas las remeras
+verdes XL de un mismo artículo.
+
+Validación propuesta: recortar espacios, rechazar un texto vacío guardándolo
+como nulo, limitar el largo y no tratarlo como un Code 128 interno. Dos
+comercios pueden repetir el mismo texto. Dentro de un comercio, el par
+comercio y código de fabricante sería único cuando el dato existe.
+
+Si alguien busca un número, primero se resuelve el código interno. Si no hay
+unidad con ese código y sí hay una variante con ese código de fabricante, no
+se elige una unidad sola: se muestran las disponibles de esa variante para
+que la persona elija. Si al guardar un código de fabricante coincide con el
+código interno de alguna unidad del mismo comercio, gana la unidad y el
+guardado avisa la ambigüedad. No se crea la columna hasta que el propietario
+apruebe esta propuesta.
+
+### Pruebas
+
+`tsc --noEmit` compiló. En el navegador, a 1280 × 900 y zoom 100 %, la
+vista previa, el formato y la impresión se ven juntos; la proporción medida
+fue 612 px y 330 px. Una etiqueta y la selección llegada desde el ingreso
+muestran la unidad exacta. El orden A-Z arranca en Blaizer. En ventas, el
+filtro verde con código ascendente conserva el carrito. En stock, el filtro
+de remera y el cambio a precio menor a mayor vuelven a la página 1 sin
+perder el filtro. `/app/inventario` abre `/app/stock`.
+
+En ventas se agregaron la 1036 y la 1038 con un toque y la 1071 con el
+código. Las tres fotos del carrito cargaron y coinciden con el catálogo.
+Se quitó la 1038 y se canceló el carrito. No se confirmó ninguna venta.
+Siguen 7 ventas, 57 piezas y la 1071 en stock. El celular vertical, 412 ×
+915, apila la pantalla sin desborde. El horizontal, 915 × 412, mantiene las
+dos columnas y la vista previa visible. No se creó un ingreso nuevo, para
+no alterar el stock: el enlace de impresión se comprobó con las unidades
+1071 y 1072 ya existentes.
+
+Queda para el propietario la impresión física y la decisión sobre el código
+del fabricante.
+
 ### Pendientes
 
 - Confirmación física, en el Samsung, de mantener presionado Deshacer para
@@ -1758,8 +1859,13 @@ Chromium de Playwright no está instalado en esta máquina.
   de la variante elegida. Hoy la ficha pública de la remera estampada muestra
   la única foto autorizada, la negra, también al elegir XL verde. La foto
   verde no está autorizada y no debe publicarse para resolverlo.
-- Reconocimiento visual neuronal con fondos eliminados. Lo investiga Codex.
-- Impresión física y lectura con el escáner o la cámara del Samsung. La pantalla ya está lista.
+- Reconocimiento visual neuronal con fondos eliminados. Lo investiga Codex
+  en un catálogo maestro independiente. No se integra en el ingreso ni en
+  las ventas.
+- Impresión física y lectura con el escáner o la cámara del Samsung. La
+  pantalla ya está lista y la tienda funciona sin usarlas.
+- Decisión del propietario sobre el código opcional del fabricante. La
+  propuesta está arriba y no tiene migración.
 - Cambios, devoluciones y reportes.
 - Alertas de reposición.
 - Integración con Portal Digital.

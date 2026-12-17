@@ -4,6 +4,8 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 import { CodigoBarras } from '@/components/codigo-barras';
 import { LectorCodigo } from '@/components/lector-codigo';
+import { SelectorOrden } from '@/components/selector-orden';
+import { compararOrden, type OrdenLista } from '@/lib/listas/orden';
 import { anchoDeModulo } from '@/lib/etiquetas/code128';
 import { fechaCorta, pesos } from '@/lib/inventario/formato';
 
@@ -174,11 +176,13 @@ export function PanelEtiquetas({
   logo,
   unidades,
   lotes,
+  piezasIniciales = [],
 }: {
   comercio: string;
   logo: string | null;
   unidades: UnidadEtiqueta[];
   lotes: LoteEtiqueta[];
+  piezasIniciales?: string[];
 }) {
   const [diseno, setDiseno] = useState<Diseno>(INICIAL);
   const [codigo, setCodigo] = useState('');
@@ -189,6 +193,7 @@ export function PanelEtiquetas({
   const [desde, setDesde] = useState('');
   const [hasta, setHasta] = useState('');
   const [lote, setLote] = useState('');
+  const [orden, setOrden] = useState<OrdenLista>('nombre-asc');
   const [seleccion, setSeleccion] = useState<Set<string>>(new Set());
   const [aviso, setAviso] = useState<string | null>(null);
   const [escala, setEscala] = useState(1);
@@ -196,6 +201,7 @@ export function PanelEtiquetas({
   const marco = useRef<HTMLDivElement>(null);
   const contenido = useRef<HTMLDivElement>(null);
   const listo = useRef(false);
+  const seleccionAplicada = useRef(false);
 
   useEffect(() => {
     const guardado = localStorage.getItem(CLAVE);
@@ -208,6 +214,13 @@ export function PanelEtiquetas({
     }
     listo.current = true;
   }, []);
+
+  useEffect(() => {
+    if (seleccionAplicada.current || piezasIniciales.length === 0) return;
+    seleccionAplicada.current = true;
+    const validas = new Set(unidades.map((unidad) => unidad.id));
+    setSeleccion(new Set(piezasIniciales.filter((id) => validas.has(id))));
+  }, [piezasIniciales, unidades]);
 
   useEffect(() => {
     if (!listo.current) return;
@@ -245,9 +258,11 @@ export function PanelEtiquetas({
     });
   }, [categoria, codigo, color, desde, hasta, lote, modelo, talle, unidades]);
 
+  const ordenadas = useMemo(() => [...visibles].sort(compararOrden(orden)), [orden, visibles]);
+
   const elegidas = useMemo(
-    () => unidades.filter((unidad) => seleccion.has(unidad.id)).sort((a, b) => a.codigo - b.codigo),
-    [seleccion, unidades],
+    () => unidades.filter((unidad) => seleccion.has(unidad.id)).sort(compararOrden(orden)),
+    [orden, seleccion, unidades],
   );
 
   const grilla = medidas(diseno);
@@ -367,7 +382,7 @@ export function PanelEtiquetas({
         .hoja { margin-bottom: 6mm; box-shadow: 0 8px 24px rgba(36, 28, 84, 0.08); }
         @media print {
           @page { size: ${pagina}; margin: 0; }
-          html, body, body > div, body > div > div, main {
+          html, body, body > div, body > div > div, main, .rejilla-etiquetas {
             height: auto !important;
             max-height: none !important;
             overflow: visible !important;
@@ -376,6 +391,7 @@ export function PanelEtiquetas({
             border-radius: 0 !important;
             padding: 0 !important;
             margin: 0 !important;
+            display: block !important;
           }
           aside, .no-imprimir { display: none !important; }
           .solo-impresion { display: block !important; }
@@ -385,15 +401,16 @@ export function PanelEtiquetas({
       `}</style>
 
       <div className="no-imprimir">
-        <h1 className="text-3xl font-semibold tracking-tight">Etiquetas</h1>
-        <p className="mt-1 text-sm text-muted">Cada unidad conserva su código. Imprimir no cambia el stock.</p>
+        <h1 className="text-2xl font-semibold tracking-tight">Etiquetas</h1>
+        <p className="mt-1 text-sm text-muted">Cada unidad conserva su código. Imprimir es opcional y no cambia el stock.</p>
+      </div>
 
-        <div className="mt-4">
-          <LectorCodigo onCodigo={alEscanear} />
-          {aviso ? <p role="alert" className="mt-2 text-sm text-[#8E2424]">{aviso}</p> : null}
-        </div>
+      <div className="rejilla-etiquetas mt-3 md:grid md:grid-cols-[minmax(0,13fr)_minmax(16rem,7fr)] md:items-start md:gap-4">
+      <div className="no-imprimir min-w-0">
+        <LectorCodigo onCodigo={alEscanear} />
+        {aviso ? <p role="alert" className="mt-2 text-sm text-[#8E2424]">{aviso}</p> : null}
 
-        <div className="mt-4 grid grid-cols-2 gap-2 md:grid-cols-4">
+        <div className="mt-3 grid grid-cols-2 gap-2">
           <label className="min-w-0">
             <span className="mb-1 block text-xs text-muted">Código</span>
             <input value={codigo} onChange={(evento) => setCodigo(evento.target.value)} className={campo} inputMode="numeric" />
@@ -402,52 +419,105 @@ export function PanelEtiquetas({
             <span className="mb-1 block text-xs text-muted">Modelo</span>
             <input value={modelo} onChange={(evento) => setModelo(evento.target.value)} className={campo} />
           </label>
-          <label className="min-w-0">
-            <span className="mb-1 block text-xs text-muted">Categoría</span>
-            <select value={categoria} onChange={(evento) => setCategoria(evento.target.value)} className={campo}>
-              <option value="">Todas</option>
-              {categorias.map((item) => <option key={item}>{item}</option>)}
-            </select>
-          </label>
-          <label className="min-w-0">
-            <span className="mb-1 block text-xs text-muted">Talle</span>
-            <select value={talle} onChange={(evento) => setTalle(evento.target.value)} className={campo}>
-              <option value="">Todos</option>
-              {talles.map((item) => <option key={item}>{item}</option>)}
-            </select>
-          </label>
-          <label className="min-w-0">
-            <span className="mb-1 block text-xs text-muted">Color</span>
-            <select value={color} onChange={(evento) => setColor(evento.target.value)} className={campo}>
-              <option value="">Todos</option>
-              {colores.map((item) => <option key={item}>{item}</option>)}
-            </select>
-          </label>
-          <label className="min-w-0">
-            <span className="mb-1 block text-xs text-muted">Ingreso desde</span>
-            <input type="date" value={desde} onChange={(evento) => setDesde(evento.target.value)} className={campo} />
-          </label>
-          <label className="min-w-0">
-            <span className="mb-1 block text-xs text-muted">Ingreso hasta</span>
-            <input type="date" value={hasta} onChange={(evento) => setHasta(evento.target.value)} className={campo} />
-          </label>
-          <label className="min-w-0">
-            <span className="mb-1 block text-xs text-muted">Lote</span>
-            <select value={lote} onChange={(evento) => setLote(evento.target.value)} className={campo}>
-              <option value="">Todos</option>
-              {lotes.map((item) => <option key={item.id} value={item.id}>{item.texto}</option>)}
-            </select>
-          </label>
         </div>
 
-        <div className="mt-4 flex flex-wrap gap-2">
-          <button type="button" aria-pressed={formatoActivo(50, 30)} onClick={() => aplicarFormato(50, 30)} className={`min-h-10 rounded-full px-3 text-sm font-medium ${formatoActivo(50, 30) ? 'bg-[#32275F] text-white' : 'bg-white text-[#32275F]'}`}>50 × 30 mm</button>
-          <button type="button" aria-pressed={formatoActivo(60, 40)} onClick={() => aplicarFormato(60, 40)} className={`min-h-10 rounded-full px-3 text-sm font-medium ${formatoActivo(60, 40) ? 'bg-[#32275F] text-white' : 'bg-white text-[#32275F]'}`}>60 × 40 mm</button>
-          <button type="button" aria-pressed={formatoActivo(40, 60)} onClick={() => aplicarFormato(40, 60)} className={`min-h-10 rounded-full px-3 text-sm font-medium ${formatoActivo(40, 60) ? 'bg-[#32275F] text-white' : 'bg-white text-[#32275F]'}`}>40 × 60 mm</button>
-          <button type="button" aria-pressed={diseno.soporte === 'a4'} onClick={() => cambiar({ soporte: 'a4' })} className={`min-h-10 rounded-full px-3 text-sm font-medium ${diseno.soporte === 'a4' ? 'bg-[#32275F] text-white' : 'bg-white text-[#32275F]'}`}>Hoja A4</button>
+        <details className="mt-2">
+          <summary className="flex min-h-11 cursor-pointer list-none items-center text-sm font-medium text-[#32275F]">Más filtros</summary>
+          <div className="grid grid-cols-2 gap-2">
+            <label className="min-w-0">
+              <span className="mb-1 block text-xs text-muted">Categoría</span>
+              <select value={categoria} onChange={(evento) => setCategoria(evento.target.value)} className={campo}>
+                <option value="">Todas</option>
+                {categorias.map((item) => <option key={item}>{item}</option>)}
+              </select>
+            </label>
+            <label className="min-w-0">
+              <span className="mb-1 block text-xs text-muted">Talle</span>
+              <select value={talle} onChange={(evento) => setTalle(evento.target.value)} className={campo}>
+                <option value="">Todos</option>
+                {talles.map((item) => <option key={item}>{item}</option>)}
+              </select>
+            </label>
+            <label className="min-w-0">
+              <span className="mb-1 block text-xs text-muted">Color</span>
+              <select value={color} onChange={(evento) => setColor(evento.target.value)} className={campo}>
+                <option value="">Todos</option>
+                {colores.map((item) => <option key={item}>{item}</option>)}
+              </select>
+            </label>
+            <label className="min-w-0">
+              <span className="mb-1 block text-xs text-muted">Lote</span>
+              <select value={lote} onChange={(evento) => setLote(evento.target.value)} className={campo}>
+                <option value="">Todos</option>
+                {lotes.map((item) => <option key={item.id} value={item.id}>{item.texto}</option>)}
+              </select>
+            </label>
+            <label className="min-w-0">
+              <span className="mb-1 block text-xs text-muted">Ingreso desde</span>
+              <input type="date" value={desde} onChange={(evento) => setDesde(evento.target.value)} className={campo} />
+            </label>
+            <label className="min-w-0">
+              <span className="mb-1 block text-xs text-muted">Ingreso hasta</span>
+              <input type="date" value={hasta} onChange={(evento) => setHasta(evento.target.value)} className={campo} />
+            </label>
+          </div>
+        </details>
+
+        <div className="mt-3 flex flex-wrap items-center gap-2">
+          <SelectorOrden valor={orden} onChange={setOrden} />
+          <button type="button" onClick={marcarVisibles} className="min-h-11 rounded-full bg-white px-4 text-sm font-medium text-[#32275F]">
+            {visibles.length > 0 && visibles.every((unidad) => seleccion.has(unidad.id)) ? 'Quitar visibles' : 'Elegir visibles'}
+          </button>
+          <button type="button" onClick={() => setSeleccion(new Set())} className="min-h-11 rounded-full bg-white px-4 text-sm font-medium text-[#32275F]">Limpiar</button>
         </div>
 
-        <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-5">
+        <ul className="mt-3 flex flex-col gap-1.5 overflow-x-hidden">
+          {ordenadas.map((unidad) => (
+            <li key={unidad.id} className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-2 rounded-xl bg-white px-2 py-1.5">
+              <input
+                type="checkbox"
+                checked={seleccion.has(unidad.id)}
+                onChange={() => marcar(unidad.id)}
+                aria-label={`Elegir ${unidad.codigo}`}
+                className="h-6 w-6 accent-[#6D5BD0]"
+              />
+              <span className="min-w-0">
+                <span className="block truncate text-sm font-medium">#{unidad.codigo} · {unidad.nombre}</span>
+                <span className="block truncate text-xs text-muted">{unidad.talle} · {unidad.color} · {fechaCorta(unidad.fecha)}</span>
+              </span>
+              <button type="button" onClick={() => prepararImpresion([unidad.id])} className="min-h-11 rounded-full px-3 text-sm font-medium text-[#32275F]">
+                Imprimir
+              </button>
+            </li>
+          ))}
+          {ordenadas.length === 0 ? <li className="rounded-xl bg-white px-3 py-4 text-sm text-muted">Ninguna unidad coincide con ese filtro.</li> : null}
+        </ul>
+      </div>
+
+      <div className="mt-4 min-w-0 md:sticky md:top-0 md:mt-0 md:max-h-[calc(100dvh-2.5rem)] md:overflow-y-auto">
+        <div className="no-imprimir">
+        <div className="md:sticky md:top-0 md:z-10 md:bg-[#F6F3FC] md:pb-2">
+          <h2 className="text-base font-semibold">Vista previa</h2>
+          <div ref={marco} className="mt-2 overflow-hidden">
+            <div style={{ height: elegidas.length === 0 ? undefined : altoPreview }}>
+              {elegidas.length === 0 ? (
+                <p className="text-sm text-muted">Elegí una o varias unidades para ver la etiqueta.</p>
+              ) : (
+                <div ref={contenido} style={{ width: `${anchoHoja}mm`, transform: `scale(${escala})`, transformOrigin: 'top left' }}>
+                  {bloques}
+                </div>
+              )}
+            </div>
+          </div>
+        </div>
+        <div className="mt-3 flex flex-wrap gap-2">
+          <button type="button" aria-pressed={formatoActivo(50, 30)} onClick={() => aplicarFormato(50, 30)} className={`min-h-11 rounded-full px-3 text-sm font-medium ${formatoActivo(50, 30) ? 'bg-[#32275F] text-white' : 'bg-white text-[#32275F]'}`}>50 × 30 mm</button>
+          <button type="button" aria-pressed={formatoActivo(60, 40)} onClick={() => aplicarFormato(60, 40)} className={`min-h-11 rounded-full px-3 text-sm font-medium ${formatoActivo(60, 40) ? 'bg-[#32275F] text-white' : 'bg-white text-[#32275F]'}`}>60 × 40 mm</button>
+          <button type="button" aria-pressed={formatoActivo(40, 60)} onClick={() => aplicarFormato(40, 60)} className={`min-h-11 rounded-full px-3 text-sm font-medium ${formatoActivo(40, 60) ? 'bg-[#32275F] text-white' : 'bg-white text-[#32275F]'}`}>40 × 60 mm</button>
+          <button type="button" aria-pressed={diseno.soporte === 'a4'} onClick={() => cambiar({ soporte: 'a4' })} className={`min-h-11 rounded-full px-3 text-sm font-medium ${diseno.soporte === 'a4' ? 'bg-[#32275F] text-white' : 'bg-white text-[#32275F]'}`}>Hoja A4</button>
+        </div>
+
+        <div className="mt-3 grid grid-cols-2 gap-2">
           <label className="min-w-0 text-xs text-muted">Ancho (mm)
             <input type="number" min={25} max={120} value={diseno.ancho} onChange={(evento) => cambiar({ ancho: acotar(evento.target.value, 25, 120, diseno.ancho) })} className={`${campo} mt-1`} />
           </label>
@@ -481,7 +551,7 @@ export function PanelEtiquetas({
               type="button"
               aria-pressed={diseno[clave]}
               onClick={() => cambiar({ [clave]: !diseno[clave] })}
-              className={`min-h-10 rounded-full px-3 text-sm ${diseno[clave] ? 'bg-[#6D5BD0] text-white' : 'bg-white text-[#32275F]'}`}
+              className={`min-h-11 rounded-full px-3 text-sm ${diseno[clave] ? 'bg-[#6D5BD0] text-white' : 'bg-white text-[#32275F]'}`}
             >
               {etiqueta}
             </button>
@@ -498,11 +568,7 @@ export function PanelEtiquetas({
           <p className="mt-3 text-sm text-[#8A5A12]">Esta medida no entra en una hoja A4 con el margen elegido.</p>
         ) : null}
 
-        <div className="mt-4 flex flex-wrap items-center gap-2">
-          <button type="button" onClick={marcarVisibles} className="min-h-11 rounded-full bg-white px-4 text-sm font-medium text-[#32275F]">
-            {visibles.length > 0 && visibles.every((unidad) => seleccion.has(unidad.id)) ? 'Quitar visibles' : 'Elegir visibles'}
-          </button>
-          <button type="button" onClick={() => setSeleccion(new Set())} className="min-h-11 rounded-full bg-white px-4 text-sm font-medium text-[#32275F]">Limpiar</button>
+        <div className="mt-3 flex flex-wrap gap-2">
           <button
             type="button"
             disabled={!lote}
@@ -520,44 +586,10 @@ export function PanelEtiquetas({
             Imprimir {elegidas.length === 1 ? 'etiqueta' : `${elegidas.length} etiquetas`}
           </button>
         </div>
-
-        <ul className="mt-4 flex max-h-80 flex-col gap-1.5 overflow-y-auto overflow-x-hidden">
-          {visibles.map((unidad) => (
-            <li key={unidad.id} className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-2 rounded-xl bg-white px-2 py-1.5">
-              <input
-                type="checkbox"
-                checked={seleccion.has(unidad.id)}
-                onChange={() => marcar(unidad.id)}
-                aria-label={`Elegir ${unidad.codigo}`}
-                className="h-5 w-5 accent-[#6D5BD0]"
-              />
-              <span className="min-w-0">
-                <span className="block truncate text-sm font-medium">#{unidad.codigo} · {unidad.nombre}</span>
-                <span className="block truncate text-xs text-muted">{unidad.talle} · {unidad.color} · {fechaCorta(unidad.fecha)}</span>
-              </span>
-              <button type="button" onClick={() => prepararImpresion([unidad.id])} className="min-h-10 rounded-full px-3 text-sm font-medium text-[#32275F]">
-                Imprimir
-              </button>
-            </li>
-          ))}
-          {visibles.length === 0 ? <li className="rounded-xl bg-white px-3 py-4 text-sm text-muted">Ninguna unidad coincide con ese filtro.</li> : null}
-        </ul>
-
-        <h2 className="mt-6 text-lg font-semibold">Vista previa</h2>
-      </div>
-
-      <div ref={marco} className="no-imprimir mt-3 overflow-hidden">
-        <div style={{ height: elegidas.length === 0 ? undefined : altoPreview }}>
-          {elegidas.length === 0 ? (
-            <p className="text-sm text-muted">Elegí una o varias unidades para ver la etiqueta.</p>
-          ) : (
-            <div ref={contenido} style={{ width: `${anchoHoja}mm`, transform: `scale(${escala})`, transformOrigin: 'top left' }}>
-              {bloques}
-            </div>
-          )}
         </div>
+        <div className="solo-impresion">{bloques}</div>
       </div>
-      <div className="solo-impresion">{bloques}</div>
+      </div>
     </div>
   );
 }

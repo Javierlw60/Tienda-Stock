@@ -4,6 +4,8 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useMemo, useState } from 'react';
 import { LectorCodigo } from '@/components/lector-codigo';
+import { SelectorOrden } from '@/components/selector-orden';
+import { compararOrden, type OrdenLista } from '@/lib/listas/orden';
 import { FotoAmpliable } from '@/components/visor-foto';
 import { pesos } from '@/lib/inventario/formato';
 import { AYUDA_ROTACION, rotacion, type NivelRotacion } from '@/lib/inventario/rotacion';
@@ -69,8 +71,7 @@ export function InventarioVista({ prendas, umbral }: { prendas: PrendaVista[]; u
   const [antiguedad, setAntiguedad] = useState('');
   const [minimo, setMinimo] = useState('');
   const [maximo, setMaximo] = useState('');
-  const [orden, setOrden] = useState<'codigo' | 'nombre' | 'precio' | 'fecha'>('codigo');
-  const [direccion, setDireccion] = useState<'asc' | 'desc'>('asc');
+  const [orden, setOrden] = useState<OrdenLista>('nombre-asc');
   const [pagina, setPagina] = useState(0);
   const [filtros, setFiltros] = useState(false);
   const [aviso, setAviso] = useState<string | null>(null);
@@ -113,15 +114,7 @@ export function InventarioVista({ prendas, umbral }: { prendas: PrendaVista[]; u
     });
   }, [antiguedad, categoria, color, disponibilidad, maximo, minimo, prendas, talle, texto, umbral]);
 
-  const ordenadas = useMemo(() => {
-    const copia = [...filtradas];
-    copia.sort((a, b) => {
-      const base =
-        orden === 'nombre' ? a.nombre.localeCompare(b.nombre, 'es') : orden === 'precio' ? a.precio - b.precio : orden === 'fecha' ? a.fecha.localeCompare(b.fecha) : a.codigo - b.codigo;
-      return direccion === 'asc' ? base : -base;
-    });
-    return copia;
-  }, [direccion, filtradas, orden]);
+  const ordenadas = useMemo(() => [...filtradas].sort(compararOrden(orden)), [filtradas, orden]);
 
   const grupos = useMemo(() => {
     const mapa = new Map<string, PrendaVista[]>();
@@ -142,12 +135,21 @@ export function InventarioVista({ prendas, umbral }: { prendas: PrendaVista[]; u
     setPagina(0);
   }
 
-  function ordenar(columna: typeof orden) {
-    if (orden === columna) setDireccion((actual) => (actual === 'asc' ? 'desc' : 'asc'));
-    else {
-      setOrden(columna);
-      setDireccion('asc');
-    }
+  function ordenar(columna: 'nombre' | 'codigo' | 'precio' | 'fecha') {
+    setPagina(0);
+    setOrden((actual) => {
+      if (columna === 'nombre') return actual === 'nombre-asc' ? 'nombre-desc' : 'nombre-asc';
+      if (columna === 'codigo') return actual === 'codigo-asc' ? 'codigo-desc' : 'codigo-asc';
+      if (columna === 'precio') return actual === 'precio-asc' ? 'precio-desc' : 'precio-asc';
+      return actual === 'ingreso-reciente' ? 'ingreso-antiguo' : 'ingreso-reciente';
+    });
+  }
+
+  function marca(columna: 'nombre' | 'codigo' | 'precio' | 'fecha') {
+    if (columna === 'nombre') return orden === 'nombre-asc' ? ' ↑' : orden === 'nombre-desc' ? ' ↓' : '';
+    if (columna === 'codigo') return orden === 'codigo-asc' ? ' ↑' : orden === 'codigo-desc' ? ' ↓' : '';
+    if (columna === 'precio') return orden === 'precio-asc' ? ' ↑' : orden === 'precio-desc' ? ' ↓' : '';
+    return orden === 'ingreso-antiguo' ? ' ↑' : orden === 'ingreso-reciente' ? ' ↓' : '';
   }
 
   const campo = 'min-h-11 rounded-xl border border-[#E4DEF5] bg-white px-3 text-sm';
@@ -177,6 +179,7 @@ export function InventarioVista({ prendas, umbral }: { prendas: PrendaVista[]; u
         <Link href="/app/ingreso" className="inline-flex min-h-11 items-center rounded-full bg-[#6D5BD0] px-4 text-sm font-medium text-white">
           Nueva prenda
         </Link>
+        <SelectorOrden valor={orden} onChange={(valor) => { setOrden(valor); setPagina(0); }} />
         <button type="button" className="min-h-11 rounded-full border border-[#E4DEF5] bg-white px-4 text-sm lg:hidden" aria-expanded={filtros} onClick={() => setFiltros((valor) => !valor)}>
           Filtros
         </button>
@@ -268,7 +271,7 @@ export function InventarioVista({ prendas, umbral }: { prendas: PrendaVista[]; u
                   ] as const).map(([columna, etiqueta]) => (
                     <th key={columna} className="px-4 py-3 font-medium">
                       <button type="button" className="min-h-10" onClick={() => ordenar(columna)}>
-                        {etiqueta}{orden === columna ? (direccion === 'asc' ? ' ↑' : ' ↓') : ''}
+                        {etiqueta}{marca(columna)}
                       </button>
                     </th>
                   ))}

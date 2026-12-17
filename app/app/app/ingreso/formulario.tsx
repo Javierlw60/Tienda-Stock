@@ -62,6 +62,7 @@ export function FormularioIngreso({
   const [clave, setClave] = useState(() => crypto.randomUUID());
   const [aviso, setAviso] = useState<string | null>(null);
   const [enlace, setEnlace] = useState<string | null>(null);
+  const [etiquetas, setEtiquetas] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [guardando, setGuardando] = useState(false);
 
@@ -202,6 +203,7 @@ export function FormularioIngreso({
     setClave(crypto.randomUUID());
     setAviso(codigos.length > 1 ? `Ingresaste ${codigos.map((codigo) => `#${codigo}`).join(', ')}.` : `Ingresaste #${codigos[0]}.`);
     setEnlace(cuerpo.piezaIds?.[0] ? `/app/stock/${cuerpo.piezaIds[0]}` : '/app/stock');
+    setEtiquetas(cuerpo.piezaIds?.length ? `/app/etiquetas?piezas=${cuerpo.piezaIds.join(',')}` : null);
     document.querySelector('main')?.scrollTo({ top: 0, behavior: 'smooth' });
   }
 
@@ -214,6 +216,14 @@ export function FormularioIngreso({
             <Link href={enlace} className="font-medium text-[#32275F] underline">
               Ver ficha
             </Link>
+          )}
+          {etiquetas && (
+            <>
+              {' '}
+              <Link href={etiquetas} className="font-medium text-[#32275F] underline">
+                Imprimir etiquetas
+              </Link>
+            </>
           )}
         </p>
       )}
