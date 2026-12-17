@@ -1,9 +1,9 @@
 'use client';
 
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { useRouter } from 'next/navigation';
+import { useRouter, useSearchParams } from 'next/navigation';
 import { FotoPrenda } from '@/components/foto-prenda';
-import { LectorCodigo } from '@/components/lector-codigo';
+import { LectorCodigo, type ConfirmacionLectura } from '@/components/lector-codigo';
 import { SelectorOrden } from '@/components/selector-orden';
 import { compararOrden, type OrdenLista } from '@/lib/listas/orden';
 import { estadoDeCodigo } from '@/lib/etiquetas/consulta';
@@ -286,14 +286,17 @@ export function Puesto({ prendas, responsable, puedeDescontar }: { prendas: Pren
   const [descuentoValor, setDescuentoValor] = useState('');
   const [cobro, setCobro] = useState<Cobro>(null);
   const [editor, setEditor] = useState<string | null>(null);
-  const [vista, setVista] = useState<'productos' | 'cobro'>('productos');
+  const parametros = useSearchParams();
+  const vista = parametros.get('cobro') === '1' ? 'cobro' : 'productos';
   const [filtros, setFiltros] = useState(false);
   const [pantallaBaja, setPantallaBaja] = useState(false);
   const [resumen, setResumen] = useState(false);
+  const [avisoEscaneo, setAvisoEscaneo] = useState<ConfirmacionLectura | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [enviando, setEnviando] = useState(false);
-  const listaRef = useRef<HTMLElement>(null);
   const scrollLista = useRef(0);
+  const carritoRef = useRef(carrito);
+  carritoRef.current = carrito;
   const confirmarRef = useRef<HTMLButtonElement>(null);
   const [acercar, setAcercar] = useState(0);
 
@@ -311,8 +314,6 @@ export function Puesto({ prendas, responsable, puedeDescontar }: { prendas: Pren
   );
 
   useEffect(() => {
-    const volver = () => setVista('productos');
-    window.addEventListener('popstate', volver);
     const vistaVisual = window.visualViewport;
     const ajustarTeclado = () => {
       if (!vistaVisual) return;
@@ -327,7 +328,6 @@ export function Puesto({ prendas, responsable, puedeDescontar }: { prendas: Pren
     vistaVisual?.addEventListener('resize', ajustarTeclado);
     vistaVisual?.addEventListener('scroll', ajustarTeclado);
     return () => {
-      window.removeEventListener('popstate', volver);
       vistaVisual?.removeEventListener('resize', ajustarTeclado);
       vistaVisual?.removeEventListener('scroll', ajustarTeclado);
       document.documentElement.style.removeProperty('--teclado');
@@ -336,7 +336,10 @@ export function Puesto({ prendas, responsable, puedeDescontar }: { prendas: Pren
   }, []);
 
   useEffect(() => {
-    if (vista === 'productos' && listaRef.current) listaRef.current.scrollTop = scrollLista.current;
+    const main = document.querySelector('main');
+    if (!main) return;
+    if (vista === 'productos') main.scrollTop = scrollLista.current;
+    else main.scrollTop = 0;
   }, [vista]);
 
   const cuentas = useMemo(() => {
@@ -372,16 +375,29 @@ export function Puesto({ prendas, responsable, puedeDescontar }: { prendas: Pren
       return recibido !== null && recibido >= linea.aplicado;
     });
 
+  function detallePrenda(prenda: PrendaCaja) {
+    const talle = prenda.talle || 'Sin talle';
+    const color = prenda.color ? prenda.color.charAt(0).toLocaleUpperCase('es-AR') + prenda.color.slice(1) : 'Sin color';
+    return `${prenda.nombre} · ${talle} · ${color}`;
+  }
+
   function agregar(prenda: PrendaCaja) {
-    let repetida = false;
-    setCarrito((actual) => {
-      if (actual.some((linea) => linea.prenda.id === prenda.id)) {
-        repetida = true;
-        return actual;
-      }
-      return [...actual, { prenda, tipo: 'ninguno', valor: '' }];
+    if (carritoRef.current.some((linea) => linea.prenda.id === prenda.id)) {
+      setAvisoEscaneo({
+        titulo: `Ya estaba: #${prenda.codigo}`,
+        detalle: detallePrenda(prenda),
+      });
+      setError(`La unidad ${prenda.codigo} ya está en el carrito.`);
+      return;
+    }
+    const siguiente = [...carritoRef.current, { prenda, tipo: 'ninguno' as const, valor: '' }];
+    carritoRef.current = siguiente;
+    setCarrito(siguiente);
+    setAvisoEscaneo({
+      titulo: `Agregado: #${prenda.codigo}`,
+      detalle: detallePrenda(prenda),
     });
-    setError(repetida ? `La unidad ${prenda.codigo} ya está en el carrito.` : null);
+    setError(null);
   }
 
   function mostrarConfirmacion() {
@@ -389,40 +405,41 @@ export function Puesto({ prendas, responsable, puedeDescontar }: { prendas: Pren
   }
 
   useEffect(() => {
-    if (acercar === 0) return;
-    const ir = () => {
-      const caja = confirmarRef.current?.parentElement;
-      if (caja) caja.scrollTop = caja.scrollHeight;
-    };
-    ir();
-    const id = window.setTimeout(ir, 60);
+    if (acercar === 0 || !puedeConfirmar()) return;
+    const id = window.setTimeout(() => {
+      confirmarRef.current?.scrollIntoView({ block: 'end', behavior: 'smooth' });
+    }, 80);
     return () => window.clearTimeout(id);
   }, [acercar]);
 
   function abrirCobro() {
     if (carrito.length === 0) return;
-    scrollLista.current = listaRef.current?.scrollTop ?? 0;
-    setVista('cobro');
-    if (window.history.state?.ventas !== 'cobro') window.history.pushState({ ventas: 'cobro' }, '');
+    setError(null);
+    scrollLista.current = document.querySelector('main')?.scrollTop ?? 0;
+    const url = new URL(window.location.href);
+    url.searchParams.set('cobro', '1');
+    router.push(`${url.pathname}${url.search}`);
   }
 
   function volverAlCatalogo() {
-    setVista('productos');
-    if (window.history.state?.ventas === 'cobro') window.history.back();
+    if (parametros.get('cobro') === '1') router.back();
   }
 
   function vaciarVenta() {
+    carritoRef.current = [];
     setCarrito([]);
     setCobro(null);
     setEditor(null);
     setError(null);
+    setAvisoEscaneo(null);
     setResumen(false);
     clave.current = crypto.randomUUID();
     volverAlCatalogo();
   }
 
   function quitar(id: string) {
-    const siguiente = carrito.filter((linea) => linea.prenda.id !== id);
+    const siguiente = carritoRef.current.filter((linea) => linea.prenda.id !== id);
+    carritoRef.current = siguiente;
     setCarrito(siguiente);
     setEditor((actual) => (actual === id ? null : actual));
     if (siguiente.length === 0) vaciarVenta();
@@ -449,7 +466,7 @@ export function Puesto({ prendas, responsable, puedeDescontar }: { prendas: Pren
       return;
     }
     setCobro({ tipo: 'unico', medio });
-    requestAnimationFrame(mostrarConfirmacion);
+    mostrarConfirmacion();
   }
 
   function puedeConfirmar() {
@@ -513,7 +530,7 @@ export function Puesto({ prendas, responsable, puedeDescontar }: { prendas: Pren
   };
 
   return (
-    <div className="flex min-h-0 w-full flex-1 flex-col overflow-hidden">
+    <div className="flex w-full flex-col lg:min-h-0 lg:flex-1 lg:overflow-hidden">
       <header className="shrink-0">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
@@ -527,7 +544,7 @@ export function Puesto({ prendas, responsable, puedeDescontar }: { prendas: Pren
         </div>
         <div className={`${vista === 'cobro' ? 'hidden lg:block' : ''}`}>
           <div className="mt-2 grid gap-2 [@media(max-height:540px)]:mt-1 [@media(max-height:540px)]:grid-cols-2">
-            <LectorCodigo onCodigo={(codigo) => void buscarCodigo(codigo)} />
+            <LectorCodigo onCodigo={(codigo) => void buscarCodigo(codigo)} confirmacion={avisoEscaneo} />
             <label className="block min-w-0">
               <span className="sr-only">Buscar por nombre</span>
               <input
@@ -567,8 +584,8 @@ export function Puesto({ prendas, responsable, puedeDescontar }: { prendas: Pren
         </div>
       </header>
 
-      <div className="mt-2 grid h-0 min-h-0 flex-1 grid-rows-[minmax(0,1fr)] gap-3 lg:grid-cols-[minmax(0,1.2fr)_minmax(18rem,0.8fr)]">
-        <section ref={listaRef} className={`${vista === 'cobro' ? 'hidden lg:block' : ''} h-full min-h-0 overflow-y-auto overflow-x-hidden`}>
+      <div className="mt-2 flex flex-col gap-3 lg:grid lg:h-0 lg:min-h-0 lg:flex-1 lg:grid-rows-[minmax(0,1fr)] lg:grid-cols-[minmax(0,1.2fr)_minmax(18rem,0.8fr)] lg:overflow-hidden">
+        <section className={`${vista === 'cobro' ? 'hidden lg:block' : ''} ${resumen ? 'pb-64' : 'pb-28'} lg:h-full lg:min-h-0 lg:overflow-y-auto lg:overflow-x-hidden lg:pb-0`}>
           <ul className="grid grid-cols-1 gap-1.5 md:grid-cols-2">
             {gruposVisibles.map((grupo) => {
               const ocupadas = new Set(carrito.map((linea) => linea.prenda.id));
@@ -589,14 +606,15 @@ export function Puesto({ prendas, responsable, puedeDescontar }: { prendas: Pren
                       }
                       agregar(unidad);
                     }}
-                    className="flex w-full min-w-0 items-center gap-2 rounded-xl bg-white px-2 py-1.5 text-left disabled:opacity-50"
+                    className={`flex w-full min-w-0 items-center gap-2 rounded-xl px-2 py-1.5 text-left disabled:opacity-100 ${restantes === 0 ? 'bg-[#E4DFF8] ring-2 ring-[#32275F]' : enVenta > 0 ? 'bg-[#F4F1FF] ring-2 ring-[#6D5BD0]' : 'bg-white'}`}
                   >
                     <FotoPrenda src={foto} />
                     <span className="min-w-0 flex-1">
                       <span className="block truncate text-sm font-medium">{muestra.nombre}</span>
-                      <span className="block truncate text-xs text-muted">{muestra.talle || 'Sin talle'} · {muestra.color ? muestra.color.charAt(0).toLocaleUpperCase('es-AR') + muestra.color.slice(1) : 'Sin color'}</span>
-                      <span className="block truncate text-xs text-muted">Stock: {grupo.unidades.length} {grupo.unidades.length === 1 ? 'unidad' : 'unidades'}{enVenta > 0 ? ` · En esta venta ${enVenta} · Quedan ${restantes}` : ''}</span>
-                      {grupo.unidades.length > 1 ? <span className="block truncate text-xs text-muted">{referenciaCodigos(grupo.unidades.map((unidad) => unidad.codigo))}</span> : <span className="block truncate text-xs text-muted">#{muestra.codigo}</span>}
+                      <span className="block text-xs leading-4 text-muted">{muestra.talle || 'Sin talle'} · {muestra.color ? muestra.color.charAt(0).toLocaleUpperCase('es-AR') + muestra.color.slice(1) : 'Sin color'}</span>
+                      <span className="block text-xs leading-4 text-[#32275F]">Stock: {grupo.unidades.length}</span>
+                      <span className="block text-xs leading-4 text-[#32275F]">En esta venta: {enVenta} · Restantes: {restantes}</span>
+                      <span className="block text-xs leading-4 text-muted">{referenciaCodigos(grupo.unidades.map((unidad) => unidad.codigo))}</span>
                     </span>
                     <span className="shrink-0 text-right text-sm font-semibold">{pesos(muestra.precio)}<span className="block text-[10px] font-normal text-muted">por unidad</span></span>
                   </button>
@@ -607,7 +625,7 @@ export function Puesto({ prendas, responsable, puedeDescontar }: { prendas: Pren
           {gruposVisibles.length === 0 && <p className="py-6 text-sm text-muted">Ninguna unidad disponible coincide.</p>}
         </section>
 
-        <section className={`${vista === 'productos' ? 'hidden lg:flex' : 'flex'} h-full min-h-0 flex-col overflow-hidden rounded-2xl bg-white shadow-[0_8px_24px_rgba(50,39,95,0.06)]`} style={{ paddingBottom: 'var(--teclado, 0px)' }}>
+        <section className={`${vista === 'productos' ? 'hidden lg:flex' : 'flex'} flex-col rounded-2xl bg-white shadow-[0_8px_24px_rgba(50,39,95,0.06)] lg:h-full lg:min-h-0 lg:overflow-y-auto`} style={{ paddingBottom: 'var(--teclado, 0px)' }}>
           <div className="flex shrink-0 items-center justify-between px-3 pt-2 lg:hidden">
             <button type="button" onClick={volverAlCatalogo} className="min-h-10 text-sm font-medium text-[#32275F]">← Productos</button>
             <button type="button" onClick={vaciarVenta} className="min-h-10 text-sm text-[#8E2424]">Vaciar</button>
@@ -616,7 +634,7 @@ export function Puesto({ prendas, responsable, puedeDescontar }: { prendas: Pren
             <h2 className="text-sm font-semibold">Cobro</h2>
             <button type="button" onClick={vaciarVenta} className="min-h-10 text-sm font-medium text-[#32275F]">Cancelar</button>
           </div>
-          <ul className="min-h-0 flex-1 overflow-y-auto px-3">
+          <ul className="px-3">
             {carrito.map((linea) => {
               const base = centavos(linea.prenda.precio);
               const descuento = descuentoDe(base, linea.tipo, linea.valor);
@@ -660,7 +678,7 @@ export function Puesto({ prendas, responsable, puedeDescontar }: { prendas: Pren
             })}
           </ul>
           {carrito.length === 0 && <p className="px-3 py-3 text-sm text-muted">Elegí una prenda.</p>}
-          <div className="max-h-[58%] min-h-0 shrink-0 overflow-y-auto border-t border-[#F0ECF7] px-3 py-2">
+          <div className="border-t border-[#F0ECF7] px-3 py-2 pb-[max(0.5rem,env(safe-area-inset-bottom))]">
             {carrito.length > 0 && (
               <div className="flex items-center justify-between gap-2 text-sm">
                 <span>Subtotal {pesos(textoImporte(cuentas.subtotal))}</span>
@@ -706,7 +724,7 @@ export function Puesto({ prendas, responsable, puedeDescontar }: { prendas: Pren
             {cobro?.tipo === 'efectivo' && (
               <div className="mt-2 space-y-1">
                 <p className="text-sm">Efectivo {pesos(textoImporte(cuentas.total))}</p>
-                <Campo id="efectivo-recibido" etiqueta="Efectivo recibido" valor={cobro.exacto ? importeNatural(cuentas.total) : cobro.recibido} alCambiar={(valor) => setCobro({ tipo: 'efectivo', recibido: valor, exacto: false })} alTerminar={() => { if (puedeConfirmar()) mostrarConfirmacion(); }} />
+                <Campo id="efectivo-recibido" etiqueta="Efectivo recibido" valor={cobro.exacto ? importeNatural(cuentas.total) : cobro.recibido} alCambiar={(valor) => setCobro({ tipo: 'efectivo', recibido: valor, exacto: false })} alTerminar={mostrarConfirmacion} />
                 <button type="button" onClick={() => setCobro({ tipo: 'efectivo', recibido: importeNatural(cuentas.total), exacto: true })} className="min-h-10 rounded-full bg-[#E7E2FF] px-3 text-sm font-semibold text-[#32275F]">Importe exacto</button>
                 {recibidoEfectivo !== null && vueltoUnico !== null && vueltoUnico >= 0 && (
                   <p className="text-sm">Recibido {pesos(textoImporte(recibidoEfectivo))} · Vuelto {pesos(textoImporte(vueltoUnico))}</p>
@@ -717,17 +735,17 @@ export function Puesto({ prendas, responsable, puedeDescontar }: { prendas: Pren
               </div>
             )}
             {cobro?.tipo === 'combinado' && (
-              <Combinado lineas={cobro.lineas} resuelto={resuelto} total={cuentas.total} saldo={saldoCombinado} alCambiar={(valor) => setCobro(valor)} alListo={() => { if (puedeConfirmar()) mostrarConfirmacion(); }} />
+              <Combinado lineas={cobro.lineas} resuelto={resuelto} total={cuentas.total} saldo={saldoCombinado} alCambiar={(valor) => setCobro(valor)} alListo={mostrarConfirmacion} />
             )}
             {error && <p role="alert" className="mt-2 rounded-xl bg-[#F8E8E8] px-3 py-2 text-sm text-[#8E2424]">{error}</p>}
-            <button ref={confirmarRef} type="button" disabled={!puedeConfirmar()} onClick={() => void confirmar()} className="mt-2 min-h-12 w-full rounded-full bg-[#32275F] text-base font-semibold text-white disabled:opacity-40">
+            <button ref={confirmarRef} type="button" disabled={!puedeConfirmar()} onClick={() => void confirmar()} className="mt-2 min-h-12 w-full scroll-mb-3 rounded-full bg-[#32275F] text-base font-semibold text-white disabled:opacity-40">
               {enviando ? 'Confirmando…' : 'Confirmar venta'}
             </button>
           </div>
         </section>
       </div>
 
-      <div className={`${vista === 'cobro' ? 'hidden' : ''} relative mt-2 shrink-0 lg:hidden`} style={{ paddingBottom: 'var(--teclado, 0px)' }}>
+      <div className={`${vista === 'cobro' ? 'hidden' : ''} sticky bottom-0 z-20 mt-2 bg-[#F6F3FC] lg:hidden`} style={{ paddingBottom: 'var(--teclado, 0px)' }}>
         {resumen && carrito.length > 0 && (
           <ul className="absolute inset-x-0 bottom-full mb-1 max-h-36 overflow-y-auto rounded-2xl bg-white px-3 py-2 text-sm shadow-[0_8px_24px_rgba(50,39,95,0.12)]">
             {carrito.map((linea, indice) => (

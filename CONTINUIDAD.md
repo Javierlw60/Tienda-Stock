@@ -2010,3 +2010,191 @@ USB ni del Samsung.
 - Umbrales de antigüedad configurables y el módulo Rotación y ofertas.
 
 No iniciar otra fase sin autorización.
+
+## Fase 4.4 — Estabilización comercial — 17/12/2026
+
+Rama `trabajo/04-4-estabilizacion-comercial`, creada desde `a4bc37d`. No se
+fusionó con `main`. No hubo migración. No se confirmaron ventas, no se
+tocaron el stock, la caja, las fotografías, Forma, Cloudflare ni el
+algoritmo Code 128.
+
+La revisión física en el ordenador y en el Samsung S26 Ultra, con la PWA
+instalada, mostró que varias correcciones de la fase 4.3 todavía fallaban
+durante el uso. Esta fase corrige esas causas. La comprobación de esta
+entrega es de laboratorio simulado. No declara validado el teléfono físico.
+
+### Causas
+
+La tarjeta de una variante solo cambiaba de fondo cuando ya no quedaban
+unidades para agregar. Con una de dos en el carrito, la prenda seguía
+viéndose libre. El renglón de stock era una sola línea recortada, y una
+variante con muchos códigos los repetía todos en la tarjeta.
+
+El video de la cámara vivía en una franja horizontal chica. En vertical
+quedaba una imagen alta con bandas negras a los costados. En horizontal
+el recuadro se iba a la izquierda. No había una guía para apoyar el código
+ni una confirmación que se entendiera si la lectura era instantánea.
+
+En ventas, el catálogo era un hijo con altura fija y desplazamiento propio
+dentro de una pantalla que ya ocupaban el encabezado, la caja, el buscador
+y los filtros. En horizontal esa altura útil llegaba a unos pocos píxeles.
+Abrir los filtros la reducía todavía más.
+
+El cobro repetía el mismo esquema: los artículos y el formulario tenían
+cada uno su propio desplazamiento, ambos cortados. En vertical el
+formulario de pago combinado se superponía a los artículos.
+
+Al elegir el segundo medio, la pantalla preguntaba si la venta ya se podía
+confirmar con el estado anterior, todavía sin ese medio. El desplazamiento
+apuntaba a un recuadro interno que no llegaba hasta el botón.
+
+Cobrar y la vista previa de etiquetas cambiaban la pantalla con
+`pushState`, fuera del historial de Next. El Atrás de Android salía a
+Dashboard, a Inventario o de la aplicación.
+
+En escritorio, cada etiqueta elegida se dibujaba ampliada una debajo de la
+otra, dentro de un panel fijo. Con tres o más, los controles quedaban
+debajo de ese listado y había dos barras de desplazamiento.
+
+### Ventas
+
+Hay tres estados visibles. Sin unidades en la venta, la tarjeta es blanca.
+Desde la primera unidad lleva fondo lila y borde. Cuando ya no se puede
+agregar otra, el borde queda más oscuro y el botón se deshabilita, sin
+apagar el nombre, la foto ni el precio. El texto queda en renglones
+cortos: stock, «En esta venta» y «Restantes». Si los códigos son
+consecutivos y hay más de dos, la tarjeta muestra el rango, por ejemplo
+«#1071 a #1080». Si no lo son y hay más de tres, muestra el primero, el
+último y la cantidad. El resumen del carrito sigue con el código real de
+cada unidad.
+
+Ese estado se actualiza al tocar, al escribir el código y al leerlo. Quitar
+una unidad vuelve al estado parcial. Vaciar o quitar la última deja el
+catálogo sin resaltados. Un código que ya está en el carrito avisa
+«Ya estaba» y no lo duplica. La misma lectura, mientras el código sigue
+frente a la cámara, se ignora durante un momento para no sumarla dos veces.
+Un código distinto entra enseguida.
+
+En el celular el módulo se recorre con el desplazamiento de la página. El
+encabezado de Venta, la caja, el buscador y los filtros salen de la zona
+visible. La barra de cantidad y Cobrar permanece abajo, y el final del
+catálogo puede subir por encima de ella. En horizontal bajo, el encabezado
+general de Tienda-Stock se compacta. En escritorio siguen las dos columnas,
+cada una con su propio desplazamiento.
+
+### Escáner
+
+Se conserva el lector anterior: `BarcodeDetector` y, si no está, ZXing. No
+se agregó una espera artificial. La cámara ocupa la pantalla, con el video
+en su proporción real, sin estirarlo ni rotarlo. Una guía horizontal queda
+centrada. Cerrar está siempre a la vista. Al reconocer un código, la
+pantalla dice, por ejemplo, «Agregado: #1026» y «Buzo gris · M · Gris», y
+el catálogo y el carrito se actualizan. Si el navegador informa enfoque
+continuo, se pide. Si no lo admite, se abre la cámara igual. Al cerrar, al
+salir de la página o al ocultarla, se detienen las pistas.
+
+### Cobro
+
+En el celular hay un solo desplazamiento, de arriba hacia abajo: volver a
+productos, vaciar, artículos, descuentos, total, medios, datos del medio,
+vuelto o saldo, y Confirmar venta. Esas secciones pueden salir de la zona
+visible. Los medios conservan las tres filas.
+
+Escribir un importe no mueve la pantalla. Al terminar con Enter, Ir o
+Listo, el campo se cierra y, si el pago ya es válido, la página se acerca
+hasta Confirmar venta. Esa tecla no confirma la venta. Elegir el segundo
+medio del pago combinado hace lo mismo cuando el saldo queda cubierto.
+Débito, crédito, transferencia y billetera siguen habilitando la
+confirmación con el total. Las reglas de dinero, descuento y caja no
+cambiaron.
+
+### Navegación
+
+Cobrar abre `/app/ventas?cobro=1` con el historial de Next. Atrás y
+Productos vuelven al catálogo con las prendas, los resaltados y los
+filtros. Vaciar limpia el carrito y regresa al catálogo. En etiquetas,
+Ver etiquetas abre `/app/etiquetas?vista=1`. Atrás y Volver al listado
+regresan al listado de etiquetas, con la selección. No hay un interceptor
+global del botón Atrás.
+
+### Etiquetas
+
+En escritorio el listado queda a la izquierda y se desplaza solo. A la
+derecha hay una etiqueta ampliada, Anterior, Siguiente, «Etiqueta N de M»
+e Imprimir. Ver todas muestra las elegidas dentro del mismo recuadro, sin
+empujar los controles. En A4 se ve una hoja por vez. Diez etiquetas de
+50 × 30 mm, con el margen y la separación ya configurados, siguen armando
+una sola hoja de 210 × 297 mm en el árbol de impresión. La vista previa no
+cambia el código de barras ni los milímetros impresos.
+
+En el celular los formatos se llaman «50 × 30», «60 × 40», «40 × 60» y
+«A4». El ancho, el alto y los márgenes están en Opciones avanzadas. La
+barra inferior y la vista previa dicen «Imprimir 1 etiqueta» o «Imprimir N
+etiquetas». El aviso de encabezados y pies del navegador sigue, en una
+línea. En horizontal bajo, el título se compacta y el botón Imprimir queda
+en la primera pantalla.
+
+Inventario no se reestructuró. En horizontal simulado la tabla sigue
+entrando en el ancho, con fotos de 48 px, fechas DD/MM/AAAA y antigüedad
+en días.
+
+### Pruebas
+
+`tsc --noEmit` compiló.
+
+En el navegador del laboratorio, a 1280 × 900, ventas mantiene el catálogo
+y el panel de cobro en dos columnas. Etiquetas muestra una etiqueta
+ampliada, con Imprimir y los formatos visibles mientras el listado se
+desplaza aparte. Con 40 unidades de la página, la vista sigue siendo una
+etiqueta. Al pasar a la página siguiente y marcar dos más, la selección
+anterior permanece. Diez artículos de impresión quedan en una sección de
+210 × 297 mm.
+
+A 412 × 915, el cobro de tres prendas muestra artículos, total, medios y
+Confirmar venta en un solo recorrido, sin dos desplazamientos internos.
+La vista previa de etiquetas dice «Imprimir 10 etiquetas» y Atrás vuelve a
+`/app/etiquetas` con las 10 marcadas. Abrir y cerrar la vista dos veces no
+arma un bucle ni lleva a Ventas.
+
+A 915 × 412, el catálogo de ventas se recorre hasta la última prenda con
+los filtros plegados y desplegados. El encabezado del módulo sale de la
+pantalla. Blaizer #1065 y una unidad del buzo gris quedan resaltados a la
+vez. La segunda unidad del buzo deja restantes en cero y deshabilita otro
+agregado. Quitar una vuelve al estado parcial. La camisa azul hace lo mismo
+con #1028 y #1029. Tres de las diez remeras verdes XL muestran «#1071 a
+#1080». Un vestido de $ 44.000 con $ 50.000 recibidos muestra vuelto
+$ 6.000. Un carrito de $ 80.000 con $ 40.000 en efectivo y $ 40.000 en
+débito muestra saldo pendiente $ 0,00 y deja Confirmar venta visible, sin
+pulsarlo. Enter no confirma. A 320 y a 360 px de alto, la última tarjeta
+también queda completa por encima de la barra.
+
+La cámara se abrió con un video simulado, no con el Samsung. En las dos
+orientaciones la guía queda centrada, el video no se deforma y Cerrar está
+a la vista. Al cerrar, la pista queda detenida. Sin permiso, la pantalla
+ofrece escribir el código. No se probó el enfoque físico ni la lectura de
+un código real por cámara.
+
+El navegador de revisión bloqueó `Page.printToPDF`. La hoja A4 se midió en
+el árbol de impresión, no en un PDF. No se abrió el teclado virtual del
+teléfono; el cobro reserva espacio cuando el navegador informa el teclado.
+
+No se confirmó ninguna venta. Siguen 7 ventas, 57 piezas, la 1071 en stock
+y las dos cajas principales activas, una por comercio.
+
+Las capturas quedaron en `evidencias/laboratorio/capturas/`, con los
+nombres `fase44-ventas-una-de-dos.png`,
+`fase44-ventas-horizontal-desplazado.png`,
+`fase44-ventas-filtros-horizontal.png`, `fase44-escaner-vertical.png`,
+`fase44-escaner-horizontal.png`, `fase44-cobro-combinado.png`,
+`fase44-etiquetas-escritorio.png` y `fase44-etiquetas-movil-termica.png`.
+
+### Pendiente de esta fase
+
+- Recorrido físico en el ordenador y en el Samsung S26 Ultra con la PWA
+  instalada: resaltado, desplazamiento horizontal, cobro combinado, Atrás
+  y etiquetas.
+- Enfoque de la cámara trasera y lectura real de un código impreso.
+- Impresión física y un PDF generado por el diálogo del navegador.
+- El gesto de mantener presionado Deshacer.
+
+No iniciar otra fase sin autorización.

@@ -27,7 +27,7 @@ export default async function AppLayout({
     'Mi tienda';
 
   return (
-    <div className="h-dvh overflow-hidden bg-shell p-2 pt-[max(0.5rem,env(safe-area-inset-top))] lg:p-4">
+    <div className="h-dvh overflow-hidden bg-shell p-2 pt-[max(0.5rem,env(safe-area-inset-top))] [@media(max-height:540px)]:p-1 [@media(max-height:540px)]:pt-[max(0.25rem,env(safe-area-inset-top))] lg:p-4">
       <div className="flex h-full min-h-0 flex-col overflow-hidden rounded-[24px] bg-surface shadow-[0_18px_50px_rgba(36,28,84,0.12)] lg:flex-row lg:rounded-[28px]">
         <Sidebar
           nombreLocal={nombreLocal}

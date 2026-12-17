@@ -1,3 +1,4 @@
+import { Suspense } from 'react';
 import { fechaNumerica } from '@/lib/inventario/formato';
 import { asociarFotos, firmarRutas, varianteDeFoto } from '@/lib/inventario/fotos';
 import { createClient } from '@/lib/supabase/server';
@@ -85,12 +86,14 @@ export default async function PaginaEtiquetas({
   });
 
   return (
-    <PanelEtiquetas
-      comercio={vidriera?.nombre_comercial || tenant?.nombre_local || 'Tienda'}
-      logo={logo}
-      unidades={unidades}
-      lotes={lotes}
-      piezasIniciales={piezasIniciales}
-    />
+    <Suspense fallback={<p className="text-sm text-muted">Cargando etiquetas…</p>}>
+      <PanelEtiquetas
+        comercio={vidriera?.nombre_comercial || tenant?.nombre_local || 'Tienda'}
+        logo={logo}
+        unidades={unidades}
+        lotes={lotes}
+        piezasIniciales={piezasIniciales}
+      />
+    </Suspense>
   );
 }

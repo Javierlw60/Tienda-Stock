@@ -72,10 +72,10 @@ export default function Sidebar({
 
   return (
     <aside className="no-imprimir relative z-30 flex shrink-0 flex-col bg-[#32275F] text-white lg:h-full lg:w-[232px] lg:overflow-hidden">
-      <div className="relative z-30 flex shrink-0 items-center gap-2 px-3 py-3 lg:px-4 lg:pb-3 lg:pt-5">
+      <div className="relative z-30 flex shrink-0 items-center gap-2 px-3 py-3 [@media(max-height:540px)]:py-1 lg:px-4 lg:pb-3 lg:pt-5">
         <button
           type="button"
-          className="grid h-11 w-11 shrink-0 place-items-center rounded-xl hover:bg-white/10 lg:hidden"
+          className="grid h-11 w-11 shrink-0 place-items-center rounded-xl hover:bg-white/10 [@media(max-height:540px)]:h-9 [@media(max-height:540px)]:w-9 lg:hidden"
           aria-expanded={abierto}
           aria-controls="menu-tienda"
           onClick={() => setAbierto((valor) => !valor)}
@@ -92,7 +92,7 @@ export default function Sidebar({
           <span className="truncate">Tienda-Stock</span>
         </span>
         <form action="/auth/salir" method="post" className="lg:hidden">
-          <button type="submit" className="min-h-11 rounded-full px-2 text-sm text-[#E7E2FF]">
+          <button type="submit" className="min-h-11 rounded-full px-2 text-sm text-[#E7E2FF] [@media(max-height:540px)]:min-h-9">
             Cerrar sesión
           </button>
         </form>

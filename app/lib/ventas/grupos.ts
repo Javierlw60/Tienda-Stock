@@ -39,6 +39,6 @@ export function referenciaCodigos(codigos: number[]) {
   if (lista.length === 1) return `#${lista[0]}`;
   const contiguos = lista.every((codigo, indice) => indice === 0 || codigo === lista[indice - 1] + 1);
   if (lista.length > 2 && contiguos) return `#${lista[0]} a #${lista[lista.length - 1]}`;
-  if (lista.length <= 4) return lista.map((codigo) => `#${codigo}`).join(', ');
-  return `#${lista[0]}, #${lista[1]}… #${lista[lista.length - 1]}`;
+  if (lista.length <= 3) return lista.map((codigo) => `#${codigo}`).join(', ');
+  return `#${lista[0]}…#${lista[lista.length - 1]} · ${lista.length} códigos`;
 }

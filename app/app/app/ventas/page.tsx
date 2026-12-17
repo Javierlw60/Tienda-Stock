@@ -1,3 +1,4 @@
+import { Suspense } from 'react';
 import { createClient } from '@/lib/supabase/server';
 import { asociarFotos, varianteDeFoto } from '@/lib/inventario/fotos';
 import { Apertura, Puesto, VentaRealizada, type PrendaCaja } from './puesto';
@@ -81,10 +82,12 @@ export default async function PaginaVentas({
   });
 
   return (
-    <Puesto
-      prendas={prendas}
-      responsable={responsable}
-      puedeDescontar={perfil?.rol === 'dueno' || perfil?.puede_descontar === true}
-    />
+    <Suspense fallback={<p className="text-sm text-muted">Cargando la venta…</p>}>
+      <Puesto
+        prendas={prendas}
+        responsable={responsable}
+        puedeDescontar={perfil?.rol === 'dueno' || perfil?.puede_descontar === true}
+      />
+    </Suspense>
   );
 }
