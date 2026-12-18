@@ -454,7 +454,7 @@ export function PanelEtiquetas({
   ));
 
   return (
-    <div>
+    <div className="marco-etiquetas md:flex md:min-h-0 md:flex-1 md:flex-col md:overflow-hidden">
       <style>{`
         .solo-impresion { display: none; }
         .etiqueta { border: 0.2mm solid #e4def5; }
@@ -469,6 +469,14 @@ export function PanelEtiquetas({
             background: #fff !important;
           }
           aside, .no-imprimir, .rejilla-etiquetas { display: none !important; }
+          .marco-etiquetas {
+            display: block !important;
+            height: auto !important;
+            min-height: 0 !important;
+            max-height: none !important;
+            overflow: visible !important;
+            flex: none !important;
+          }
           .h-dvh, .h-full, main {
             height: auto !important;
             min-height: 0 !important;
@@ -502,13 +510,13 @@ export function PanelEtiquetas({
         }
       `}</style>
 
-      <div className="no-imprimir">
+      <div className="no-imprimir md:shrink-0">
         <h1 className="text-2xl font-semibold tracking-tight [@media(max-height:540px)]:text-lg">Etiquetas</h1>
         <p className="mt-1 text-sm text-muted [@media(max-height:540px)]:sr-only">Cada unidad conserva su código. Imprimir es opcional y no cambia el stock.</p>
       </div>
 
-      <div className="rejilla-etiquetas mt-3 md:grid md:grid-cols-[minmax(0,13fr)_minmax(16rem,7fr)] md:items-start md:gap-4 [@media(max-height:540px)]:mt-1">
-      <div className="no-imprimir min-w-0 md:max-h-[calc(100dvh-7.5rem)] md:overflow-y-auto">
+      <div className="rejilla-etiquetas mt-3 md:grid md:min-h-0 md:flex-1 md:grid-cols-[minmax(0,13fr)_minmax(16rem,7fr)] md:grid-rows-[minmax(0,1fr)] md:gap-4 md:overflow-hidden [@media(max-height:540px)]:mt-1">
+      <div className="no-imprimir min-w-0 md:min-h-0 md:overflow-y-auto">
         <LectorCodigo onCodigo={alEscanear} confirmacion={leida} />
         {aviso ? <p role="alert" className="mt-2 text-sm text-[#8E2424]">{aviso}</p> : null}
 
@@ -605,7 +613,7 @@ export function PanelEtiquetas({
         ) : null}
       </div>
 
-      <div className={`${vistaMovil ? 'fixed inset-0 z-50 overflow-y-auto bg-[#F6F3FC] p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]' : 'hidden'} md:static md:z-auto md:block md:max-h-[calc(100dvh-7.5rem)] md:overflow-y-auto md:bg-transparent md:p-0 md:top-0`}>
+      <div className={`${vistaMovil ? 'fixed inset-0 z-50 overflow-y-auto bg-[#F6F3FC] p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]' : 'hidden'} md:static md:z-auto md:block md:min-h-0 md:overflow-y-auto md:bg-transparent md:p-0 md:top-0`}>
         <div className="no-imprimir">
         <button type="button" onClick={cerrarVista} className="mb-1 min-h-11 text-sm font-medium text-[#32275F] md:hidden">← Volver al listado</button>
         <div ref={marco}>

@@ -2321,4 +2321,25 @@ Las capturas están en `evidencias/laboratorio/capturas/`:
   escáner con etiquetas impresas y la cuadrícula.
 - Impresión física y el PDF del navegador.
 
+## Fase 4.5.1 — Barra exterior de Etiquetas
+
+El propietario aprobó la fase 4.5. En escritorio quedaban tres
+desplazamientos verticales: el listado, la vista previa y el marco
+general.
+
+La causa era la altura fija de las dos columnas, `100dvh - 7.5rem`. Esa
+medida no descuenta el título de la página ni el relleno del marco, así
+que el conjunto desbordaba el área principal y aparecía una tercera barra.
+
+En escritorio, Etiquetas ocupa el alto disponible y solo se desplazan el
+listado y la vista previa. En el celular angosto la página sigue
+desplazándose entera. No se cambió el marco de la aplicación ni la
+impresión.
+
+En 1280 × 900, con 1, 2, 10 y 40 etiquetas, el marco general no desborda.
+Los dos paneles se recorren hasta el final e Imprimir queda a la vista.
+Las 40 etiquetas térmicas siguen en 50 × 30 mm. En 412 × 915 el
+desplazamiento es el de la página y la última fila queda sobre la barra.
+En 915 × 412 no aparece la barra exterior.
+
 No iniciar otra fase sin autorización.
