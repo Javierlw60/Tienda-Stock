@@ -15,7 +15,7 @@ export default async function PaginaVentas({
   } = await supabase.auth.getUser();
   const { data: perfil } = await supabase
     .from('users')
-    .select('nombre, rol, puede_descontar')
+    .select('nombre, rol, puede_descontar, tenant_id')
     .eq('id', user?.id ?? '')
     .maybeSingle();
   const { data: caja } = await supabase.rpc('resumen_caja');
@@ -87,6 +87,8 @@ export default async function PaginaVentas({
         prendas={prendas}
         responsable={responsable}
         puedeDescontar={perfil?.rol === 'dueno' || perfil?.puede_descontar === true}
+        usuarioId={user?.id ?? ''}
+        comercioId={perfil?.tenant_id ?? ''}
       />
     </Suspense>
   );

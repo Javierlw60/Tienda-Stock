@@ -206,16 +206,14 @@ export function PanelEtiquetas({
   const parametros = useSearchParams();
   const vistaMovil = parametros.get('vista') === '1';
   const [pagina, setPagina] = useState(0);
-  const [indiceEtiqueta, setIndiceEtiqueta] = useState(0);
-  const [verTodas, setVerTodas] = useState(false);
+  const [ampliada, setAmpliada] = useState<string | null>(null);
   const [seleccion, setSeleccion] = useState<Set<string>>(new Set());
   const [leida, setLeida] = useState<ConfirmacionLectura | null>(null);
   const scrollListado = useRef(0);
   const [aviso, setAviso] = useState<string | null>(null);
-  const [escala, setEscala] = useState(1);
-  const [altoPreview, setAltoPreview] = useState(0);
+  const [anchoPanel, setAnchoPanel] = useState(320);
+  const [altoPantalla, setAltoPantalla] = useState(800);
   const marco = useRef<HTMLDivElement>(null);
-  const contenido = useRef<HTMLDivElement>(null);
   const listo = useRef(false);
   const seleccionAplicada = useRef(false);
   const saltoInicial = useRef(false);
@@ -310,30 +308,23 @@ export function PanelEtiquetas({
   const muestra = elegidas[0]?.codigo ?? unidades[0]?.codigo ?? 1000;
   const modulo = diseno.barras ? anchoDeModulo(diseno.ancho, diseno.margen, String(muestra)) : 1;
   const tamanoPagina = diseno.soporte === 'a4' ? 'A4 portrait' : `${diseno.ancho}mm ${diseno.alto}mm`;
-  const anchoHoja = diseno.soporte === 'a4' ? 210 : diseno.ancho;
 
   useEffect(() => {
     const caja = marco.current;
-    const dibujo = contenido.current;
-    if (!caja || !dibujo) return;
+    if (!caja) return;
     const medir = () => {
-    const porAncho = caja.clientWidth / Math.max(dibujo.offsetWidth, 1);
-    const tope = window.innerHeight < 540 ? 120 : 240;
-    const porAlto = tope / Math.max(dibujo.offsetHeight, 1);
-    const siguiente = Math.min(2.4, Math.max(0.12, Math.min(porAncho, porAlto)));
-    setEscala(siguiente);
-    setAltoPreview(dibujo.offsetHeight * siguiente);
+      setAnchoPanel(caja.clientWidth);
+      setAltoPantalla(window.innerHeight);
     };
     medir();
     const observador = new ResizeObserver(medir);
     observador.observe(caja);
-    observador.observe(dibujo);
     window.addEventListener('resize', medir);
     return () => {
       observador.disconnect();
       window.removeEventListener('resize', medir);
     };
-  }, [anchoHoja, hojas, diseno, verTodas, indiceEtiqueta]);
+  }, [elegidas.length, vistaMovil, ampliada]);
 
   function cambiar(parcial: Partial<Diseno>) {
     setDiseno((actual) => ({ ...actual, ...parcial }));
@@ -389,8 +380,8 @@ export function PanelEtiquetas({
   }, [vistaMovil]);
 
   useEffect(() => {
-    setIndiceEtiqueta((actual) => Math.min(actual, Math.max(0, elegidas.length - 1)));
-  }, [elegidas.length]);
+    if (ampliada && !elegidas.some((unidad) => unidad.id === ampliada)) setAmpliada(null);
+  }, [ampliada, elegidas]);
 
   function alEscanear(leido: string) {
     const unidad = unidades.find((item) => String(item.codigo) === leido);
@@ -402,13 +393,39 @@ export function PanelEtiquetas({
     setAviso(null);
     setLeida({ titulo: `Seleccionada: #${unidad.codigo}`, detalle: `${unidad.nombre} · ${unidad.talle} · ${unidad.color}` });
     setSeleccion(new Set([unidad.id]));
-    setIndiceEtiqueta(0);
+    setAmpliada(null);
     marco.current?.scrollIntoView({ block: 'nearest' });
   }
 
   const campo = 'min-h-11 w-full min-w-0 rounded-xl border border-[#E4DEF5] bg-white px-3 text-sm';
   const formatoActivo = (ancho: number, alto: number) =>
     diseno.soporte === 'unidad' && diseno.ancho === ancho && diseno.alto === alto;
+
+  function presentacion(cantidad: number) {
+    const separacion = 12;
+    const proporcion = diseno.ancho / diseno.alto;
+    const varias = cantidad > 1;
+    const columnas = varias && anchoPanel >= 150 * 2 + separacion ? 2 : 1;
+    let ancho = columnas === 2 ? (anchoPanel - separacion) / 2 : Math.min(anchoPanel, 420);
+    ancho = Math.max(96, ancho);
+    let alto = ancho / proporcion;
+    const tope = altoPantalla < 540 ? 128 : varias ? 260 : 230;
+    if (alto > tope) {
+      alto = tope;
+      ancho = alto * proporcion;
+    }
+    return { columnas, ancho, alto, escala: ancho / (diseno.ancho * MM) };
+  }
+
+  function cajaEtiqueta(unidad: UnidadEtiqueta, ancho: number, alto: number, escala: number) {
+    return (
+      <div style={{ width: ancho, height: alto, overflow: 'hidden' }}>
+        <div style={{ width: `${diseno.ancho}mm`, height: `${diseno.alto}mm`, transform: `scale(${escala})`, transformOrigin: 'top left' }}>
+          <Etiqueta unidad={unidad} diseno={diseno} comercio={comercio} logo={logo} />
+        </div>
+      </div>
+    );
+  }
 
   const dibujarHojas = (origen: string) => hojas.map((grupo, indice) => (
     diseno.soporte === 'a4' ? (
@@ -557,7 +574,7 @@ export function PanelEtiquetas({
           <button type="button" onClick={() => setSeleccion(new Set())} className="min-h-11 rounded-full bg-white px-4 text-sm font-medium text-[#32275F]">Limpiar</button>
         </div>
 
-        <ul className="mt-3 flex flex-col gap-1.5 overflow-x-hidden pb-24 md:pb-0">
+          <ul className="mt-3 flex flex-col gap-1.5 overflow-x-hidden pb-28 md:pb-0">
           {paginaActual.map((unidad) => (
             <li key={unidad.id} className="grid grid-cols-[auto_2.5rem_minmax(0,1fr)_auto] items-center gap-2 rounded-xl bg-white px-2 py-1">
               <input
@@ -588,52 +605,46 @@ export function PanelEtiquetas({
         ) : null}
       </div>
 
-      <div className={`${vistaMovil ? 'fixed inset-0 z-50 overflow-y-auto bg-[#F6F3FC] p-4 pb-[max(1rem,env(safe-area-inset-bottom))]' : 'hidden'} md:static md:z-auto md:block md:max-h-[calc(100dvh-7.5rem)] md:overflow-y-auto md:bg-transparent md:p-0 md:top-0`}>
+      <div className={`${vistaMovil ? 'fixed inset-0 z-50 overflow-y-auto bg-[#F6F3FC] p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]' : 'hidden'} md:static md:z-auto md:block md:max-h-[calc(100dvh-7.5rem)] md:overflow-y-auto md:bg-transparent md:p-0 md:top-0`}>
         <div className="no-imprimir">
-        <button type="button" onClick={cerrarVista} className="mb-2 min-h-11 text-sm font-medium text-[#32275F] md:hidden">← Volver al listado</button>
-        <div>
+        <button type="button" onClick={cerrarVista} className="mb-1 min-h-11 text-sm font-medium text-[#32275F] md:hidden">← Volver al listado</button>
+        <div ref={marco}>
           <h2 className="text-base font-semibold [@media(max-height:540px)]:sr-only">Vista previa</h2>
-          <div ref={marco} className="mt-2 overflow-hidden">
-            <div style={{ height: elegidas.length === 0 ? undefined : altoPreview }}>
-              {elegidas.length === 0 ? (
-                <p className="text-sm text-muted">Elegí una o varias unidades para ver la etiqueta.</p>
-              ) : (
-                <div ref={contenido} style={{ width: diseno.soporte === 'a4' ? '210mm' : `${diseno.ancho}mm`, transform: `scale(${escala})`, transformOrigin: 'top left' }}>
-                  {diseno.soporte === 'a4' && hojas[Math.min(indiceEtiqueta, hojas.length - 1)] ? (
-                    <section className="hoja" style={{ width: '210mm', minHeight: '297mm', boxSizing: 'border-box', display: 'grid', gridTemplateColumns: `repeat(${grilla.columnas}, ${diseno.ancho}mm)`, gap: `${diseno.separacion}mm`, alignContent: 'start', padding: `${diseno.margenHoja}mm`, background: '#fff' }}>
-                      {hojas[Math.min(indiceEtiqueta, hojas.length - 1)].map((unidad) => <Etiqueta key={unidad.id} unidad={unidad} diseno={diseno} comercio={comercio} logo={logo} />)}
-                    </section>
-                  ) : verTodas ? (
-                    <div style={{ display: 'flex', flexDirection: 'column', gap: '2mm' }}>
-                      {elegidas.map((unidad) => <Etiqueta key={unidad.id} unidad={unidad} diseno={diseno} comercio={comercio} logo={logo} />)}
-                    </div>
-                  ) : (
-                    <Etiqueta unidad={elegidas[Math.min(indiceEtiqueta, elegidas.length - 1)]} diseno={diseno} comercio={comercio} logo={logo} />
-                  )}
-                </div>
-              )}
-            </div>
-          </div>
-          {elegidas.length > 0 ? (
-            <div className="mt-2 flex flex-wrap items-center gap-2">
-              <button type="button" disabled={indiceEtiqueta <= 0} onClick={() => { setVerTodas(false); setIndiceEtiqueta((actual) => Math.max(0, actual - 1)); }} className="min-h-11 rounded-full bg-white px-3 text-sm disabled:opacity-40">Anterior</button>
-              <p className="text-sm text-muted">{diseno.soporte === 'a4' ? `Hoja ${Math.min(indiceEtiqueta, Math.max(hojas.length - 1, 0)) + 1} de ${Math.max(hojas.length, 1)}` : `Etiqueta ${Math.min(indiceEtiqueta, elegidas.length - 1) + 1} de ${elegidas.length}`}</p>
-              <button type="button" disabled={diseno.soporte === 'a4' ? indiceEtiqueta >= hojas.length - 1 : indiceEtiqueta >= elegidas.length - 1} onClick={() => { setVerTodas(false); setIndiceEtiqueta((actual) => actual + 1); }} className="min-h-11 rounded-full bg-white px-3 text-sm disabled:opacity-40">Siguiente</button>
-              {diseno.soporte !== 'a4' ? <button type="button" onClick={() => setVerTodas((valor) => !valor)} className="min-h-11 rounded-full bg-white px-3 text-sm font-medium text-[#32275F]">{verTodas ? 'Ver una' : 'Ver todas'}</button> : null}
-            </div>
-          ) : null}
+          {elegidas.length === 0 ? (
+            <p className="mt-2 text-sm text-muted">Elegí una o varias unidades para ver la etiqueta.</p>
+          ) : (() => {
+            const visible = ampliada ? elegidas.filter((unidad) => unidad.id === ampliada) : elegidas;
+            const una = visible.length <= 1;
+            const medida = presentacion(una ? 1 : elegidas.length);
+            const muestra = visible[0] ?? elegidas[0];
+            return (
+              <>
+                {una && muestra ? (
+                  <div className="mt-2">{cajaEtiqueta(muestra, medida.ancho, medida.alto, medida.escala)}</div>
+                ) : (
+                  <div className="mt-2 grid justify-start gap-3" style={{ gridTemplateColumns: `repeat(${medida.columnas}, ${medida.ancho}px)` }}>
+                    {elegidas.map((unidad) => (
+                      <button key={unidad.id} type="button" onClick={() => setAmpliada(unidad.id)} aria-label={`Ampliar etiqueta ${unidad.codigo}`} className="rounded-lg text-left">
+                        {cajaEtiqueta(unidad, medida.ancho, medida.alto, medida.escala)}
+                      </button>
+                    ))}
+                  </div>
+                )}
+                {ampliada ? (
+                  <button type="button" onClick={() => setAmpliada(null)} className="mt-2 min-h-11 text-sm font-medium text-[#32275F]">Ver cuadrícula</button>
+                ) : null}
+              </>
+            );
+          })()}
         </div>
-        <button type="button" disabled={elegidas.length === 0} onClick={() => window.print()} className="mt-3 min-h-11 w-full rounded-full bg-[#6D5BD0] px-4 text-sm font-semibold text-white disabled:opacity-40">
-          {elegidas.length === 1 ? 'Imprimir 1 etiqueta' : elegidas.length === 0 ? 'Imprimir' : `Imprimir ${elegidas.length} etiquetas`}
-        </button>
-        <div className="mt-3 flex flex-wrap gap-2">
+        <div className="mt-2 flex flex-wrap gap-2">
           <button type="button" aria-pressed={formatoActivo(50, 30)} onClick={() => aplicarFormato(50, 30)} className={`min-h-11 rounded-full px-3 text-sm font-medium ${formatoActivo(50, 30) ? 'bg-[#32275F] text-white' : 'bg-white text-[#32275F]'}`}>50 × 30</button>
           <button type="button" aria-pressed={formatoActivo(60, 40)} onClick={() => aplicarFormato(60, 40)} className={`min-h-11 rounded-full px-3 text-sm font-medium ${formatoActivo(60, 40) ? 'bg-[#32275F] text-white' : 'bg-white text-[#32275F]'}`}>60 × 40</button>
           <button type="button" aria-pressed={formatoActivo(40, 60)} onClick={() => aplicarFormato(40, 60)} className={`min-h-11 rounded-full px-3 text-sm font-medium ${formatoActivo(40, 60) ? 'bg-[#32275F] text-white' : 'bg-white text-[#32275F]'}`}>40 × 60</button>
           <button type="button" aria-pressed={diseno.soporte === 'a4'} onClick={() => cambiar({ soporte: 'a4' })} className={`min-h-11 rounded-full px-3 text-sm font-medium ${diseno.soporte === 'a4' ? 'bg-[#32275F] text-white' : 'bg-white text-[#32275F]'}`}>A4</button>
         </div>
 
-        <details className="mt-3">
+        <details className="mt-2">
           <summary className="flex min-h-11 cursor-pointer list-none items-center text-sm font-medium text-[#32275F]">Opciones avanzadas</summary>
         <div className="grid grid-cols-2 gap-2">
           <label className="min-w-0 text-xs text-muted">Ancho (mm)
@@ -680,6 +691,9 @@ export function PanelEtiquetas({
             </button>
           ))}
         </div>
+        <button type="button" disabled={elegidas.length === 0} onClick={() => window.print()} className="mt-2 min-h-11 w-full rounded-full bg-[#6D5BD0] px-4 text-sm font-semibold text-white disabled:opacity-40">
+          Imprimir
+        </button>
 
         {modulo < 0.25 ? (
           <p className="mt-3 text-sm text-[#8A5A12]">El código queda por debajo de 0,25 mm por módulo. Agrandá la etiqueta o achicá el margen para que se pueda escanear.</p>
@@ -700,10 +714,13 @@ export function PanelEtiquetas({
         </div>
       </div>
       </div>
-      <div className={`${vistaMovil ? 'hidden' : 'flex'} no-imprimir fixed inset-x-0 bottom-0 z-40 items-center gap-2 border-t border-[#E4DEF5] bg-white px-3 pt-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] md:hidden`}>
-        <p className="min-w-0 flex-1 text-sm font-medium">{seleccion.size} {seleccion.size === 1 ? 'seleccionada' : 'seleccionadas'}</p>
-        <button type="button" onClick={abrirVista} className="min-h-11 rounded-full bg-white px-3 text-sm font-medium text-[#32275F] ring-1 ring-[#D9D3EA]">Ver etiquetas</button>
-        <button type="button" disabled={elegidas.length === 0} onClick={() => window.print()} className="min-h-11 shrink-0 rounded-full bg-[#6D5BD0] px-3 text-sm font-semibold text-white disabled:opacity-40">{elegidas.length === 1 ? 'Imprimir 1 etiqueta' : elegidas.length === 0 ? 'Imprimir' : `Imprimir ${elegidas.length} etiquetas`}</button>
+      <div className={`${vistaMovil ? 'hidden' : 'grid'} no-imprimir fixed inset-x-0 bottom-0 z-40 grid-cols-[auto_minmax(0,1fr)_7.25rem] items-center gap-2 border-t border-[#E4DEF5] bg-white px-3 pt-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] md:hidden`}>
+        <p className="text-sm font-semibold tabular-nums" aria-label={`${seleccion.size} ${seleccion.size === 1 ? 'seleccionada' : 'seleccionadas'}`}>
+          <span className="min-[420px]:hidden">{seleccion.size}</span>
+          <span className="hidden min-[420px]:inline">{seleccion.size} {seleccion.size === 1 ? 'seleccionada' : 'seleccionadas'}</span>
+        </p>
+        <button type="button" onClick={abrirVista} disabled={elegidas.length === 0} className="min-h-11 w-full rounded-full bg-white px-3 text-sm font-medium text-[#32275F] ring-1 ring-[#D9D3EA] disabled:opacity-40">Ver etiquetas</button>
+        <button type="button" disabled={elegidas.length === 0} onClick={() => window.print()} className="min-h-11 w-full rounded-full bg-[#6D5BD0] px-3 text-sm font-semibold text-white disabled:opacity-40">Imprimir</button>
       </div>
       <div className="solo-impresion">{dibujarHojas('impresion')}</div>
     </div>

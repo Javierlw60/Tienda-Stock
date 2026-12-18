@@ -119,13 +119,14 @@ function VueltoResumen({ lineas }: { lineas: Array<LineaPago & { aplicado: numbe
   return <p className="text-sm">Vuelto {pesos(textoImporte(total))}</p>;
 }
 
-function Combinado({ lineas, resuelto, total, saldo, alCambiar, alListo }: {
+function Combinado({ lineas, resuelto, total, saldo, alCambiar, alListo, alImporte }: {
   lineas: LineaPago[];
   resuelto: Array<LineaPago & { aplicado: number }>;
   total: number;
   saldo: number;
   alCambiar: (valor: Extract<Cobro, { tipo: 'combinado' }>) => void;
   alListo?: () => void;
+  alImporte?: () => void;
 }) {
   const primera = lineas[0];
   const segunda = lineas[1];
@@ -160,7 +161,10 @@ function Combinado({ lineas, resuelto, total, saldo, alCambiar, alListo }: {
         etiqueta={primera.medio === 'efectivo' ? 'Importe en efectivo' : 'Importe'}
         valor={primera.importe}
         alCambiar={(valor) => guardar([{ ...primera, importe: valor, manual: true }, ...lineas.slice(1)])}
-        alTerminar={alListo}
+        alTerminar={() => {
+          if (!segunda && (leerImporte(primera.importe) ?? 0) > 0) alImporte?.();
+          else alListo?.();
+        }}
       />
       {primera.medio === 'efectivo' && primeraResuelta.aplicado > 0 && (
         <button type="button" onClick={() => guardar([{ ...primera, vuelto: !primera.vuelto, recibido: '' }, ...lineas.slice(1)])} className="min-h-10 text-sm font-medium text-[#32275F]">Calcular vuelto</button>
@@ -272,7 +276,7 @@ export function VentaRealizada({ venta }: { venta: VentaLista }) {
   );
 }
 
-export function Puesto({ prendas, responsable, puedeDescontar }: { prendas: PrendaCaja[]; responsable: string; puedeDescontar: boolean }) {
+export function Puesto({ prendas, responsable, puedeDescontar, usuarioId, comercioId }: { prendas: PrendaCaja[]; responsable: string; puedeDescontar: boolean; usuarioId: string; comercioId: string }) {
   const router = useRouter();
   const clave = useRef(crypto.randomUUID());
   const enviandoRef = useRef(false);
@@ -298,7 +302,13 @@ export function Puesto({ prendas, responsable, puedeDescontar }: { prendas: Pren
   const carritoRef = useRef(carrito);
   carritoRef.current = carrito;
   const confirmarRef = useRef<HTMLButtonElement>(null);
+  const avisoTimer = useRef(0);
+  const prendasRef = useRef(prendas);
+  prendasRef.current = prendas;
   const [acercar, setAcercar] = useState(0);
+  const [listo, setListo] = useState(false);
+  const [retomada, setRetomada] = useState(false);
+  const claveBorrador = usuarioId && comercioId ? `tienda-stock-venta:${usuarioId}:${comercioId}` : '';
 
   const visibles = useMemo(() => {
     const texto = consulta.trim().toLowerCase();
@@ -342,6 +352,55 @@ export function Puesto({ prendas, responsable, puedeDescontar }: { prendas: Pren
     else main.scrollTop = 0;
   }, [vista]);
 
+  useEffect(() => {
+    if (!claveBorrador) {
+      setListo(true);
+      return;
+    }
+    const texto = sessionStorage.getItem(claveBorrador);
+    if (texto) {
+      try {
+        const datos = JSON.parse(texto) as { lineas?: { id: string; tipo?: Linea['tipo']; valor?: string }[] };
+        const restauradas: Linea[] = [];
+        let faltan = false;
+        for (const linea of datos.lineas ?? []) {
+          const prenda = prendasRef.current.find((item) => item.id === linea.id);
+          if (!prenda) {
+            faltan = true;
+            continue;
+          }
+          restauradas.push({
+            prenda,
+            tipo: linea.tipo === 'importe' || linea.tipo === 'porcentaje' ? linea.tipo : 'ninguno',
+            valor: linea.valor ?? '',
+          });
+        }
+        if (restauradas.length > 0) {
+          carritoRef.current = restauradas;
+          setCarrito(restauradas);
+          setRetomada(true);
+          if (faltan) setError('Algunas unidades ya no están disponibles y salieron de la venta.');
+        } else sessionStorage.removeItem(claveBorrador);
+      } catch {
+        sessionStorage.removeItem(claveBorrador);
+      }
+    }
+    setListo(true);
+  }, [claveBorrador]);
+
+  useEffect(() => {
+    if (!listo || !claveBorrador) return;
+    if (carrito.length === 0) {
+      sessionStorage.removeItem(claveBorrador);
+      return;
+    }
+    sessionStorage.setItem(claveBorrador, JSON.stringify({
+      lineas: carrito.map((linea) => ({ id: linea.prenda.id, tipo: linea.tipo, valor: linea.valor })),
+    }));
+  }, [carrito, claveBorrador, listo]);
+
+  useEffect(() => () => window.clearTimeout(avisoTimer.current), []);
+
   const cuentas = useMemo(() => {
     const subtotal = carrito.reduce((suma, linea) => suma + centavos(linea.prenda.precio), 0);
     const descuentos = carrito.reduce((suma, linea) => suma + descuentoDe(centavos(linea.prenda.precio), linea.tipo, linea.valor), 0);
@@ -381,9 +440,16 @@ export function Puesto({ prendas, responsable, puedeDescontar }: { prendas: Pren
     return `${prenda.nombre} · ${talle} · ${color}`;
   }
 
+  function publicarAviso(aviso: ConfirmacionLectura | null) {
+    window.clearTimeout(avisoTimer.current);
+    setAvisoEscaneo(aviso);
+    if (!aviso) return;
+    avisoTimer.current = window.setTimeout(() => setAvisoEscaneo(null), 3200);
+  }
+
   function agregar(prenda: PrendaCaja) {
     if (carritoRef.current.some((linea) => linea.prenda.id === prenda.id)) {
-      setAvisoEscaneo({
+      publicarAviso({
         titulo: `Ya estaba: #${prenda.codigo}`,
         detalle: detallePrenda(prenda),
       });
@@ -393,7 +459,7 @@ export function Puesto({ prendas, responsable, puedeDescontar }: { prendas: Pren
     const siguiente = [...carritoRef.current, { prenda, tipo: 'ninguno' as const, valor: '' }];
     carritoRef.current = siguiente;
     setCarrito(siguiente);
-    setAvisoEscaneo({
+    publicarAviso({
       titulo: `Agregado: #${prenda.codigo}`,
       detalle: detallePrenda(prenda),
     });
@@ -402,6 +468,12 @@ export function Puesto({ prendas, responsable, puedeDescontar }: { prendas: Pren
 
   function mostrarConfirmacion() {
     setAcercar((valor) => valor + 1);
+  }
+
+  function mostrarSegundo() {
+    window.setTimeout(() => {
+      document.querySelector<HTMLElement>('[aria-label="Segundo medio"]')?.scrollIntoView({ block: 'center', behavior: 'smooth' });
+    }, 80);
   }
 
   useEffect(() => {
@@ -431,18 +503,31 @@ export function Puesto({ prendas, responsable, puedeDescontar }: { prendas: Pren
     setCobro(null);
     setEditor(null);
     setError(null);
-    setAvisoEscaneo(null);
+    publicarAviso(null);
     setResumen(false);
+    setRetomada(false);
+    if (claveBorrador) sessionStorage.removeItem(claveBorrador);
     clave.current = crypto.randomUUID();
     volverAlCatalogo();
   }
 
   function quitar(id: string) {
-    const siguiente = carritoRef.current.filter((linea) => linea.prenda.id !== id);
+    const linea = carritoRef.current.find((item) => item.prenda.id === id);
+    const siguiente = carritoRef.current.filter((item) => item.prenda.id !== id);
     carritoRef.current = siguiente;
     setCarrito(siguiente);
     setEditor((actual) => (actual === id ? null : actual));
-    if (siguiente.length === 0) vaciarVenta();
+    setError(null);
+    if (siguiente.length === 0) {
+      vaciarVenta();
+      return;
+    }
+    if (linea) publicarAviso({ titulo: `Quitado: #${linea.prenda.codigo}`, detalle: detallePrenda(linea.prenda) });
+  }
+
+  function quitarUltima(ids: string[]) {
+    const linea = [...carritoRef.current].reverse().find((item) => ids.includes(item.prenda.id));
+    if (linea) quitar(linea.prenda.id);
   }
 
   async function buscarCodigo(codigo: string) {
@@ -477,8 +562,28 @@ export function Puesto({ prendas, responsable, puedeDescontar }: { prendas: Pren
     return combinadoValido;
   }
 
+  function ventaVigente() {
+    const siguientes: Linea[] = [];
+    let cambio = false;
+    for (const linea of carritoRef.current) {
+      const actual = prendas.find((item) => item.id === linea.prenda.id);
+      if (!actual) {
+        cambio = true;
+        continue;
+      }
+      if (actual.precio !== linea.prenda.precio) cambio = true;
+      siguientes.push({ ...linea, prenda: actual });
+    }
+    if (!cambio) return true;
+    carritoRef.current = siguientes;
+    setCarrito(siguientes);
+    setError('La disponibilidad o el precio cambiaron. Revisá la venta antes de confirmar.');
+    return false;
+  }
+
   async function confirmar() {
     if (!puedeConfirmar() || enviandoRef.current || !cobro) return;
+    if (!ventaVigente()) return;
     enviandoRef.current = true;
     setEnviando(true);
     setError(null);
@@ -505,6 +610,7 @@ export function Puesto({ prendas, responsable, puedeDescontar }: { prendas: Pren
       return;
     }
     if ('venta' in resultado && resultado.venta?.id) {
+      if (claveBorrador) sessionStorage.removeItem(claveBorrador);
       router.push(`/app/ventas?venta=${resultado.venta.id}`);
       return;
     }
@@ -586,6 +692,13 @@ export function Puesto({ prendas, responsable, puedeDescontar }: { prendas: Pren
 
       <div className="mt-2 flex flex-col gap-3 lg:grid lg:h-0 lg:min-h-0 lg:flex-1 lg:grid-rows-[minmax(0,1fr)] lg:grid-cols-[minmax(0,1.2fr)_minmax(18rem,0.8fr)] lg:overflow-hidden">
         <section className={`${vista === 'cobro' ? 'hidden lg:block' : ''} ${resumen ? 'pb-64' : 'pb-28'} lg:h-full lg:min-h-0 lg:overflow-y-auto lg:overflow-x-hidden lg:pb-0`}>
+          {retomada && carrito.length > 0 && (
+            <div className="mb-2 flex flex-wrap items-center gap-2 rounded-xl bg-[#E7E2FF] px-3 py-2 text-sm text-[#32275F]">
+              <p className="min-w-0 flex-1">Hay una venta en preparación.</p>
+              <button type="button" onClick={() => setRetomada(false)} className="min-h-10 font-medium">Continuar</button>
+              <button type="button" onClick={() => { setRetomada(false); vaciarVenta(); }} className="min-h-10 text-[#8E2424]">Descartar</button>
+            </div>
+          )}
           <ul className="grid grid-cols-1 gap-1.5 md:grid-cols-2">
             {gruposVisibles.map((grupo) => {
               const ocupadas = new Set(carrito.map((linea) => linea.prenda.id));
@@ -594,7 +707,7 @@ export function Puesto({ prendas, responsable, puedeDescontar }: { prendas: Pren
               const foto = grupo.unidades.find((unidad) => unidad.foto)?.foto ?? null;
               const muestra = grupo.muestra;
               return (
-                <li key={`${muestra.modeloId ?? muestra.id}|${muestra.talle}|${muestra.color}|${muestra.precio}`}>
+                <li key={`${muestra.modeloId ?? muestra.id}|${muestra.talle}|${muestra.color}|${muestra.precio}`} className="relative">
                   <button
                     type="button"
                     disabled={restantes === 0}
@@ -606,7 +719,7 @@ export function Puesto({ prendas, responsable, puedeDescontar }: { prendas: Pren
                       }
                       agregar(unidad);
                     }}
-                    className={`flex w-full min-w-0 items-center gap-2 rounded-xl px-2 py-1.5 text-left disabled:opacity-100 ${restantes === 0 ? 'bg-[#E4DFF8] ring-2 ring-[#32275F]' : enVenta > 0 ? 'bg-[#F4F1FF] ring-2 ring-[#6D5BD0]' : 'bg-white'}`}
+                    className={`flex w-full min-w-0 items-center gap-2 rounded-xl px-2 py-1.5 pr-11 text-left disabled:opacity-100 ${restantes === 0 ? 'bg-[#E4DFF8] ring-2 ring-[#32275F]' : enVenta > 0 ? 'bg-[#F4F1FF] ring-2 ring-[#6D5BD0]' : 'bg-white'}`}
                   >
                     <FotoPrenda src={foto} />
                     <span className="min-w-0 flex-1">
@@ -616,8 +729,18 @@ export function Puesto({ prendas, responsable, puedeDescontar }: { prendas: Pren
                       <span className="block text-xs leading-4 text-[#32275F]">En esta venta: {enVenta} · Restantes: {restantes}</span>
                       <span className="block text-xs leading-4 text-muted">{referenciaCodigos(grupo.unidades.map((unidad) => unidad.codigo))}</span>
                     </span>
-                    <span className="shrink-0 text-right text-sm font-semibold">{pesos(muestra.precio)}<span className="block text-[10px] font-normal text-muted">por unidad</span></span>
+                    <span className="shrink-0 pt-6 text-right text-sm font-semibold">{pesos(muestra.precio)}<span className="block text-[10px] font-normal text-muted">por unidad</span></span>
                   </button>
+                  {enVenta > 0 && (
+                    <button
+                      type="button"
+                      aria-label={`Quitar una unidad de ${muestra.nombre}`}
+                      onClick={() => quitarUltima(grupo.unidades.map((unidad) => unidad.id))}
+                      className="absolute right-1 top-1 grid h-10 w-10 place-items-center rounded-full text-lg font-semibold leading-none text-[#32275F]"
+                    >
+                      ×
+                    </button>
+                  )}
                 </li>
               );
             })}
@@ -735,7 +858,7 @@ export function Puesto({ prendas, responsable, puedeDescontar }: { prendas: Pren
               </div>
             )}
             {cobro?.tipo === 'combinado' && (
-              <Combinado lineas={cobro.lineas} resuelto={resuelto} total={cuentas.total} saldo={saldoCombinado} alCambiar={(valor) => setCobro(valor)} alListo={mostrarConfirmacion} />
+              <Combinado lineas={cobro.lineas} resuelto={resuelto} total={cuentas.total} saldo={saldoCombinado} alCambiar={(valor) => setCobro(valor)} alListo={mostrarConfirmacion} alImporte={mostrarSegundo} />
             )}
             {error && <p role="alert" className="mt-2 rounded-xl bg-[#F8E8E8] px-3 py-2 text-sm text-[#8E2424]">{error}</p>}
             <button ref={confirmarRef} type="button" disabled={!puedeConfirmar()} onClick={() => void confirmar()} className="mt-2 min-h-12 w-full scroll-mb-3 rounded-full bg-[#32275F] text-base font-semibold text-white disabled:opacity-40">
@@ -749,9 +872,10 @@ export function Puesto({ prendas, responsable, puedeDescontar }: { prendas: Pren
         {resumen && carrito.length > 0 && (
           <ul className="absolute inset-x-0 bottom-full mb-1 max-h-36 overflow-y-auto rounded-2xl bg-white px-3 py-2 text-sm shadow-[0_8px_24px_rgba(50,39,95,0.12)]">
             {carrito.map((linea, indice) => (
-              <li key={linea.prenda.id} className="flex justify-between gap-2 py-0.5">
-                <span className="min-w-0 truncate">{indice + 1}. #{linea.prenda.codigo} · {linea.prenda.talle || '—'} · {linea.prenda.color || '—'}</span>
+              <li key={linea.prenda.id} className="flex items-center gap-1 py-0.5">
+                <span className="min-w-0 flex-1 truncate">{indice + 1}. #{linea.prenda.codigo} · {linea.prenda.talle || '—'} · {linea.prenda.color || '—'}</span>
                 <span className="shrink-0">{pesos(linea.prenda.precio)}</span>
+                <button type="button" aria-label={`Quitar #${linea.prenda.codigo}`} onClick={() => quitar(linea.prenda.id)} className="grid h-8 w-8 shrink-0 place-items-center rounded-full text-base leading-none text-[#8E2424]">×</button>
               </li>
             ))}
           </ul>

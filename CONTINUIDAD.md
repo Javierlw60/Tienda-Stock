@@ -2197,4 +2197,128 @@ nombres `fase44-ventas-una-de-dos.png`,
 - Impresión física y un PDF generado por el diálogo del navegador.
 - El gesto de mantener presionado Deshacer.
 
+## Fase 4.5 — Ajustes finales de experiencia comercial
+
+Rama `trabajo/04-5-ajustes-finales-comerciales`, desde `9ba3417`.
+
+El propietario aprobó en el ordenador y en el Samsung S26 Ultra la mayor
+parte de la fase 4.4. Esta fase no rehace esas funciones. Solo corrige lo
+que las pruebas físicas dejaron pendiente.
+
+### Causas
+
+Para quitar una prenda elegida por error había que entrar a Cobrar. La
+tarjeta no tenía una acción distinta de agregar.
+
+El aviso «Agregado: #1065» vivía en el estado del lector y no se reemplazaba
+al quitar esa unidad. Tampoco caducaba.
+
+Atrás desde el catálogo vuelve al módulo anterior, como corresponde, pero
+el carrito solo existía en memoria. Salir de Ventas lo descartaba sin aviso.
+
+En el pago combinado, al terminar el primer importe la pantalla no se
+movía hasta el segundo medio. El desplazamiento a Confirmar venta, ya
+aprobado, ocurría recién al elegir ese segundo medio.
+
+El escáner decodificaba el fotograma completo. La guía blanca era solo un
+dibujo: un código visible fuera del recuadro podía agregarse.
+
+«Ver todas» metía las etiquetas en una columna y las achicaba para que
+entraran en un alto fijo. El botón de la barra decía «Imprimir N etiquetas»
+y, al alargarse, se superponía con el contador.
+
+### Correcciones
+
+En cada tarjeta con unidades elegidas hay una X arriba a la derecha. Quita
+la última unidad agregada de esa variante, actualiza el total y el
+resaltado, y no abre el cobro. Tocar la tarjeta sigue agregando si hay
+stock. En el resumen, cada código tiene su propia X.
+
+El aviso de agregado se reemplaza por «Quitado: #código» y desaparece a
+los 3,2 segundos. Vaciar la venta borra los avisos.
+
+El carrito se guarda en `sessionStorage`, separado por usuario y comercio,
+sin precios. Al volver a Ventas se revalida contra el catálogo actual. Hay
+un aviso para continuar o descartar. Vaciar y confirmar una venta borran
+el borrador. Cerrar sesión también. No se intercepta Atrás.
+
+Al terminar el primer importe del pago combinado, con Ir, Listo o Enter,
+se cierra el campo y la pantalla se desplaza hasta el segundo medio. No
+se mueve mientras se escribe y no confirma la venta.
+
+La cámara recorta el interior de la guía y solo decodifica ese recorte.
+La guía se recalcula con el video, el marco, `object-fit` y la orientación.
+Si hay más de un código distinto dentro del recorte, no se agrega ninguno
+y se pide acercar uno solo. ZXing revisa el recorte completo y sus dos
+mitades. Cerrar la cámara detiene la pista.
+
+Con una etiqueta no aparecen Anterior, Siguiente, «Ver todas» ni
+«Etiqueta 1 de 1». Con dos o más, la vista es una cuadrícula de hasta dos
+columnas. El tamaño sale del formato y del ancho disponible, no de la
+cantidad: se agregan filas. Se puede ampliar una etiqueta y volver a la
+cuadrícula. La impresión térmica sigue siendo una etiqueta por hoja, en
+milímetros. La A4 conserva la hoja de 210 mm con la grilla física.
+
+La barra inferior es «cantidad · Ver etiquetas · Imprimir». El botón dice
+siempre «Imprimir». Con cero elegidas, esas acciones quedan deshabilitadas.
+
+### Pruebas
+
+`tsc --noEmit` compiló.
+
+En el laboratorio, sin confirmar ventas:
+
+- Se agregaron #1026 y #1065 y se quitó el blazer desde la tarjeta. Quedó
+  1 prenda, $ 28.000, el buzo resaltado y el blazer sin resaltar. El aviso
+  pasó a «Quitado: #1065». Con dos unidades del buzo, la X quitó #1027, la
+  última agregada. La X del resumen quitó #1026 y dejó #1027.
+- El aviso «Agregado: #1028» estaba visible al instante y ya no estaba a
+  los 3,6 segundos.
+- Cobrar y Atrás volvió al catálogo con la selección. Otro Atrás fue a
+  Inventario. Al regresar a Ventas, el borrador seguía: «Hay una venta en
+  preparación», con continuar y descartar. Vaciar dejó el carrito en cero,
+  borró el borrador y limpió los avisos.
+- Con un total de $ 28.000 se escribió 10000 y se pulsó Enter. El segundo
+  medio entró en pantalla y Confirmar venta siguió deshabilitado. Al elegir
+  Débito se mostraron $ 10.000 y $ 18.000, saldo $ 0, y Confirmar venta
+  visible. No se pulsó.
+- Un video con #1065, #1026 y #1027 dejó los laterales fuera de la guía y
+  el del centro adentro. Solo se agregó el del centro. Con dos códigos
+  dentro del recorte no se agregó ninguno y apareció el aviso de acercar
+  uno solo. Al girar a 915 × 412 la guía siguió dentro de la imagen y solo
+  se aceptó el código interior. Al cerrar, la pista quedó detenida. ZXing
+  también decodificó, fuera del navegador, el recorte como 1026 y los
+  laterales como 1065 y 1027 cuando el recorte era cada uno de ellos.
+- Etiquetas: 1 unidad no muestra controles inútiles y deja Volver, la
+  vista, los formatos, el contenido e Imprimir en una pantalla de
+  412 × 915. Con 2, 3, 4, 10 y 40, en el mismo celular, cada etiqueta midió
+  188 × 113 px. En 1280 × 900 midieron 154 × 92 px y en 1600 × 1000,
+  210 × 126 px, todas iguales dentro de cada pantalla. La barra, con 0, 40
+  y a 360 px de ancho, mantiene «Imprimir» sin superponerse. La última fila
+  puede quedar por encima de la barra. La impresión de 40 térmicas conserva
+  40 artículos de 50 × 30 mm. En A4, 40 etiquetas arman 2 hojas de 210 mm,
+  la primera con 24. Volver desde la vista previa regresa al listado.
+
+No se recorrió el Samsung. La cámara de prueba fue un video generado, no
+la cámara trasera. No se generó el PDF: el navegador de revisión bloquea
+`Page.printToPDF`. No se abrió el teclado virtual del teléfono; Enter sobre
+el importe hace el mismo cierre de edición.
+
+Siguen 7 ventas, 57 piezas, la 1071 en stock y las dos cajas principales
+activas. Next, Forma y la API del laboratorio responden.
+
+Las capturas están en `evidencias/laboratorio/capturas/`:
+`fase45-a-quitar-blazer.png`, `fase45-a-resumen-codigo.png`,
+`fase45-b-borrador.png`, `fase45-c-combinado.png`,
+`fase45-d-escaner-guia.png`, `fase45-e-una-etiqueta.png`,
+`fase45-e-cuadricula-40.png`, `fase45-e-escritorio-40.png`,
+`fase45-e-barra-40.png` y `fase45-e-barra-360.png`.
+
+### Pendiente físico
+
+- Repetir en el ordenador y en el Samsung S26 Ultra: la X del catálogo, el
+  borrador al salir, el segundo medio del pago combinado, la guía del
+  escáner con etiquetas impresas y la cuadrícula.
+- Impresión física y el PDF del navegador.
+
 No iniciar otra fase sin autorización.

@@ -20,6 +20,13 @@ const LINKS = [
 
 const SOLO_DUENO = new Set(['/app/reportes', '/app/empleados', '/app/configuracion', '/app/vidriera']);
 
+function olvidarVenta() {
+  for (let indice = sessionStorage.length - 1; indice >= 0; indice -= 1) {
+    const clave = sessionStorage.key(indice);
+    if (clave?.startsWith('tienda-stock-venta:')) sessionStorage.removeItem(clave);
+  }
+}
+
 function Trazo({ d }: { d: string }) {
   return (
     <svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true">
@@ -91,7 +98,7 @@ export default function Sidebar({
           </svg>
           <span className="truncate">Tienda-Stock</span>
         </span>
-        <form action="/auth/salir" method="post" className="lg:hidden">
+        <form action="/auth/salir" method="post" className="lg:hidden" onSubmit={olvidarVenta}>
           <button type="submit" className="min-h-11 rounded-full px-2 text-sm text-[#E7E2FF] [@media(max-height:540px)]:min-h-9">
             Cerrar sesión
           </button>
@@ -140,7 +147,7 @@ export default function Sidebar({
         })}
       </nav>
 
-      <form action="/auth/salir" method="post" className="hidden shrink-0 border-t border-white/10 p-3 lg:block">
+      <form action="/auth/salir" method="post" className="hidden shrink-0 border-t border-white/10 p-3 lg:block" onSubmit={olvidarVenta}>
         <button type="submit" className="min-h-11 w-full rounded-xl px-3 text-left text-sm text-[#E7E2FF] hover:bg-white/10">
           Cerrar sesión
         </button>
