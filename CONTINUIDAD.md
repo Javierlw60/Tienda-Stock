@@ -2342,4 +2342,69 @@ Las 40 etiquetas térmicas siguen en 50 × 30 mm. En 412 × 915 el
 desplazamiento es el de la página y la última fila queda sobre la barra.
 En 915 × 412 no aparece la barra exterior.
 
+## Cierre de jornada — 17/12/2026
+
+La revisión comercial de la Fase 4 concluyó. El punto de continuidad
+funcional es `372c5aa`, en `trabajo/04-5-ajustes-finales-comerciales`.
+Este cierre solo documenta ese punto. No se fusionó con `main`. `main`
+sigue en `141be2b`. No se publicó en producción.
+
+### Fase 4, completada
+
+| Fase | Rama | Commit |
+| --- | --- | --- |
+| 4.1 Etiquetas Code 128 | `trabajo/04-1-etiquetas-codigos-barras` | `76d0283` |
+| 4.2 Etiquetas y fotos del carrito | `trabajo/04-2-etiquetas-ventas` | `e077143` |
+| 4.3 Impresión, inventario y cobro | `trabajo/04-3-experiencia-comercial` | `a4bc37d` |
+| 4.4 Catálogo, cobro y etiquetas en el celular | `trabajo/04-4-estabilizacion-comercial` | `9ba3417` |
+| 4.5 Ajustes finales comerciales | `trabajo/04-5-ajustes-finales-comerciales` | `cee0046` |
+| 4.5.1 Sin la barra exterior de Etiquetas | misma rama | `372c5aa` |
+
+El propietario aprobó en el ordenador y en el Samsung S26 Ultra el
+catálogo, el cobro, el escáner y las etiquetas de la fase 4.5, y aceptó
+`372c5aa` como continuidad. Quedan sin validación definitiva la impresión
+física y el PDF del diálogo del navegador.
+
+Las correcciones comerciales de esta jornada: quitar una unidad desde el
+catálogo, avisos que se van, borrador de la venta por sesión, el segundo
+medio del pago combinado a la vista, la guía del escáner como zona real de
+lectura, la cuadrícula de etiquetas, el botón Imprimir estable y la
+desaparición del desplazamiento exterior.
+
+### Laboratorio al cierre
+
+Siguen 7 ventas, 57 piezas, 28 fotografías, 1 vidriera, 16 activos de
+Forma, 9 revisiones, 32 trabajos y 8 comprobantes. La unidad 1071 está
+`en_stock`. Las dos cajas principales están activas. La sesión abierta es
+la de Tienda Alfa, con efectivo inicial $ 10.000. No se cerró ni se
+reescribió. Migraciones `0001` a `0014`.
+
+Respaldo nuevo, sin pisar los anteriores:
+
+`D:\Proyectos_respaldos\Tienda-Stock\2026-12-17_21-54`
+
+Los pesos de BiRefNet Lite no se copiaron de nuevo. Siguen en
+`D:\Proyectos_respaldos\Tienda-Stock\Forma_2A10-7_2026-12-14_19-19-13`.
+`configuracion/.env.lab` queda solo en el respaldo privado.
+
+### Cómo reanudar
+
+Docker Desktop en marcha. Desde `D:\Proyectos\Tienda-Stock-wt-02a6`:
+
+```
+powershell -File scripts\laboratorio\iniciar.ps1
+powershell -File scripts\laboratorio\iniciar-app.ps1
+powershell -File scripts\laboratorio\iniciar-forma.ps1
+```
+
+La API queda en http://127.0.0.1:54741, la aplicación en
+http://127.0.0.1:3000 y Forma en http://127.0.0.1:18766/estado. El túnel
+lo reabre Codex. No ejecutar semillas ni `seguridad.spec.ts` contra este
+laboratorio.
+
+### Próxima etapa, no autorizada
+
+Fase 5.1 — integración experimental del asistente de identificación de
+prendas que Codex desarrolló en la Fase 2A.13. No está iniciada.
+
 No iniciar otra fase sin autorización.
