@@ -165,10 +165,10 @@ export function FormularioIngreso({
     setGuardando(true);
     const datos = new FormData();
     datos.set('clave', clave);
+    datos.set('publicar', publicar ? '1' : '0');
     if (revisionId && activoId) {
       datos.set('activoId', activoId);
       datos.set('revisionId', revisionId);
-      datos.set('publicar', publicar ? '1' : '0');
     } else {
       datos.set('foto', foto);
     }
@@ -190,6 +190,7 @@ export function FormularioIngreso({
       modeloId?: string;
       varianteId?: string;
       piezaIds?: string[];
+      vidriera?: { publicacion?: string; motivo?: string };
     } | null;
     setGuardando(false);
     if (!respuesta.ok || !cuerpo || cuerpo.error) {
@@ -240,7 +241,13 @@ export function FormularioIngreso({
     setNotas('');
     setPublicar(false);
     setClave(crypto.randomUUID());
-    setAviso(codigos.length > 1 ? `Ingresaste ${codigos.map((codigo) => `#${codigo}`).join(', ')}.` : `Ingresaste #${codigos[0]}.`);
+    const ingreso = codigos.length > 1 ? `Ingresaste ${codigos.map((codigo) => `#${codigo}`).join(', ')}.` : `Ingresaste #${codigos[0]}.`;
+    const vidriera = cuerpo.vidriera?.motivo
+      ? ` ${cuerpo.vidriera.motivo}`
+      : cuerpo.vidriera?.publicacion === 'listo'
+        ? ' Quedó lista para la vidriera.'
+        : '';
+    setAviso(`${ingreso}${vidriera}`);
     setEnlace(cuerpo.piezaIds?.[0] ? `/app/stock/${cuerpo.piezaIds[0]}` : '/app/stock');
     setEtiquetas(cuerpo.piezaIds?.length ? `/app/etiquetas?piezas=${cuerpo.piezaIds.join(',')}` : null);
     document.querySelector('main')?.scrollTo({ top: 0, behavior: 'smooth' });
@@ -316,11 +323,16 @@ export function FormularioIngreso({
           )}
         </div>
         {decision === 'original' && <p className="mt-3 text-sm text-muted">Se va a guardar la fotografía original.</p>}
-        {decision === 'editada' && (
-          <label className="mt-3 flex items-start gap-2 text-sm">
-            <input type="checkbox" className="mt-1" checked={publicar} onChange={(evento) => setPublicar(evento.target.checked)} />
-            Autorizar esta fotografía en la vidriera
-          </label>
+        {foto && (!formaActiva || decision !== 'pendiente') && (
+          <div className="mt-3">
+            <label className="flex items-start gap-2 text-sm">
+              <input type="checkbox" className="mt-1" checked={publicar} onChange={(evento) => setPublicar(evento.target.checked)} />
+              Guardar y mostrar en la vidriera
+            </label>
+            <p className="mt-1 text-xs leading-5 text-muted">
+              Si no lo marcás, la prenda queda solo en stock. Si lo marcás, esta fotografía queda autorizada y el modelo pasa a lista para la vidriera. Las fotografías de otras variantes no cambian de autorización.
+            </p>
+          </div>
         )}
       </section>
       {editor && foto && (
@@ -360,16 +372,16 @@ export function FormularioIngreso({
           <div className="mt-3 grid gap-3 sm:grid-cols-2">
             <label className="text-sm">
               Nombre
-              <input className={`${campo} mt-1`} value={nombre} onChange={(evento) => marcarNombre(evento.target.value)} maxLength={80} />
+              <input className={`${campo} mt-1 notranslate`} value={nombre} onChange={(evento) => marcarNombre(evento.target.value)} maxLength={80} translate="no" />
             </label>
             <label className="text-sm">
               Categoría
-              <input className={`${campo} mt-1`} value={categoria} onChange={(evento) => marcarCategoria(evento.target.value)} list="categorias-tienda" maxLength={40} />
+              <input className={`${campo} mt-1 notranslate`} value={categoria} onChange={(evento) => marcarCategoria(evento.target.value)} list="categorias-tienda" maxLength={40} translate="no" />
             </label>
             {categorias.length > 0 && (
               <div className="flex flex-wrap gap-1.5 sm:col-span-2">
                 {categorias.map((item) => (
-                  <button key={item} type="button" className={`min-h-9 rounded-full px-3 text-sm capitalize ${categoria === item ? 'bg-[#32275F] text-white' : 'bg-[#F3F0FA]'}`} onClick={() => marcarCategoria(item)}>
+                  <button key={item} type="button" translate="no" className={`min-h-9 rounded-full px-3 text-sm capitalize notranslate ${categoria === item ? 'bg-[#32275F] text-white' : 'bg-[#F3F0FA]'}`} onClick={() => marcarCategoria(item)}>
                     {item}
                   </button>
                 ))}
@@ -377,7 +389,7 @@ export function FormularioIngreso({
             )}
             <label className="text-sm">
               Marca
-              <input className={`${campo} mt-1`} value={marca} onChange={(evento) => setMarca(evento.target.value)} maxLength={40} />
+              <input className={`${campo} mt-1 notranslate`} value={marca} onChange={(evento) => setMarca(evento.target.value)} maxLength={40} translate="no" />
             </label>
             <label className="text-sm sm:col-span-2">
               Descripción

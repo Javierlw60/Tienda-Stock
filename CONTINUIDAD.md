@@ -2614,3 +2614,52 @@ Siguen 7 ventas y la unidad 1071 en stock. Las dos cajas principales
 siguen. Hay 67 piezas: a las 19:31 quedaron cargadas 10 unidades «Top»,
 códigos 1081 a 1090. Esta fase no las creó ni las borró. No se fusionó
 `main` ni se publicó. No iniciar otra fase sin autorización.
+
+## Fase 5.1.2 — Estabilización de la vidriera
+
+Partida: `4053c4f`. No se repitió la investigación neuronal.
+
+El botón quedaba en «Guardando…» porque `useFormStatus` seguía pendiente
+cuando `revalidatePath` cambiaba la clave del formulario y React lo volvía
+a montar. El aviso de éxito vivía en otro estado, así que aparecía igual.
+Ahora el envío lo controla el panel: empieza en «Guardando…», termina en
+«Guardar vidriera» aunque la respuesta falle, no acepta un segundo envío
+mientras el primero sigue, y muestra el error sin borrar lo escrito. Si
+guarda, los campos pasan a mostrar la fila leída de Supabase.
+
+El borrador de la vista previa solo vuelve al formulario al regresar de
+esa vista. Un refresco de `/app/vidriera` muestra lo persistido y no pisa
+un cambio que todavía no se guardó. La vidriera pública no entra en la
+caché de la PWA. El resto de las cachés sigue igual.
+
+Un número con código de país, o un celular argentino con el `15`
+(`011 15 1234 5678`, `+54 9 11 1234-5678`), se guarda como dígitos
+internacionales. Un número nacional de 8 a 15 dígitos sin esa marca se
+conserva tal cual: no es unívoco y no se le agrega `54` ni `9`. El
+formulario muestra el ejemplo `54911 1234 5678`. El enlace `wa.me` usa
+los dígitos guardados. No se envían mensajes ni se usa la API empresarial.
+
+El documento declara `es-AR`. Los nombres, categorías, marcas, precios y
+la antigüedad, y los botones del visor («Alejar», «Tamaño real»,
+«Acercar», «Cerrar foto»), llevan `translate="no"`. El precio y la
+antigüedad ya usaban formato argentino; con la traducción desactivada no
+había otro error que corregir.
+
+En el ingreso, «Guardar y mostrar en la vidriera» autoriza solo la
+fotografía de esa carga y, si lo hace el dueño, deja el modelo en `listo`
+y visible. Si no se marca, la prenda queda en stock y esa foto no queda
+autorizada. No cambia fotos de otras variantes ni publica mercadería que
+ya existía. Si falta la foto o no es el dueño, el aviso dice por qué.
+
+La composición PNG sobre blanco sigue en `copiaReducida` de
+`app/app/app/ingreso/asistente.tsx`. La consulta de estado del asistente
+no importa Sharp ni toca su caché. No se volvieron a implementar.
+
+`app/tests/vidriera-estabilidad.spec.ts` pasó: normalización, guardado
+correcto y fallido, lectura en otra sesión, vista previa, 1280, 412×915
+y 915×412, publicación real, foto de otra variante sin autorizar y los
+botones del visor. Las
+capturas nuevas usan el prefijo `fase512-`. Las prendas de prueba se
+borraron. Siguen 7 ventas, 67 piezas, la unidad 1071 en stock y las dos
+cajas principales. La configuración comercial de Alfa quedó como estaba.
+No se fusionó `main` ni se publicó. No iniciar otra fase sin autorización.

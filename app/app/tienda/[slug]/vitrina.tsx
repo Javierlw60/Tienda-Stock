@@ -40,9 +40,9 @@ export function Vitrina({ slug, catalogo }: { slug: string; catalogo: CatalogoPu
               </span>
             )}
             <div className="min-w-0">
-              <h1 className="truncate text-3xl font-semibold tracking-tight">{catalogo.nombre}</h1>
-              {catalogo.descripcion ? <p className="mt-1 max-w-xl text-sm leading-6 text-muted">{catalogo.descripcion}</p> : null}
-              <p className="mt-1 text-sm text-muted">{[catalogo.horarios, catalogo.contacto].filter(Boolean).join(' · ')}</p>
+              <h1 className="truncate text-3xl font-semibold tracking-tight" translate="no">{catalogo.nombre}</h1>
+              {catalogo.descripcion ? <p className="mt-1 max-w-xl text-sm leading-6 text-muted" translate="no">{catalogo.descripcion}</p> : null}
+              <p className="mt-1 text-sm text-muted" translate="no">{[catalogo.horarios, catalogo.contacto].filter(Boolean).join(' · ')}</p>
             </div>
           </div>
           {consulta ? (
@@ -144,9 +144,9 @@ function Tarjeta({ slug, producto, mostrarPrecio, compacta = false }: { slug: st
         <span className="grid aspect-[3/4] w-full place-items-center bg-[#F3F1FA] text-sm text-muted">Sin foto</span>
       )}
       <span className="block p-3">
-        <span className="block text-sm font-semibold leading-5">{producto.nombre}</span>
-        <span className="mt-1 block text-xs text-muted">{producto.categoria}</span>
-        {precio ? <span className="mt-2 block text-sm font-semibold">{precio}</span> : null}
+        <span className="block text-sm font-semibold leading-5" translate="no">{producto.nombre}</span>
+        <span className="mt-1 block text-xs text-muted" translate="no">{producto.categoria}</span>
+        {precio ? <span className="mt-2 block text-sm font-semibold" translate="no">{precio}</span> : null}
         <span className="mt-2 flex flex-wrap gap-1">
           <MarcaDisponibilidad estado={producto.estado} />
           {reposicion ? <span className="inline-flex rounded-full bg-[#E7F1FA] px-2 py-0.5 text-xs font-medium text-[#1F4E79]">{reposicion}</span> : null}

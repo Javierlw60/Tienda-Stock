@@ -3,9 +3,25 @@
 import { revalidatePath } from 'next/cache';
 import sharp from 'sharp';
 import { createClient } from '@/lib/supabase/server';
-import { slugValido, whatsappValido } from './texto';
+import { normalizarWhatsapp, slugValido } from './texto';
 
-type Resultado = { error?: string; ok?: string };
+export type VidrieraGuardada = {
+  activa: boolean;
+  nombre: string;
+  slug: string;
+  descripcion: string;
+  contacto: string;
+  whatsapp: string;
+  horarios: string;
+  mostrarPrecio: boolean;
+  mostrarCantidad: boolean;
+  sinStock: 'mostrar' | 'ocultar';
+  ocultarSinFoto: boolean;
+  logo: boolean;
+  clave: string;
+};
+
+type Resultado = { error?: string; guardado?: VidrieraGuardada };
 
 async function dueno() {
   const supabase = await createClient();
@@ -23,6 +39,14 @@ function texto(formulario: FormData, campo: string, maximo: number) {
 }
 
 export async function guardarVidriera(formulario: FormData): Promise<Resultado> {
+  try {
+    return await persistirVidriera(formulario);
+  } catch {
+    return { error: 'No se pudo guardar la vidriera. Los datos del formulario se conservan.' };
+  }
+}
+
+async function persistirVidriera(formulario: FormData): Promise<Resultado> {
   const sesion = await dueno();
   if (sesion.error || !sesion.tenantId) return { error: sesion.error ?? 'No se pudo guardar.' };
 
@@ -31,11 +55,12 @@ export async function guardarVidriera(formulario: FormData): Promise<Resultado> 
   const descripcion = texto(formulario, 'descripcion', 500);
   const contacto = texto(formulario, 'contacto', 160);
   const horarios = texto(formulario, 'horarios', 200);
-  const whatsapp = texto(formulario, 'whatsapp', 20).replace(/\D/g, '');
+  const whatsappIngresado = normalizarWhatsapp(texto(formulario, 'whatsapp', 40));
+  if ('error' in whatsappIngresado) return { error: whatsappIngresado.error };
+  const whatsapp = whatsappIngresado.numero;
   const sinStock = texto(formulario, 'sin_stock', 20);
   if (!nombre) return { error: 'Falta el nombre comercial.' };
   if (!slugValido(slug)) return { error: 'El enlace tiene que usar letras, números y guiones, entre 3 y 40 caracteres.' };
-  if (!whatsappValido(whatsapp)) return { error: 'El WhatsApp tiene que incluir el código de país, sin espacios ni símbolos.' };
   if (sinStock !== 'mostrar' && sinStock !== 'ocultar') return { error: 'Elegí qué hacer cuando no hay stock.' };
 
   const { data: actual } = await sesion.supabase.from('vidrieras').select('logo_ruta, slug').eq('tenant_id', sesion.tenantId).maybeSingle();
@@ -72,18 +97,35 @@ export async function guardarVidriera(formulario: FormData): Promise<Resultado> 
     logo_ruta: logo,
     updated_at: new Date().toISOString(),
   };
-  const { error } = actual
-    ? await sesion.supabase.from('vidrieras').update(fila).eq('tenant_id', sesion.tenantId)
-    : await sesion.supabase.from('vidrieras').insert(fila);
-  if (error) {
-    if (error.code === '23505') return { error: 'Ese enlace ya lo usa otro comercio.' };
+  const columnas = 'activa, nombre_comercial, slug, descripcion, contacto, whatsapp, horarios, mostrar_precio, mostrar_cantidad, ocultar_sin_foto, sin_stock, logo_ruta, updated_at';
+  const { data: guardada, error } = actual
+    ? await sesion.supabase.from('vidrieras').update(fila).eq('tenant_id', sesion.tenantId).select(columnas).single()
+    : await sesion.supabase.from('vidrieras').insert(fila).select(columnas).single();
+  if (error || !guardada) {
+    if (error?.code === '23505') return { error: 'Ese enlace ya lo usa otro comercio.' };
     return { error: 'No se pudo guardar la vidriera.' };
   }
 
   revalidatePath('/app/vidriera');
-  revalidatePath(`/tienda/${slug}`);
-  if (actual?.slug && actual.slug !== slug) revalidatePath(`/tienda/${actual.slug}`);
-  return { ok: 'Vidriera guardada.' };
+  revalidatePath(`/tienda/${guardada.slug}`);
+  if (actual?.slug && actual.slug !== guardada.slug) revalidatePath(`/tienda/${actual.slug}`);
+  return {
+    guardado: {
+      activa: guardada.activa,
+      nombre: guardada.nombre_comercial,
+      slug: guardada.slug,
+      descripcion: guardada.descripcion,
+      contacto: guardada.contacto,
+      whatsapp: guardada.whatsapp,
+      horarios: guardada.horarios,
+      mostrarPrecio: guardada.mostrar_precio,
+      mostrarCantidad: guardada.mostrar_cantidad,
+      ocultarSinFoto: guardada.ocultar_sin_foto,
+      sinStock: guardada.sin_stock === 'ocultar' ? 'ocultar' : 'mostrar',
+      logo: Boolean(guardada.logo_ruta),
+      clave: guardada.updated_at,
+    },
+  };
 }
 
 function idsPublicacion(formulario: FormData) {

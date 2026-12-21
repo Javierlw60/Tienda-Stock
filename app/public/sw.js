@@ -1,4 +1,4 @@
-const CACHE = 'tienda-stock-publico-v3';
+const CACHE = 'tienda-stock-publico-v4';
 const PUBLICAS = ['/', '/login', '/registro', '/recuperar', '/manifest.json', '/icon-192.png', '/icon-512.png'];
 
 function esPrivada(ruta) {
@@ -36,6 +36,7 @@ self.addEventListener('fetch', (evento) => {
   const url = new URL(pedido.url);
   if (url.origin !== self.location.origin) return;
   if (url.pathname.startsWith('/_next')) return;
+  if (url.pathname.startsWith('/tienda')) return;
   if (esPrivada(url.pathname)) return;
   if (pedido.headers.get('authorization')) return;
 

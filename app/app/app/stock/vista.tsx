@@ -190,7 +190,7 @@ export function InventarioVista({ prendas, umbral, hoy }: { prendas: PrendaVista
           Todas
         </button>
         {categorias.map((item) => (
-          <button key={item.clave} type="button" className={`min-h-10 shrink-0 rounded-full px-3 text-sm capitalize ${categoria === item.clave ? 'bg-[#32275F] text-white' : 'bg-white'}`} onClick={() => cambiarFiltro(() => setCategoria(item.clave))}>
+          <button key={item.clave} type="button" translate="no" className={`min-h-10 shrink-0 rounded-full px-3 text-sm capitalize notranslate ${categoria === item.clave ? 'bg-[#32275F] text-white' : 'bg-white'}`} onClick={() => cambiarFiltro(() => setCategoria(item.clave))}>
             {item.etiqueta}
           </button>
         ))}
@@ -250,11 +250,11 @@ export function InventarioVista({ prendas, umbral, hoy }: { prendas: PrendaVista
                 </div>
                 <Link href={`/app/stock/${muestra.id}`} className="block space-y-0.5 px-3 py-2">
                   <p className="text-xs text-muted">{codigo}</p>
-                  <p className="truncate text-sm font-semibold">{muestra.nombre}</p>
-                  <p className="truncate text-xs capitalize text-muted">{[muestra.color, muestra.talle].filter(Boolean).join(' · ') || 'Sin talle ni color'}</p>
-                  <p className="text-base font-semibold">{pesos(muestra.precio)}</p>
+                  <p className="truncate text-sm font-semibold" translate="no">{muestra.nombre}</p>
+                  <p className="truncate text-xs capitalize text-muted" translate="no">{[muestra.color, muestra.talle].filter(Boolean).join(' · ') || 'Sin talle ni color'}</p>
+                  <p className="text-base font-semibold" translate="no">{pesos(muestra.precio)}</p>
                   <p className="text-xs text-[#1F7A4D]">{estadoComercial(grupo)} · {disponibles}</p>
-                  <p className={`inline-flex rounded-full px-2 py-0.5 text-[11px] font-medium ${pill[giro.nivel]}`}>{antiguedad}</p>
+                  <p className={`inline-flex rounded-full px-2 py-0.5 text-[11px] font-medium ${pill[giro.nivel]}`} translate="no">{antiguedad}</p>
                 </Link>
               </article>
             );
@@ -295,15 +295,15 @@ export function InventarioVista({ prendas, umbral, hoy }: { prendas: PrendaVista
                         )}
                       </td>
                       <td className="px-2 py-1.5">
-                        <Link href={`/app/stock/${prenda.id}`} className="font-medium underline-offset-2 hover:underline">{prenda.nombre}</Link>
+                        <Link href={`/app/stock/${prenda.id}`} className="font-medium underline-offset-2 hover:underline" translate="no">{prenda.nombre}</Link>
                         <span className="block text-xs capitalize text-muted">{[prenda.color, prenda.talle].filter(Boolean).join(' · ')}</span>
                       </td>
                       <td className="px-2 py-1.5">#{prenda.codigo}</td>
-                      <td className="px-2 py-1.5">{pesos(prenda.precio)}</td>
-                      <td className="px-2 py-1.5">{fechaNumerica(prenda.fecha)}</td>
+                      <td className="px-2 py-1.5" translate="no">{pesos(prenda.precio)}</td>
+                      <td className="px-2 py-1.5" translate="no">{fechaNumerica(prenda.fecha)}</td>
                       <td className="px-2 py-1.5">
                         <span className="block">{prenda.estado === 'en_stock' ? 'Disponible' : prenda.estado === 'merma' ? 'Merma' : prenda.estado}</span>
-                        <span className={`mt-1 inline-flex rounded-full px-2 py-0.5 text-xs ${pill[giro.nivel]}`}>{giro.texto}</span>
+                        <span className={`mt-1 inline-flex rounded-full px-2 py-0.5 text-xs ${pill[giro.nivel]}`} translate="no">{giro.texto}</span>
                       </td>
                     </tr>
                   );

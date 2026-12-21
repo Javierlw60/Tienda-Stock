@@ -177,7 +177,8 @@ function Visor({ src, alt, onClose }: { src: string; alt: string; onClose: () =>
       aria-modal="true"
       aria-label={`Foto ampliada de ${alt}`}
       data-visor="abierto"
-      className="fixed inset-0 z-50 flex items-center justify-center bg-[#141414] p-3"
+      translate="no"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-[#141414] p-3 notranslate"
       onClick={(evento) => {
         if (evento.target === evento.currentTarget) onClose();
       }}

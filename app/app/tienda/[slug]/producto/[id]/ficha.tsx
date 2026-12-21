@@ -48,10 +48,10 @@ export function Ficha({
         <div className="flex min-h-0 flex-1 flex-col md:grid md:flex-none md:grid-cols-[minmax(0,1.05fr)_minmax(0,0.95fr)] md:items-start md:gap-8">
           <Galeria slug={slug} nombre={producto.nombre} fotos={producto.fotos} onAmpliar={setAbierta} />
           <div className="min-h-0 flex-1 overflow-y-auto px-4 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] md:overflow-visible md:px-0 md:py-0">
-            <p className="text-xs text-muted">{producto.categoria}</p>
+            <p className="text-xs text-muted" translate="no">{producto.categoria}</p>
             <div className="mt-1 flex flex-wrap items-end justify-between gap-x-4 gap-y-1">
-              <h1 className="text-2xl font-semibold tracking-tight md:text-3xl">{producto.nombre}</h1>
-              {precio ? <p className="text-xl font-semibold">{precio}</p> : null}
+              <h1 className="text-2xl font-semibold tracking-tight md:text-3xl" translate="no">{producto.nombre}</h1>
+              {precio ? <p className="text-xl font-semibold" translate="no">{precio}</p> : null}
             </div>
             <div className="mt-2 flex flex-wrap items-center gap-2">
               <MarcaDisponibilidad estado={producto.estado as EstadoVidriera} />

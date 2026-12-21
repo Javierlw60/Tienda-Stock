@@ -156,7 +156,7 @@ export function FichaPrenda({
           )}
         </div>
         <p className={`mt-3 inline-flex rounded-full px-3 py-1 text-sm font-medium ${pill[giro.nivel]}`}>
-          {giro.texto} · {giro.dias} días
+          <span translate="no">{giro.texto} · {giro.dias} días</span>
         </p>
         <p className="mt-2 text-sm text-muted">{AYUDA_ROTACION}</p>
       </div>
@@ -170,9 +170,9 @@ export function FichaPrenda({
 
         <form onSubmit={guardar} className="space-y-3 rounded-3xl border border-[#E7E2F5] bg-white p-4">
           <div className="grid gap-3 sm:grid-cols-2">
-            <label className="text-sm">Nombre<input className={`${campo} mt-1`} name="nombre" defaultValue={nombre} /></label>
-            <label className="text-sm">Categoría<input className={`${campo} mt-1`} name="categoria" defaultValue={categoria} /></label>
-            <label className="text-sm">Marca<input className={`${campo} mt-1`} name="marca" defaultValue={marca} /></label>
+            <label className="text-sm">Nombre<input className={`${campo} mt-1 notranslate`} name="nombre" defaultValue={nombre} translate="no" /></label>
+            <label className="text-sm">Categoría<input className={`${campo} mt-1 notranslate`} name="categoria" defaultValue={categoria} translate="no" /></label>
+            <label className="text-sm">Marca<input className={`${campo} mt-1 notranslate`} name="marca" defaultValue={marca} translate="no" /></label>
             <label className="text-sm">Descripción<input className={`${campo} mt-1`} name="descripcion" defaultValue={descripcion} /></label>
             <label className="text-sm">Talle de esta unidad<input className={`${campo} mt-1`} name="talle" defaultValue={talle} /></label>
             <label className="text-sm">Color de esta unidad<input className={`${campo} mt-1`} name="color" defaultValue={color} /></label>

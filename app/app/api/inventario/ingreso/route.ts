@@ -13,6 +13,26 @@ function texto(valor: FormDataEntryValue | null) {
 
 type Cliente = Awaited<ReturnType<typeof sesionDeTienda>>['supabase'];
 
+function quiereVidriera(form: FormData) {
+  return texto(form.get('publicar')) === '1';
+}
+
+async function aplicarVidriera(supabase: Cliente, data: unknown, ruta: string, mostrar: boolean) {
+  const modeloId = data && typeof data === 'object' && 'modeloId' in data ? String((data as { modeloId?: unknown }).modeloId ?? '') : '';
+  if (!/^[0-9a-f-]{36}$/i.test(modeloId) || !ruta) {
+    return { aplicado: false, motivo: 'Falta la fotografía de esta prenda. Quedó solo en stock.' };
+  }
+  const { data: resultado, error } = await supabase.rpc('preparar_vidriera_del_ingreso', {
+    p_modelo: modeloId,
+    p_ruta: ruta,
+    p_mostrar: mostrar,
+  });
+  if (error || !resultado || typeof resultado !== 'object') {
+    return { aplicado: false, motivo: 'La prenda quedó en stock. No se pudo preparar la vidriera.' };
+  }
+  return resultado as { aplicado?: boolean; publicacion?: string; motivo?: string };
+}
+
 async function confirmarEdicion(supabase: Cliente, tenantId: string, clave: string, activoId: string, revisionId: string, form: FormData) {
   const fotoId = randomUUID();
   let rutas: { ruta: string; rutaMini: string } | null = null;
@@ -51,9 +71,10 @@ async function confirmarEdicion(supabase: Cliente, tenantId: string, clave: stri
     if (vinculo) {
       return Response.json({ error: errorDeInventario(vinculo, 'La prenda ingresó, pero la edición no quedó confirmada') }, { status: 400 });
     }
+    const vidriera = await aplicarVidriera(supabase, data, rutas.ruta, quiereVidriera(form));
     await limpiarHuerfanas(supabase, tenantId).catch(() => undefined);
     await limpiarBorradores(supabase, tenantId).catch(() => undefined);
-    return Response.json({ ...(data as object), revisionId, fotoId: fotoConfirmada });
+    return Response.json({ ...(data as object), revisionId, fotoId: fotoConfirmada, vidriera });
   } catch (error) {
     if (rutas) await borrarDerivadas(supabase, rutas.ruta, rutas.rutaMini);
     const message = error instanceof Error ? error.message : 'No se pudo ingresar la prenda';
@@ -145,8 +166,9 @@ export async function POST(request: Request) {
       await borrarDerivadas(supabase, rutas.ruta, rutas.rutaMini);
       return Response.json({ error: errorDeInventario(error, 'No se pudo ingresar la prenda') }, { status: 400 });
     }
+    const vidriera = await aplicarVidriera(supabase, data, rutas.ruta, quiereVidriera(form));
     await limpiarHuerfanas(supabase, tenantId).catch(() => undefined);
-    return Response.json(data);
+    return Response.json({ ...(data as object), vidriera });
   } catch (error) {
     if (rutas) await borrarDerivadas(supabase, rutas.ruta, rutas.rutaMini);
     const message = error instanceof Error ? error.message : 'No se pudo ingresar la prenda';

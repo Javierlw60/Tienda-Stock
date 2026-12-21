@@ -175,7 +175,7 @@ export function EditorForma({
             <h2>
               <span>Corrección</span>
               <span className={estilos.zoom}>
-                <button id="alejar" type="button" aria-label="Alejar">−</button>
+                <button id="alejar" type="button" aria-label="Alejar" translate="no">−</button>
                 <button id="porcentaje" type="button" aria-label="Restablecer vista">100%</button>
                 <button id="acercar" type="button" aria-label="Acercar">+</button>
               </span>

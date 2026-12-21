@@ -1,7 +1,6 @@
 'use client';
 
-import { useEffect, useLayoutEffect, useState, type ReactNode } from 'react';
-import { useFormStatus } from 'react-dom';
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import Link from 'next/link';
 import {
   cambiarDestacado,
@@ -9,9 +8,13 @@ import {
   guardarReposicion,
   guardarVidriera,
   moverModelo,
+  type VidrieraGuardada,
 } from '@/lib/vidriera/acciones';
-import { leerBorrador, limpiarBorrador, guardarVistaPrevia, type BorradorVidriera } from '@/lib/vidriera/borrador';
-import { etiquetaReposicion, slugValido } from '@/lib/vidriera/texto';
+import { leerBorrador, limpiarBorrador, guardarVistaPrevia, type BorradorVidriera, CLAVE_BORRADOR, CLAVE_VUELTA } from '@/lib/vidriera/borrador';
+import { EJEMPLO_WHATSAPP, etiquetaReposicion, slugValido } from '@/lib/vidriera/texto';
+
+let borradorDeEstaCarga: BorradorVidriera | null | undefined;
+let recargoConsumido = false;
 
 export type AjusteVidriera = {
   activa: boolean;
@@ -56,12 +59,44 @@ export function PanelVidriera({ ajuste, modelos }: { ajuste: AjusteVidriera; mod
   const [copiado, setCopiado] = useState(false);
   const [origen, setOrigen] = useState('');
   const [borrador, setBorrador] = useState<BorradorVidriera | null>(null);
+  const [persistido, setPersistido] = useState<VidrieraGuardada | null>(null);
+  const [sucio, setSucio] = useState(false);
+  const [guardando, setGuardando] = useState(false);
+  const envio = useRef(false);
   const [aviso, setAvisoEstado] = useState<{ tipo: 'ok' | 'error'; texto: string } | null>(null);
   useEffect(() => setOrigen(window.location.origin), []);
   useLayoutEffect(() => {
-    const guardado = leerBorrador();
-    setBorrador(guardado);
-    if (guardado?.slug) setSlug(guardado.slug);
+    const navegacion = performance.getEntriesByType('navigation')[0] as PerformanceNavigationTiming | undefined;
+    const recargoEstaPagina = !recargoConsumido && navegacion?.type === 'reload' && navegacion.name.includes('/app/vidriera');
+    recargoConsumido = true;
+    if (recargoEstaPagina) {
+      limpiarBorrador();
+      sessionStorage.removeItem(CLAVE_VUELTA);
+      borradorDeEstaCarga = null;
+      return () => {
+        const token = borradorDeEstaCarga;
+        setTimeout(() => {
+          if (borradorDeEstaCarga === token) borradorDeEstaCarga = undefined;
+        }, 0);
+      };
+    }
+    if (borradorDeEstaCarga === undefined && sessionStorage.getItem(CLAVE_VUELTA) === '1') {
+      borradorDeEstaCarga = leerBorrador();
+      sessionStorage.removeItem(CLAVE_VUELTA);
+      sessionStorage.removeItem(CLAVE_BORRADOR);
+    } else if (borradorDeEstaCarga === undefined) {
+      borradorDeEstaCarga = null;
+    }
+    if (borradorDeEstaCarga) {
+      setBorrador(borradorDeEstaCarga);
+      if (borradorDeEstaCarga.slug) setSlug(borradorDeEstaCarga.slug);
+    }
+    return () => {
+      const token = borradorDeEstaCarga;
+      setTimeout(() => {
+        if (borradorDeEstaCarga === token) borradorDeEstaCarga = undefined;
+      }, 0);
+    };
   }, []);
   useEffect(() => () => {
     if (previaLogo) URL.revokeObjectURL(previaLogo);
@@ -80,18 +115,37 @@ export function PanelVidriera({ ajuste, modelos }: { ajuste: AjusteVidriera; mod
   });
   const todosVisibles = visibles.length > 0 && visibles.every((modelo) => elegidos.includes(modelo.id));
 
-  const valores = borrador ?? ajuste;
+  const base = persistido ?? ajuste;
+  const valores = borrador ?? base;
+  const claveVista = useRef(base.clave);
+  if (!sucio) claveVista.current = borrador ? 'borrador' : base.clave;
 
-  async function guardar(formulario: FormData) {
-    const resultado = await guardarVidriera(formulario);
-    if (resultado.error) {
-      setAvisoEstado({ tipo: 'error', texto: resultado.error });
-      return;
+  async function guardar(evento: React.FormEvent<HTMLFormElement>) {
+    evento.preventDefault();
+    if (envio.current) return;
+    envio.current = true;
+    setGuardando(true);
+    setAvisoEstado(null);
+    try {
+      const resultado = await guardarVidriera(new FormData(evento.currentTarget));
+      if (resultado.error || !resultado.guardado) {
+        setAvisoEstado({ tipo: 'error', texto: resultado.error ?? 'No se pudo guardar la vidriera. Los datos del formulario se conservan.' });
+        return;
+      }
+      limpiarBorrador();
+      borradorDeEstaCarga = null;
+      setBorrador(null);
+      setPersistido(resultado.guardado);
+      setSlug(resultado.guardado.slug);
+      setSucio(false);
+      setPreviaLogo(null);
+      setAvisoEstado({ tipo: 'ok', texto: 'Cambios guardados correctamente.' });
+    } catch {
+      setAvisoEstado({ tipo: 'error', texto: 'No se pudo guardar la vidriera. Los datos del formulario se conservan.' });
+    } finally {
+      envio.current = false;
+      setGuardando(false);
     }
-    limpiarBorrador();
-    setBorrador(null);
-    setPreviaLogo(null);
-    setAvisoEstado({ tipo: 'ok', texto: 'Cambios guardados correctamente.' });
   }
 
   async function copiar() {
@@ -111,7 +165,7 @@ export function PanelVidriera({ ajuste, modelos }: { ajuste: AjusteVidriera; mod
         <p className="mt-1 text-sm text-muted">Elegí qué productos del inventario ven tus clientes. Un producto nuevo no se publica solo.</p>
       </div>
 
-      <form key={borrador ? 'borrador' : ajuste.clave} action={guardar} className="rounded-3xl bg-surface p-4 shadow-sm sm:p-6">
+      <form key={claveVista.current} onSubmit={guardar} onInput={() => setSucio(true)} className="rounded-3xl bg-surface p-4 shadow-sm sm:p-6">
         <label className="flex min-h-11 items-center gap-3 text-sm font-medium">
           <input type="checkbox" name="activa" value="si" defaultChecked={valores.activa} className="h-5 w-5" />
           Vidriera activa
@@ -119,7 +173,7 @@ export function PanelVidriera({ ajuste, modelos }: { ajuste: AjusteVidriera; mod
         <div className="mt-4 grid gap-4 sm:grid-cols-2">
           <label className="text-sm">
             Nombre comercial
-            <input name="nombre" required defaultValue={valores.nombre} maxLength={80} className={campo} />
+            <input name="nombre" required defaultValue={valores.nombre} maxLength={80} translate="no" className={`${campo} notranslate`} />
           </label>
           <label className="text-sm">
             Enlace público
@@ -131,11 +185,12 @@ export function PanelVidriera({ ajuste, modelos }: { ajuste: AjusteVidriera; mod
           </label>
           <label className="text-sm">
             Contacto
-            <input name="contacto" defaultValue={valores.contacto} maxLength={160} className={campo} />
+            <input name="contacto" defaultValue={valores.contacto} maxLength={160} translate="no" className={`${campo} notranslate`} />
           </label>
           <label className="text-sm">
             WhatsApp comercial
-            <input name="whatsapp" defaultValue={valores.whatsapp} inputMode="numeric" placeholder="54911..." className={campo} />
+            <input name="whatsapp" defaultValue={valores.whatsapp} inputMode="tel" placeholder={EJEMPLO_WHATSAPP} translate="no" className={`${campo} notranslate`} />
+            <span className="mt-1 block text-xs text-muted">Ejemplo: {EJEMPLO_WHATSAPP}. También vale 011 15 1234 5678.</span>
           </label>
           <label className="text-sm sm:col-span-2">
             Horarios
@@ -180,13 +235,16 @@ export function PanelVidriera({ ajuste, modelos }: { ajuste: AjusteVidriera; mod
           </label>
         </div>
         <div className="mt-5 flex flex-col gap-3 sm:flex-row sm:items-center">
-          <BotonGuardar />
+          <button type="submit" disabled={guardando} aria-busy={guardando} className="min-h-11 rounded-xl bg-ink px-5 font-semibold text-white disabled:opacity-60">
+            {guardando ? 'Guardando…' : 'Guardar vidriera'}
+          </button>
           {slugValido(slug) ? (
             <Link
               href={`/tienda/${slug}`}
               onClick={(evento) => {
                 const formulario = evento.currentTarget.closest('form');
                 if (formulario) guardarVistaPrevia(formulario);
+                borradorDeEstaCarga = undefined;
               }}
               className="inline-flex min-h-11 items-center justify-center rounded-xl border border-line px-5 text-sm font-semibold"
             >
@@ -264,13 +322,13 @@ export function PanelVidriera({ ajuste, modelos }: { ajuste: AjusteVidriera; mod
               )}
               <div className="min-w-0">
                 <div className="flex flex-wrap items-center gap-2">
-                  <h2 className="font-semibold">{modelo.nombre}</h2>
+                  <h2 className="font-semibold" translate="no">{modelo.nombre}</h2>
                   <span className={`rounded-full px-2 py-0.5 text-xs font-medium ${modelo.publicado ? 'bg-[#E5F6EC] text-[#146C36]' : 'bg-[#F3F1FA] text-muted'}`}>
                     {modelo.publicado ? 'Publicado' : 'Oculto'}
                   </span>
                   {modelo.destacado ? <span className="rounded-full bg-[#E7E2FF] px-2 py-0.5 text-xs font-medium text-[#32275F]">Destacado</span> : null}
                 </div>
-                <p className="text-sm text-muted">{modelo.categoria}{modelo.variantes ? ` · ${modelo.variantes}` : ''}</p>
+                <p className="text-sm text-muted"><span translate="no">{modelo.categoria}</span>{modelo.variantes ? <span translate="no">{` · ${modelo.variantes}`}</span> : ''}</p>
                 <p className="mt-1 text-sm">{modelo.disponibles === 1 ? 'Última unidad en stock' : `${modelo.disponibles} en stock`}</p>
                 {modelo.reposicion ? <p className="mt-1 text-sm text-muted">{etiquetaReposicion(modelo.reposicion)}</p> : null}
                 <form action={guardarReposicion} className="mt-2 flex flex-wrap items-center gap-2">
@@ -299,15 +357,6 @@ export function PanelVidriera({ ajuste, modelos }: { ajuste: AjusteVidriera; mod
         </div>
       </section>
     </div>
-  );
-}
-
-function BotonGuardar() {
-  const { pending } = useFormStatus();
-  return (
-    <button type="submit" disabled={pending} aria-busy={pending} className="min-h-11 rounded-xl bg-ink px-5 font-semibold text-white disabled:opacity-60">
-      {pending ? 'Guardando…' : 'Guardar vidriera'}
-    </button>
   );
 }
 
