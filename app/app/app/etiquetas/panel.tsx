@@ -404,23 +404,24 @@ export function PanelEtiquetas({
   function presentacion(cantidad: number) {
     const separacion = 12;
     const proporcion = diseno.ancho / diseno.alto;
+    const disponible = Math.max(96, Math.floor(anchoPanel));
     const varias = cantidad > 1;
-    const columnas = varias && anchoPanel >= 150 * 2 + separacion ? 2 : 1;
-    let ancho = columnas === 2 ? (anchoPanel - separacion) / 2 : Math.min(anchoPanel, 420);
+    const columnas = varias && disponible >= 150 * 2 + separacion ? 2 : 1;
+    let ancho = columnas === 2 ? Math.floor((disponible - separacion) / 2) : Math.min(disponible, 420);
     ancho = Math.max(96, ancho);
     let alto = ancho / proporcion;
     const tope = altoPantalla < 540 ? 128 : varias ? 260 : 230;
     if (alto > tope) {
       alto = tope;
-      ancho = alto * proporcion;
+      ancho = Math.max(96, Math.floor(alto * proporcion));
     }
     return { columnas, ancho, alto, escala: ancho / (diseno.ancho * MM) };
   }
 
   function cajaEtiqueta(unidad: UnidadEtiqueta, ancho: number, alto: number, escala: number) {
     return (
-      <div style={{ width: ancho, height: alto, overflow: 'hidden' }}>
-        <div style={{ width: `${diseno.ancho}mm`, height: `${diseno.alto}mm`, transform: `scale(${escala})`, transformOrigin: 'top left' }}>
+      <div style={{ width: ancho, maxWidth: '100%', height: alto, overflow: 'hidden', position: 'relative' }}>
+        <div style={{ position: 'absolute', top: 0, left: 0, width: `${diseno.ancho}mm`, height: `${diseno.alto}mm`, transform: `scale(${escala})`, transformOrigin: 'top left' }}>
           <Etiqueta unidad={unidad} diseno={diseno} comercio={comercio} logo={logo} />
         </div>
       </div>
@@ -613,7 +614,7 @@ export function PanelEtiquetas({
         ) : null}
       </div>
 
-      <div className={`${vistaMovil ? 'fixed inset-0 z-50 overflow-y-auto bg-[#F6F3FC] p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]' : 'hidden'} md:static md:z-auto md:block md:min-h-0 md:overflow-y-auto md:bg-transparent md:p-0 md:top-0`}>
+      <div className={`${vistaMovil ? 'fixed inset-0 z-50 overflow-y-auto bg-[#F6F3FC] p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]' : 'hidden'} md:static md:z-auto md:block md:min-h-0 md:min-w-0 md:overflow-y-auto md:bg-transparent md:p-0 md:top-0`}>
         <div className="no-imprimir">
         <button type="button" onClick={cerrarVista} className="mb-1 min-h-11 text-sm font-medium text-[#32275F] md:hidden">← Volver al listado</button>
         <div ref={marco}>
@@ -630,7 +631,7 @@ export function PanelEtiquetas({
                 {una && muestra ? (
                   <div className="mt-2">{cajaEtiqueta(muestra, medida.ancho, medida.alto, medida.escala)}</div>
                 ) : (
-                  <div className="mt-2 grid justify-start gap-3" style={{ gridTemplateColumns: `repeat(${medida.columnas}, ${medida.ancho}px)` }}>
+                  <div className="mt-2 grid w-full max-w-full justify-start gap-3" style={{ gridTemplateColumns: `repeat(${medida.columnas}, minmax(0, 1fr))` }}>
                     {elegidas.map((unidad) => (
                       <button key={unidad.id} type="button" onClick={() => setAmpliada(unidad.id)} aria-label={`Ampliar etiqueta ${unidad.codigo}`} className="rounded-lg text-left">
                         {cajaEtiqueta(unidad, medida.ancho, medida.alto, medida.escala)}

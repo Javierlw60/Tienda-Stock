@@ -2407,4 +2407,40 @@ laboratorio.
 Fase 5.1 — integración experimental del asistente de identificación de
 prendas que Codex desarrolló en la Fase 2A.13. No está iniciada.
 
+## Fase 4.5.2 — Barra horizontal de la vista previa
+
+Reanudación del 21/12/2026 desde `8000f09`. El respaldo
+`D:\Proyectos_respaldos\Tienda-Stock\2026-12-17_21-54` no se restauró:
+los volúmenes seguían íntegros. Siguen 7 ventas, 57 piezas, la unidad
+1071 en stock y las dos cajas principales activas.
+
+En el monitor de 1707 px de ancho, la columna de vista previa mostraba
+una barra horizontal. La columna mide el ancho disponible y arma la
+cuadrícula con ese número. El ancho real queda en una fracción de píxel,
+y Chrome dibuja la barra aunque el contenido entre. Además, la etiqueta
+sin escalar mide 50 mm y, al achicarse, ese ancho de diseño seguía
+ocupando lugar dentro del recuadro.
+
+La cuadrícula ahora usa el ancho entero disponible y reparte las
+columnas sin pasarse. Cada etiqueta queda en un recuadro del tamaño
+visual, y el dibujo en milímetros se escala adentro. No se ocultó un
+contenido que sobresaliera. La impresión sigue en 50 × 30 mm, y A4 con
+40 etiquetas de esa medida sigue armando 2 hojas, la primera con 24.
+
+En 1280 × 900, 1600 × 1000 y 1920 × 1080, con 0, 1, 2, 3, 10 y 40
+etiquetas y con los cuatro formatos, la vista previa no se desplaza en
+horizontal. El listado y la vista previa llegan hasta el final e
+Imprimir queda a la vista. En 360 × 800 y 412 × 915 la página se
+desplaza entera. En 412 la vista previa muestra 40 etiquetas de 188 px.
+Volver conserva las 40 elegidas. En 915 × 412 no aparece la barra
+exterior.
+
+El navegador de revisión sigue sin generar el PDF. La impresión física
+queda para la revisión del propietario.
+
+Las capturas están en `evidencias/laboratorio/capturas/`:
+`fase452-1280-40.png`, `fase452-1600-40.png`, `fase452-1920-40.png`,
+`fase452-despues-1707-40.png`, `fase452-360.png`, `fase452-412.png`,
+`fase452-412-vista.png` y `fase452-915x412.png`.
+
 No iniciar otra fase sin autorización.
