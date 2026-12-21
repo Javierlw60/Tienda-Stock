@@ -11,7 +11,9 @@ import {
   type VidrieraGuardada,
 } from '@/lib/vidriera/acciones';
 import { leerBorrador, limpiarBorrador, guardarVistaPrevia, type BorradorVidriera, CLAVE_BORRADOR, CLAVE_VUELTA } from '@/lib/vidriera/borrador';
-import { EJEMPLO_WHATSAPP, etiquetaReposicion, slugValido } from '@/lib/vidriera/texto';
+import { etiquetaReposicion, slugValido } from '@/lib/vidriera/texto';
+import { presentarWhatsapp } from '@/lib/vidriera/telefono';
+import { TelefonoComercial } from './telefono';
 
 let borradorDeEstaCarga: BorradorVidriera | null | undefined;
 let recargoConsumido = false;
@@ -23,6 +25,7 @@ export type AjusteVidriera = {
   descripcion: string;
   contacto: string;
   whatsapp: string;
+  pais: string | null;
   horarios: string;
   mostrarPrecio: boolean;
   mostrarCantidad: boolean;
@@ -63,7 +66,7 @@ export function PanelVidriera({ ajuste, modelos }: { ajuste: AjusteVidriera; mod
   const [sucio, setSucio] = useState(false);
   const [guardando, setGuardando] = useState(false);
   const envio = useRef(false);
-  const [aviso, setAvisoEstado] = useState<{ tipo: 'ok' | 'error'; texto: string } | null>(null);
+  const [aviso, setAvisoEstado] = useState<{ tipo: 'ok' | 'error'; texto: string; paisDetectado?: string } | null>(null);
   useEffect(() => setOrigen(window.location.origin), []);
   useLayoutEffect(() => {
     const navegacion = performance.getEntriesByType('navigation')[0] as PerformanceNavigationTiming | undefined;
@@ -117,6 +120,14 @@ export function PanelVidriera({ ajuste, modelos }: { ajuste: AjusteVidriera; mod
 
   const base = persistido ?? ajuste;
   const valores = borrador ?? base;
+  const telefono = borrador
+    ? {
+        visible: borrador.whatsapp,
+        pais: borrador.pais,
+        elegido: borrador.paisElegido,
+        aviso: borrador.paisElegido ? null : 'Confirmá el país de este número. Se conserva como está hasta que lo guardes.',
+      }
+    : presentarWhatsapp(base.whatsapp, base.pais);
   const claveVista = useRef(base.clave);
   if (!sucio) claveVista.current = borrador ? 'borrador' : base.clave;
 
@@ -129,7 +140,11 @@ export function PanelVidriera({ ajuste, modelos }: { ajuste: AjusteVidriera; mod
     try {
       const resultado = await guardarVidriera(new FormData(evento.currentTarget));
       if (resultado.error || !resultado.guardado) {
-        setAvisoEstado({ tipo: 'error', texto: resultado.error ?? 'No se pudo guardar la vidriera. Los datos del formulario se conservan.' });
+        setAvisoEstado({
+          tipo: 'error',
+          texto: resultado.error ?? 'No se pudo guardar la vidriera. Los datos del formulario se conservan.',
+          paisDetectado: resultado.paisDetectado,
+        });
         return;
       }
       limpiarBorrador();
@@ -183,15 +198,20 @@ export function PanelVidriera({ ajuste, modelos }: { ajuste: AjusteVidriera; mod
             Descripción
             <textarea name="descripcion" defaultValue={valores.descripcion} maxLength={500} rows={3} className={campo} />
           </label>
-          <label className="text-sm">
-            Contacto
-            <input name="contacto" defaultValue={valores.contacto} maxLength={160} translate="no" className={`${campo} notranslate`} />
-          </label>
-          <label className="text-sm">
-            WhatsApp comercial
-            <input name="whatsapp" defaultValue={valores.whatsapp} inputMode="tel" placeholder={EJEMPLO_WHATSAPP} translate="no" className={`${campo} notranslate`} />
-            <span className="mt-1 block text-xs text-muted">Ejemplo: {EJEMPLO_WHATSAPP}. También vale 011 15 1234 5678.</span>
-          </label>
+          <div className="grid gap-4 sm:col-span-2 lg:grid-cols-3">
+            <label className="text-sm">
+              Contacto
+              <input name="contacto" defaultValue={valores.contacto} maxLength={160} translate="no" className={`${campo} notranslate`} />
+            </label>
+            <TelefonoComercial
+              paisInicial={telefono.pais}
+              numeroInicial={telefono.visible}
+              elegidoInicial={telefono.elegido}
+              aviso={telefono.aviso}
+              paisSugerido={aviso?.paisDetectado ?? null}
+              onEditar={() => setSucio(true)}
+            />
+          </div>
           <label className="text-sm sm:col-span-2">
             Horarios
             <input name="horarios" defaultValue={valores.horarios} maxLength={200} className={campo} />
@@ -260,7 +280,7 @@ export function PanelVidriera({ ajuste, modelos }: { ajuste: AjusteVidriera; mod
         </p>
         {enlace ? <p className="mt-3 break-all text-sm text-muted">{enlace}</p> : null}
         <p className="mt-4 text-xs leading-5 text-muted">
-          El botón de WhatsApp abre el chat del cliente con el producto elegido. La API de WhatsApp Business, los avisos automáticos, las plantillas de Meta y las alertas de reposición quedan para una etapa posterior.
+          El botón abre el chat del cliente. Un formato válido no confirma que el número tenga WhatsApp.
         </p>
       </form>
 

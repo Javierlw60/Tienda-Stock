@@ -8,6 +8,8 @@ export type BorradorVidriera = {
   descripcion: string;
   contacto: string;
   whatsapp: string;
+  pais: string;
+  paisElegido: boolean;
   horarios: string;
   mostrarPrecio: boolean;
   mostrarCantidad: boolean;
@@ -25,6 +27,8 @@ export function guardarVistaPrevia(formulario: HTMLFormElement) {
     descripcion: String(datos.get('descripcion') ?? ''),
     contacto: String(datos.get('contacto') ?? ''),
     whatsapp: String(datos.get('whatsapp') ?? ''),
+    pais: String(datos.get('pais') ?? ''),
+    paisElegido: datos.get('pais_elegido') === 'si',
     horarios: String(datos.get('horarios') ?? ''),
     mostrarPrecio: datos.get('mostrar_precio') === 'si',
     mostrarCantidad: datos.get('mostrar_cantidad') === 'si',
@@ -41,7 +45,11 @@ export function leerBorrador(): BorradorVidriera | null {
     if (!crudo) return null;
     const datos = JSON.parse(crudo) as BorradorVidriera;
     if (!datos || typeof datos.nombre !== 'string' || typeof datos.slug !== 'string') return null;
-    return datos;
+    return {
+      ...datos,
+      pais: typeof datos.pais === 'string' ? datos.pais : '',
+      paisElegido: datos.paisElegido === true,
+    };
   } catch {
     return null;
   }

@@ -16,47 +16,8 @@ export function sugerirSlug(nombre: string) {
   return slugValido(base) ? base : '';
 }
 
-export const EJEMPLO_WHATSAPP = '54911 1234 5678';
-
 export function whatsappValido(numero: string) {
   return numero === '' || /^[0-9]{8,15}$/.test(numero);
-}
-
-export function normalizarWhatsapp(entrada: string): { numero: string } | { error: string } {
-  const limpio = entrada.trim();
-  if (!limpio) return { numero: '' };
-
-  let digitos = limpio.replace(/[\s().-]/g, '');
-  if (digitos.startsWith('+')) digitos = digitos.slice(1);
-  if (digitos.startsWith('00')) digitos = digitos.slice(2);
-  if (!/^\d+$/.test(digitos)) {
-    return { error: `El WhatsApp solo puede tener números. Ejemplo: ${EJEMPLO_WHATSAPP}.` };
-  }
-
-  const nacional = digitos.match(/^0(\d{2,4})15(\d{6,8})$/);
-  if (nacional) {
-    const numero = `549${nacional[1]}${nacional[2]}`;
-    if (numero.length >= 12 && numero.length <= 15) return { numero };
-  }
-
-  const conPais = digitos.match(/^54(?:9)?(\d{2,4})15(\d{6,8})$/);
-  if (conPais) {
-    const numero = `549${conPais[1]}${conPais[2]}`;
-    if (numero.length >= 12 && numero.length <= 15) return { numero };
-  }
-
-  const habitual = digitos.match(/^(\d{2,4})15(\d{6,8})$/);
-  if (habitual && !digitos.startsWith('54')) {
-    const numero = `549${habitual[1]}${habitual[2]}`;
-    if (numero.length === 13) return { numero };
-  }
-
-  if (digitos.startsWith('54') && digitos.length >= 12 && digitos.length <= 15) return { numero: digitos };
-  if (digitos.length >= 8 && digitos.length <= 15 && !digitos.startsWith('0')) return { numero: digitos };
-
-  return {
-    error: `El número no se puede interpretar. Ejemplo: ${EJEMPLO_WHATSAPP}. También vale 011 15 1234 5678.`,
-  };
 }
 
 export function textoConsulta(nombre: string, talle?: string | null, color?: string | null) {

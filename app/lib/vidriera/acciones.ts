@@ -3,7 +3,8 @@
 import { revalidatePath } from 'next/cache';
 import sharp from 'sharp';
 import { createClient } from '@/lib/supabase/server';
-import { normalizarWhatsapp, slugValido } from './texto';
+import { slugValido } from './texto';
+import { normalizarTelefono } from './telefono';
 
 export type VidrieraGuardada = {
   activa: boolean;
@@ -12,6 +13,7 @@ export type VidrieraGuardada = {
   descripcion: string;
   contacto: string;
   whatsapp: string;
+  pais: string | null;
   horarios: string;
   mostrarPrecio: boolean;
   mostrarCantidad: boolean;
@@ -21,7 +23,7 @@ export type VidrieraGuardada = {
   clave: string;
 };
 
-type Resultado = { error?: string; guardado?: VidrieraGuardada };
+type Resultado = { error?: string; paisDetectado?: string; guardado?: VidrieraGuardada };
 
 async function dueno() {
   const supabase = await createClient();
@@ -55,15 +57,34 @@ async function persistirVidriera(formulario: FormData): Promise<Resultado> {
   const descripcion = texto(formulario, 'descripcion', 500);
   const contacto = texto(formulario, 'contacto', 160);
   const horarios = texto(formulario, 'horarios', 200);
-  const whatsappIngresado = normalizarWhatsapp(texto(formulario, 'whatsapp', 40));
-  if ('error' in whatsappIngresado) return { error: whatsappIngresado.error };
-  const whatsapp = whatsappIngresado.numero;
+  const entradaWhatsapp = texto(formulario, 'whatsapp', 40);
+  const paisIngresado = texto(formulario, 'pais', 2).toUpperCase();
+  const paisElegido = formulario.get('pais_elegido') === 'si';
   const sinStock = texto(formulario, 'sin_stock', 20);
   if (!nombre) return { error: 'Falta el nombre comercial.' };
   if (!slugValido(slug)) return { error: 'El enlace tiene que usar letras, números y guiones, entre 3 y 40 caracteres.' };
   if (sinStock !== 'mostrar' && sinStock !== 'ocultar') return { error: 'Elegí qué hacer cuando no hay stock.' };
 
-  const { data: actual } = await sesion.supabase.from('vidrieras').select('logo_ruta, slug').eq('tenant_id', sesion.tenantId).maybeSingle();
+  const { data: actual } = await sesion.supabase.from('vidrieras').select('logo_ruta, slug, whatsapp, whatsapp_pais').eq('tenant_id', sesion.tenantId).maybeSingle();
+  let whatsapp = '';
+  let pais: string | null = null;
+  if (!entradaWhatsapp) {
+    whatsapp = '';
+    pais = paisElegido && paisIngresado ? paisIngresado : null;
+  } else if (!paisElegido) {
+    const digitos = entradaWhatsapp.replace(/\D/g, '');
+    if (actual?.whatsapp && !actual.whatsapp_pais && digitos === actual.whatsapp) {
+      whatsapp = actual.whatsapp;
+      pais = null;
+    } else {
+      return { error: 'Elegí el país del WhatsApp antes de guardar el número.' };
+    }
+  } else {
+    const normalizado = normalizarTelefono(entradaWhatsapp, paisIngresado);
+    if ('error' in normalizado) return { error: normalizado.error, paisDetectado: normalizado.paisDetectado };
+    whatsapp = normalizado.numero;
+    pais = normalizado.pais;
+  }
   let logo = actual?.logo_ruta ?? null;
   const archivo = formulario.get('logo');
   if (archivo instanceof File && archivo.size > 0) {
@@ -89,6 +110,7 @@ async function persistirVidriera(formulario: FormData): Promise<Resultado> {
     descripcion,
     contacto,
     whatsapp,
+    whatsapp_pais: pais,
     horarios,
     mostrar_precio: formulario.get('mostrar_precio') === 'si',
     mostrar_cantidad: formulario.get('mostrar_cantidad') === 'si',
@@ -97,7 +119,7 @@ async function persistirVidriera(formulario: FormData): Promise<Resultado> {
     logo_ruta: logo,
     updated_at: new Date().toISOString(),
   };
-  const columnas = 'activa, nombre_comercial, slug, descripcion, contacto, whatsapp, horarios, mostrar_precio, mostrar_cantidad, ocultar_sin_foto, sin_stock, logo_ruta, updated_at';
+  const columnas = 'activa, nombre_comercial, slug, descripcion, contacto, whatsapp, whatsapp_pais, horarios, mostrar_precio, mostrar_cantidad, ocultar_sin_foto, sin_stock, logo_ruta, updated_at';
   const { data: guardada, error } = actual
     ? await sesion.supabase.from('vidrieras').update(fila).eq('tenant_id', sesion.tenantId).select(columnas).single()
     : await sesion.supabase.from('vidrieras').insert(fila).select(columnas).single();
@@ -117,6 +139,7 @@ async function persistirVidriera(formulario: FormData): Promise<Resultado> {
       descripcion: guardada.descripcion,
       contacto: guardada.contacto,
       whatsapp: guardada.whatsapp,
+      pais: guardada.whatsapp_pais,
       horarios: guardada.horarios,
       mostrarPrecio: guardada.mostrar_precio,
       mostrarCantidad: guardada.mostrar_cantidad,

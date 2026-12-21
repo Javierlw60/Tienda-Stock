@@ -60,6 +60,7 @@ export default async function PaginaVidriera() {
     descripcion: vidriera?.descripcion ?? '',
     contacto: vidriera?.contacto ?? '',
     whatsapp: vidriera?.whatsapp ?? '',
+    pais: vidriera?.whatsapp_pais ?? null,
     horarios: vidriera?.horarios ?? '',
     mostrarPrecio: vidriera?.mostrar_precio ?? true,
     mostrarCantidad: vidriera?.mostrar_cantidad ?? false,

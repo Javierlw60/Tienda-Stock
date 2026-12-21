@@ -2,7 +2,7 @@ import { expect, test, type Browser, type Page } from '@playwright/test';
 import { mkdir } from 'node:fs/promises';
 import path from 'node:path';
 import { clienteAdmin, ingresar } from './soporte';
-import { enlaceWhatsapp, normalizarWhatsapp } from '../lib/vidriera/texto';
+import { enlaceWhatsapp } from '../lib/vidriera/texto';
 
 const capturas = path.join(process.cwd(), '..', 'evidencias', 'laboratorio', 'capturas');
 const remera = path.join(process.cwd(), 'tests', 'archivos', 'remera-prueba.jpg');
@@ -13,16 +13,7 @@ const WHATSAPP = '5491100000512';
 
 test.describe.configure({ mode: 'serial' });
 
-test('normaliza un WhatsApp argentino sin ambigüedad', () => {
-  expect(normalizarWhatsapp('')).toEqual({ numero: '' });
-  expect(normalizarWhatsapp('54911 1234 5678')).toEqual({ numero: '5491112345678' });
-  expect(normalizarWhatsapp('+54 9 11 1234-5678')).toEqual({ numero: '5491112345678' });
-  expect(normalizarWhatsapp('011 15 1234-5678')).toEqual({ numero: '5491112345678' });
-  expect(normalizarWhatsapp('11 15 1234 5678')).toEqual({ numero: '5491112345678' });
-  expect(normalizarWhatsapp('+1 202 555 0123')).toEqual({ numero: '12025550123' });
-  expect(normalizarWhatsapp('11 1234 5678')).toEqual({ numero: '1112345678' });
-  expect(normalizarWhatsapp('abc')).toHaveProperty('error');
-  expect(normalizarWhatsapp('12345')).toHaveProperty('error');
+test('el enlace de WhatsApp usa los dígitos guardados', () => {
   expect(enlaceWhatsapp('5491112345678', 'Hola')).toBe('https://wa.me/5491112345678?text=Hola');
 });
 
@@ -34,44 +25,35 @@ test('el guardado de la vidriera termina y se lee en otra sesión', async ({ pag
   await page.goto('/app/vidriera');
   await expect(page.locator('html')).toHaveAttribute('lang', 'es-AR');
   const contacto = page.getByLabel('Contacto');
-  const whatsapp = page.getByLabel('WhatsApp comercial');
   const originalContacto = await contacto.inputValue();
-  const originalWhatsapp = await whatsapp.inputValue();
   const slug = await page.getByLabel('Enlace público').inputValue();
+  const admin = clienteAdmin();
+  const { data: tienda } = await admin.from('tenants').select('id').eq('nombre_local', 'Tienda Alfa').single();
+  const { data: previo } = await admin.from('vidrieras').select('contacto, whatsapp, whatsapp_pais').eq('tenant_id', tienda!.id).single();
 
   try {
-    await whatsapp.fill('12-345');
-    await page.getByRole('button', { name: 'Guardar vidriera' }).click();
-    await expect(page.getByRole('status')).toContainText('no se puede interpretar');
-    await expect(page.getByRole('button', { name: 'Guardar vidriera' })).toBeEnabled();
-    await expect(whatsapp).toHaveValue('12-345');
-
     await contacto.fill(CONTACTO);
-    await whatsapp.fill('011 15 0000-0512');
     await page.getByRole('button', { name: 'Guardar vidriera' }).click();
     await expect(page.getByRole('button', { name: 'Guardar vidriera' })).toBeEnabled();
     await expect(page.getByRole('status')).toHaveText('Cambios guardados correctamente.');
     await expect(contacto).toHaveValue(CONTACTO);
-    await expect(whatsapp).toHaveValue(WHATSAPP);
     await page.screenshot({ path: path.join(capturas, 'fase512-vidriera-1280.png'), fullPage: true });
 
     const otra = await sesion(browser);
     await otra.goto('/app/vidriera');
     await expect(otra.getByLabel('Contacto')).toHaveValue(CONTACTO);
-    await expect(otra.getByLabel('WhatsApp comercial')).toHaveValue(WHATSAPP);
 
     await page.goto(`/tienda/${slug}`);
     await expect(page.getByText(CONTACTO)).toBeVisible();
-    await expect(page.getByRole('link', { name: 'Escribir por WhatsApp' })).toHaveAttribute('href', new RegExp(`wa\\.me/${WHATSAPP}`));
     await otra.close();
   } finally {
-    await page.goto('/app/vidriera');
-    await page.getByLabel('Contacto').fill(originalContacto);
-    await page.getByLabel('WhatsApp comercial').fill(originalWhatsapp);
-    await page.getByRole('button', { name: 'Guardar vidriera' }).click();
-    await expect(page.getByRole('status')).toHaveText('Cambios guardados correctamente.');
-    await expect(page.getByLabel('Contacto')).toHaveValue(originalContacto);
-    await expect(page.getByLabel('WhatsApp comercial')).toHaveValue(originalWhatsapp);
+    if (tienda && previo) {
+      await admin.from('vidrieras').update({
+        contacto: previo.contacto,
+        whatsapp: previo.whatsapp,
+        whatsapp_pais: previo.whatsapp_pais,
+      }).eq('tenant_id', tienda.id);
+    }
   }
 });
 
@@ -85,7 +67,8 @@ test('la vidriera se puede usar en vertical y horizontal', async ({ page }) => {
     await page.setViewportSize({ width: ancho, height: alto });
     await page.goto('/app/vidriera');
     await expect(page.getByRole('button', { name: 'Guardar vidriera' })).toBeVisible();
-    await expect(page.getByText('Ejemplo: 54911 1234 5678.')).toBeVisible();
+    await expect(page.getByRole('button', { name: 'País' })).toBeVisible();
+    await expect(page.getByLabel('WhatsApp comercial')).toBeVisible();
     const desborde = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
     expect(desborde).toBeLessThanOrEqual(1);
     await page.screenshot({ path: path.join(capturas, nombre), fullPage: true });

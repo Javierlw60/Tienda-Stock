@@ -2663,3 +2663,35 @@ capturas nuevas usan el prefijo `fase512-`. Las prendas de prueba se
 borraron. Siguen 7 ventas, 67 piezas, la unidad 1071 en stock y las dos
 cajas principales. La configuración comercial de Alfa quedó como estaba.
 No se fusionó `main` ni se publicó. No iniciar otra fase sin autorización.
+
+## Fase 5.1.3 — País y WhatsApp comercial
+
+Partida: `ada0ef0`.
+
+La vidriera pide contacto, país y WhatsApp. El selector muestra bandera,
+nombre y prefijo, y se busca por nombre o prefijo. El catálogo es el de
+`libphonenumber-js`, con todos los países. Una configuración nueva arranca
+en Argentina. El país elegido se guarda con el código ISO. El prefijo
+queda fuera del campo del número y cambia al elegir otro país.
+
+El número se valida con esa biblioteca, sin servicios externos. En
+Argentina, `11 1234 5678`, `011 1234 5678`, `011 15 1234 5678`,
+`11 15 1234 5678`, `+54 9 11 1234 5678` y `5491112345678` quedan
+`5491112345678`. También se contemplan códigos de área del interior.
+Si el número pegado es de otro país, el aviso lo dice y se puede cambiar
+el país. Un número inválido no se guarda. El prefijo no se duplica.
+
+La migración `0017` agrega `whatsapp_pais` y no reescribe los números
+existentes. Un número internacional se identifica al abrir la pantalla.
+Si no se puede saber el país, se pide confirmación y el número guardado
+sigue igual hasta que el comercio lo confirme. El enlace `wa.me` usa los
+dígitos internacionales, sin signo más. El mensaje de consulta no cambió.
+Un formato válido no afirma que el número tenga WhatsApp.
+
+`app/tests/vidriera-whatsapp.spec.ts` pasó, junto con las pruebas de la
+vidriera y `tsc`. Cubrió Argentina, Uruguay, Chile, Paraguay, Brasil,
+España y Estados Unidos, dos sesiones, Alfa y Beta, y las vistas 1280,
+412×915 y 915×412. Las capturas usan el prefijo `fase513-`. El número
+comercial de Alfa quedó como estaba. Siguen 7 ventas, 67 piezas y la
+unidad 1071 en stock. No se fusionó `main` ni se publicó. No iniciar la
+Fase 5.2.
