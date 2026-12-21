@@ -1,6 +1,7 @@
 # Credenciales y secretos
 forma/trabajador/*.log
 asistente/trabajador/*.log
+asistente/**/__pycache__/
 .env
 .env.*
 !.env.example
