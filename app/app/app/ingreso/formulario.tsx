@@ -17,6 +17,8 @@ export interface ModeloIngreso {
   variantes: { talle: string; color: string }[];
 }
 
+type OrigenCampo = 'vacio' | 'sugerido' | 'manual';
+
 const campo = 'min-h-11 w-full rounded-xl border border-[#E4DEF5] bg-white px-3 text-sm outline-none focus:border-[#6D5BD0]';
 const boton = 'min-h-11 w-full rounded-full bg-[#32275F] px-5 text-sm font-medium text-white disabled:opacity-60 sm:w-auto';
 const secundario = 'inline-flex min-h-11 items-center gap-2 rounded-full border border-[#E4DEF5] bg-white px-4 text-sm';
@@ -47,6 +49,8 @@ export function FormularioIngreso({
   const [modeloId, setModeloId] = useState('');
   const [nombre, setNombre] = useState('');
   const [categoria, setCategoria] = useState('');
+  const [origenNombre, setOrigenNombre] = useState<OrigenCampo>('vacio');
+  const [origenCategoria, setOrigenCategoria] = useState<OrigenCampo>('vacio');
   const [marca, setMarca] = useState('');
   const [descripcion, setDescripcion] = useState('');
   const [talle, setTalle] = useState('');
@@ -73,8 +77,38 @@ export function FormularioIngreso({
   const talles = useMemo(() => [...new Set(modelos.flatMap((modelo) => modelo.variantes.map((variante) => variante.talle).filter(Boolean)))], [modelos]);
   const colores = useMemo(() => [...new Set(modelos.flatMap((modelo) => modelo.variantes.map((variante) => variante.color).filter(Boolean)))], [modelos]);
 
+  function marcarNombre(valor: string) {
+    setNombre(valor);
+    setOrigenNombre(valor.trim() ? 'manual' : 'vacio');
+  }
+
+  function marcarCategoria(valor: string) {
+    setCategoria(valor);
+    setOrigenCategoria(valor.trim() ? 'manual' : 'vacio');
+  }
+
+  function aceptarSugerencia(sugerencia: SugerenciaVista, reemplazarManual: boolean) {
+    if (elegido) return;
+    if (origenNombre !== 'manual' || reemplazarManual) {
+      setNombre(sugerencia.nombre);
+      setOrigenNombre('sugerido');
+    }
+    if (sugerencia.categoriaLocal && (origenCategoria !== 'manual' || reemplazarManual)) {
+      setCategoria(sugerencia.categoriaLocal);
+      setOrigenCategoria('sugerido');
+    }
+  }
+
   function elegirFoto(archivo: File | null) {
     if (vista) URL.revokeObjectURL(vista);
+    if (origenNombre === 'sugerido') {
+      setNombre('');
+      setOrigenNombre('vacio');
+    }
+    if (origenCategoria === 'sugerido') {
+      setCategoria('');
+      setOrigenCategoria('vacio');
+    }
     setFoto(archivo);
     setVista(archivo ? URL.createObjectURL(archivo) : null);
     setDecision('pendiente');
@@ -194,6 +228,8 @@ export function FormularioIngreso({
     setModeloId('');
     setNombre('');
     setCategoria('');
+    setOrigenNombre('vacio');
+    setOrigenCategoria('vacio');
     setMarca('');
     setDescripcion('');
     setTalle('');
@@ -263,13 +299,10 @@ export function FormularioIngreso({
           <AsistenteIngreso
             foto={foto}
             activo={asistenteActivo}
-            nombre={nombre}
-            categoria={categoria}
-            onAceptar={(sugerencia: SugerenciaVista) => {
-              if (elegido) return;
-              if (!nombre.trim()) setNombre(sugerencia.nombre);
-              if (!categoria.trim() && sugerencia.categoriaLocal) setCategoria(sugerencia.categoriaLocal);
-            }}
+            modeloElegido={Boolean(elegido)}
+            nombreManual={origenNombre === 'manual'}
+            categoriaManual={origenCategoria === 'manual'}
+            onAceptar={aceptarSugerencia}
           />
           {formaActiva && foto && decision === 'pendiente' && (
             <>
@@ -327,16 +360,16 @@ export function FormularioIngreso({
           <div className="mt-3 grid gap-3 sm:grid-cols-2">
             <label className="text-sm">
               Nombre
-              <input className={`${campo} mt-1`} value={nombre} onChange={(evento) => setNombre(evento.target.value)} maxLength={80} />
+              <input className={`${campo} mt-1`} value={nombre} onChange={(evento) => marcarNombre(evento.target.value)} maxLength={80} />
             </label>
             <label className="text-sm">
               Categoría
-              <input className={`${campo} mt-1`} value={categoria} onChange={(evento) => setCategoria(evento.target.value)} list="categorias-tienda" maxLength={40} />
+              <input className={`${campo} mt-1`} value={categoria} onChange={(evento) => marcarCategoria(evento.target.value)} list="categorias-tienda" maxLength={40} />
             </label>
             {categorias.length > 0 && (
               <div className="flex flex-wrap gap-1.5 sm:col-span-2">
                 {categorias.map((item) => (
-                  <button key={item} type="button" className={`min-h-9 rounded-full px-3 text-sm capitalize ${categoria === item ? 'bg-[#32275F] text-white' : 'bg-[#F3F0FA]'}`} onClick={() => setCategoria(item)}>
+                  <button key={item} type="button" className={`min-h-9 rounded-full px-3 text-sm capitalize ${categoria === item ? 'bg-[#32275F] text-white' : 'bg-[#F3F0FA]'}`} onClick={() => marcarCategoria(item)}>
                     {item}
                   </button>
                 ))}

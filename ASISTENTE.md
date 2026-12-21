@@ -66,10 +66,11 @@ Next.js. No hace falta borrar datos ni tocar Forma.
 ## Lo que sugiere y lo que no
 
 Muestra hasta tres nombres, con categoría y subcategoría del catálogo. No
-muestra puntajes. Al aceptar, copia el nombre solo si el campo está vacío.
-La categoría del comercio se completa solo si ya existe una igual, y también
-solo si el campo está vacío. No infiere talle, marca, precio, cantidad,
-material, modelo comercial ni género. No guarda la mercadería.
+muestra puntajes. Aceptar completa el nombre y, si el comercio ya tiene esa
+categoría, la categoría. Otra sugerencia puede reemplazar lo que aportó el
+asistente. Lo escrito a mano queda protegido hasta que el comerciante elige
+reemplazarlo. No infiere talle, marca, precio, cantidad, material, modelo
+comercial ni género. No guarda la mercadería.
 
 ## Medición del 21/12/2026
 
@@ -78,10 +79,37 @@ entre 94 y 150 ms. El adaptador autenticado, medido en el navegador, tardó
 196 a 230 ms. El arranque en frío del trabajador fue de unos 6,5 s. La
 memoria de trabajo del asistente fue de aproximadamente 991 MiB. Forma,
 después de una segmentación, llegó a unos 2,1 GiB. Los dos procesos pueden
-convivir, pero juntos superan 3 GiB. La primera llamada inmediatamente
-después de un arranque llegó a 7 s una vez; las siguientes volvieron a
-cerca de 100 ms.
+convivir, pero juntos superan 3 GiB.
 
-Una solicitud vencida devolvió `tiempo_agotado` a los 1547 ms y la siguiente,
-mientras el trabajador seguía ocupado, devolvió `ocupado`. No hay reintentos
-automáticos.
+Antes del calentamiento, la primera llamada después de anunciar el proceso
+llegó a 7 s. Desde la Fase 5.1.1 el puerto se abre después de una inferencia
+con una imagen gris generada en memoria. Ese calentamiento midió 183 ms. La
+primera solicitud, ya con el servicio disponible, midió 116 ms. Las dos
+siguientes midieron 129 y 122 ms.
+
+## Fase 5.1.1
+
+El plazo de 1500 ms empieza en el navegador al preparar la foto y, por
+separado, en el adaptador al recibir la solicitud. Cubre autenticación,
+lectura, inferencia y la consulta de categorías. El servidor no usa un
+tiempo enviado por el cliente. Si la consulta de categorías no entra en el
+tiempo restante, la respuesta es `tiempo_agotado` y no se muestra.
+
+La inferencia neuronal no se interrumpe. El trabajador sigue ocupado hasta
+que termina y no acepta otra a la vez. Con una demora de prueba, una
+solicitud devolvió `tiempo_agotado` a los 1548 ms y la simultánea devolvió
+`ocupado` a los 76 ms. La desviación sobre el plazo fue de unos 48 ms.
+
+El cuerpo se lee por tramos y se rechaza al pasar de 8 MiB, también cuando
+`Content-Length` declara ese exceso. La consulta de estado ya no cambia la
+caché global de Sharp.
+
+Los campos vacíos y los aportados por una sugerencia se reemplazan al
+aceptar otra. Lo escrito a mano solo cambia con «Reemplazar lo que escribí».
+Al cambiar la foto se borran los valores que había puesto solo el asistente.
+El modelo comercial elegido se mantiene.
+
+`detener-asistente.ps1`, `iniciar-asistente.ps1` y `estado-asistente.ps1`
+actúan solo si el ejecutable y la ruta de este worktree coinciden con el
+proceso que escucha en el puerto 18768. Si la identidad no se confirma, no
+detienen ningún proceso.

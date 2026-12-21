@@ -15,9 +15,15 @@ if ($escucha) {
 }
 
 Write-Host ''
-try {
-  $asistente = Invoke-WebRequest -Uri 'http://127.0.0.1:18768/estado' -UseBasicParsing -TimeoutSec 3
-  Write-Host "Asistente: $($asistente.Content)"
-} catch {
-  Write-Host 'Asistente apagado en 127.0.0.1:18768.'
+. (Join-Path $PSScriptRoot 'asistente-identidad.ps1')
+$identidadAsistente = Obtener-AsistenteDeEsteWorktree
+if ($identidadAsistente.Confirmado -and $identidadAsistente.Escucha) {
+  try {
+    $asistente = Invoke-WebRequest -Uri 'http://127.0.0.1:18768/estado' -UseBasicParsing -TimeoutSec 3
+    Write-Host "Asistente: $($asistente.Content)"
+  } catch {
+    Write-Host 'Asistente de este worktree sin respuesta en 127.0.0.1:18768.'
+  }
+} else {
+  Write-Host 'Asistente de este worktree no confirmado en 127.0.0.1:18768.'
 }

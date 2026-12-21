@@ -39,14 +39,23 @@ foreach ($par in @(
   }
 }
 
-try {
-  $estado = Invoke-WebRequest -Uri "http://127.0.0.1:$puerto/estado" -UseBasicParsing -TimeoutSec 2
-  if ($estado.StatusCode -eq 200) {
-    Write-Output "El asistente ya responde en 127.0.0.1:$puerto."
-    exit 0
+. (Join-Path $PSScriptRoot 'asistente-identidad.ps1')
+$identidad = Obtener-AsistenteDeEsteWorktree
+if ($identidad.Confirmado -and $identidad.Escucha) {
+  try {
+    $estado = Invoke-WebRequest -Uri "http://127.0.0.1:$puerto/estado" -UseBasicParsing -TimeoutSec 2
+    if ($estado.Content -match '"estado": "disponible"') {
+      Write-Output "El asistente de este worktree ya está disponible en 127.0.0.1:$puerto."
+      exit 0
+    }
+  } catch {
+    # El proceso existe, pero todavía no responde.
   }
-} catch {
-  # Sigue apagado.
+  Write-Error 'El asistente de este worktree ya está en marcha, pero no está disponible. No se inicia otro.'
+}
+$ocupado = Get-NetTCPConnection -LocalPort $puerto -State Listen -ErrorAction SilentlyContinue
+if ($ocupado) {
+  Write-Error "El puerto $puerto ya lo usa otro proceso. No se inicia ni se detiene."
 }
 
 $salida = Join-Path $repo 'asistente\trabajador\salida.log'
@@ -68,8 +77,15 @@ do {
   if (Test-Path $salida) {
     $texto = Get-Content -LiteralPath $salida -Raw -ErrorAction SilentlyContinue
     if ($texto -match 'asistente-listo') {
-      Write-Output "Asistente listo en 127.0.0.1:$puerto."
-      exit 0
+      try {
+        $estado = Invoke-WebRequest -Uri "http://127.0.0.1:$puerto/estado" -UseBasicParsing -TimeoutSec 2
+        if ($estado.Content -match '"estado": "disponible"') {
+          Write-Output "Asistente disponible en 127.0.0.1:$puerto."
+          exit 0
+        }
+      } catch {
+        # El puerto todavía no acepta consultas.
+      }
     }
   }
 } while ((Get-Date) -lt $limite)

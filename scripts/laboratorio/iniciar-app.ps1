@@ -28,7 +28,7 @@ if (-not $valores['NEXT_PUBLIC_SUPABASE_ANON_KEY'] -or -not $valores['SUPABASE_S
 $procesos = Get-CimInstance Win32_Process -Filter "Name = 'node.exe'" |
   Where-Object {
     $_.CommandLine -and
-    $_.CommandLine -like '*Tienda-Stock*\app*' -and
+    $_.CommandLine -like "*$app*" -and
     $_.CommandLine -like '*next*'
   }
 foreach ($proceso in $procesos) {

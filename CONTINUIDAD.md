@@ -2580,3 +2580,37 @@ las vistas 360, 412 y 915. Las capturas están en
 teléfono físico. Siguen 7 ventas, 57 piezas, la unidad 1071 en stock y
 las dos cajas principales. No se fusionó `main` ni se publicó.
 No iniciar la Fase 5.2 sin autorización.
+
+## Fase 5.1.1 — Estabilización del asistente
+
+Partida: `4843e85`. La auditoría no encontró defectos críticos. Se
+corrigieron el calentamiento, el plazo completo de 1500 ms, el tope real
+del cuerpo, el apagado que podía alcanzar otro worktree y el reemplazo
+entre sugerencias sin pisar lo escrito a mano.
+
+El trabajador ahora dice `inicializando` en el registro, calienta el
+modelo con una imagen gris en memoria y solo después abre
+`127.0.0.1:18768` y queda `disponible`. El calentamiento midió 183 ms.
+La primera solicitud posterior midió 116 ms. Antes, esa primera llamada
+había llegado a 7 s.
+
+El adaptador cuenta el tiempo desde que recibe la solicitud. Si la
+consulta de categorías no entra en el resto, descarta el resultado. Una
+inferencia ya iniciada no se corta: el trabajador queda ocupado hasta
+terminar. Con una demora de prueba, la respuesta venció a los 1548 ms y
+la simultánea respondió `ocupado` a los 76 ms.
+
+La copia para el asistente compone el PNG transparente sobre blanco,
+aplica la orientación y no pasa de 1400 px. La foto original no cambia.
+La pantalla de estado ya no toca la caché de Sharp.
+
+`app/tests/asistente.spec.ts` y `app/tests/asistente-limites.spec.ts`
+pasaron, junto con `probar-identidad-asistente.ps1`. Con el asistente
+apagado, el ingreso manual sigue. Forma respondió a la vez. Las capturas
+nuevas están en `evidencias/laboratorio/capturas/` con prefijo `fase51-`
+y `fase511-apagado.png`.
+
+Siguen 7 ventas y la unidad 1071 en stock. Las dos cajas principales
+siguen. Hay 67 piezas: a las 19:31 quedaron cargadas 10 unidades «Top»,
+códigos 1081 a 1090. Esta fase no las creó ni las borró. No se fusionó
+`main` ni se publicó. No iniciar otra fase sin autorización.

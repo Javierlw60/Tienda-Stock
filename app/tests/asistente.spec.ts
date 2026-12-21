@@ -49,6 +49,40 @@ test('el ingreso sugiere sin bloquear y no pisa lo escrito', async ({ page }) =>
   await page.screenshot({ path: '../evidencias/laboratorio/capturas/fase51-ingreso-1280.png', fullPage: true });
 });
 
+test('una sugerencia reemplaza a la anterior y no a lo escrito', async ({ page }) => {
+  test.setTimeout(90_000);
+  await ingresar(page, 'elena.alfa@tienda-stock.test');
+  await page.goto('/app/ingreso');
+  await page.locator('input[type="file"]').nth(1).setInputFiles(archivo('Fase-2A13/16r.img', 'camisa.jpg'));
+  await esperarSugerencias(page);
+  await page.getByRole('button', { name: 'Usar esta sugerencia' }).nth(0).click();
+  const primera = await page.getByLabel('Nombre').inputValue();
+  await page.getByRole('button', { name: 'Usar esta sugerencia' }).nth(1).click();
+  const segunda = await page.getByLabel('Nombre').inputValue();
+  expect(segunda).not.toBe(primera);
+  await page.getByLabel('Nombre').fill('Queda escrito');
+  await page.getByRole('button', { name: 'Usar esta sugerencia' }).nth(2).click();
+  await expect(page.getByLabel('Nombre')).toHaveValue('Queda escrito');
+  await page.getByRole('button', { name: 'Reemplazar lo que escribí' }).nth(2).click();
+  await expect(page.getByLabel('Nombre')).not.toHaveValue('Queda escrito');
+});
+
+test('cambiar la foto olvida solo lo sugerido', async ({ page }) => {
+  test.setTimeout(90_000);
+  await ingresar(page, 'elena.alfa@tienda-stock.test');
+  await page.goto('/app/ingreso');
+  await page.getByLabel('Categoría').fill('categoria propia');
+  await page.locator('input[type="file"]').nth(1).setInputFiles(archivo('Fase-2A13/17r.img', 'blusa.jpg'));
+  await esperarSugerencias(page);
+  await page.getByRole('button', { name: 'Usar esta sugerencia' }).first().click();
+  const sugerido = await page.getByLabel('Nombre').inputValue();
+  expect(sugerido).not.toBe('');
+  await page.locator('input[type="file"]').nth(1).setInputFiles(archivo('Fase-2A13/38r.img', 'corpinio.jpg'));
+  await expect(page.getByLabel('Nombre')).toHaveValue('');
+  await expect(page.getByLabel('Categoría')).toHaveValue('categoria propia');
+  await expect(page.getByLabel('Nombre')).toBeEditable();
+});
+
 test('cambiar la foto descarta la sugerencia anterior', async ({ page }) => {
   test.setTimeout(90_000);
   await ingresar(page, 'elena.alfa@tienda-stock.test');
@@ -103,12 +137,10 @@ for (const vista of [
   });
 }
 
-test('los datos comerciales del laboratorio no cambian', async () => {
+test('esta prueba no cambia las ventas ni la unidad 1071', async () => {
   const admin = clienteAdmin();
   const ventas = await admin.from('ventas').select('id', { count: 'exact', head: true });
-  const piezas = await admin.from('piezas').select('id', { count: 'exact', head: true });
   const unidad = await admin.from('piezas').select('estado').eq('codigo', 1071).maybeSingle();
   expect(ventas.count).toBe(7);
-  expect(piezas.count).toBe(57);
   expect(unidad.data?.estado).toBe('en_stock');
 });

@@ -34,12 +34,27 @@ class Servicio(BaseHTTPRequestHandler):
     def origen_local(self):
         return self.headers.get("Host", "").split(":")[0] == HOST
 
+    def estado_actual(self):
+        if motor is None:
+            return "inicializando"
+        if ocupado_prueba or motor.lock.locked():
+            return "ocupado"
+        return "disponible"
+
     def do_GET(self):
         if not self.origen_local() or self.path != "/estado":
-            self.responder(404, {"listo": False})
+            self.responder(404, {"estado": "no_disponible", "listo": False})
             return
-        ocupado = bool(ocupado_prueba or (motor and motor.lock.locked()))
-        self.responder(200, {"listo": motor is not None, "version": getattr(motor, "version", None), "ocupado": ocupado})
+        estado = self.estado_actual()
+        self.responder(
+            200,
+            {
+                "estado": estado,
+                "listo": estado == "disponible",
+                "version": getattr(motor, "version", None),
+                "ocupado": estado == "ocupado",
+            },
+        )
 
     def do_POST(self):
         if not self.origen_local():
@@ -55,7 +70,18 @@ class Servicio(BaseHTTPRequestHandler):
         if largo < 1 or largo > MAXIMO:
             self.responder(200, {"version": motor.version, "estado": "foto_invalida", "sugerencias": []})
             return
-        foto = self.rfile.read(largo)
+        partes = []
+        leido = 0
+        while leido < largo:
+            bloque = self.rfile.read(min(65536, largo - leido))
+            if not bloque:
+                break
+            partes.append(bloque)
+            leido += len(bloque)
+            if leido > MAXIMO:
+                self.responder(200, {"version": motor.version, "estado": "foto_invalida", "sugerencias": []})
+                return
+        foto = b"".join(partes)
         global ocupado_prueba
         if DEMORA_MS > 0:
             if ocupado_prueba or motor.lock.locked():
@@ -72,10 +98,28 @@ class Servicio(BaseHTTPRequestHandler):
         self.responder(200, resultado)
 
 
+def imagen_neutra():
+    import io
+
+    from PIL import Image
+
+    imagen = Image.new("RGB", (224, 224), (240, 240, 240))
+    salida = io.BytesIO()
+    imagen.save(salida, format="JPEG", quality=90)
+    return salida.getvalue()
+
+
 if __name__ == "__main__":
     torch.set_num_threads(4)
     from motor import Asistente
 
+    print("asistente-inicializando", flush=True)
     motor = Asistente()
+    inicio = time.perf_counter()
+    calentado = motor.sugerir(imagen_neutra(), 10000)
+    if calentado.get("estado") != "ok":
+        raise SystemExit("el calentamiento no quedó disponible")
+    print("asistente-calentado", round((time.perf_counter() - inicio) * 1000), flush=True)
+    servidor = ThreadingHTTPServer((HOST, PUERTO), Servicio)
     print("asistente-listo", flush=True)
-    ThreadingHTTPServer((HOST, PUERTO), Servicio).serve_forever()
+    servidor.serve_forever()
