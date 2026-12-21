@@ -8,6 +8,16 @@ import { LectorCodigo, type ConfirmacionLectura } from '@/components/lector-codi
 import { SelectorOrden } from '@/components/selector-orden';
 import { compararOrden, type OrdenLista } from '@/lib/listas/orden';
 import { anchoDeModulo } from '@/lib/etiquetas/code128';
+import {
+  capacidadPlantilla,
+  hojasNecesarias,
+  posicionEtiqueta,
+  resolverHojaLibre,
+  resolverPlantilla,
+  type OrientacionElegida,
+  type PlantillaEtiqueta,
+} from '@/lib/etiquetas/hoja';
+import { createClient } from '@/lib/supabase/client';
 import { FotoPrenda } from '@/components/foto-prenda';
 import { fechaNumerica, pesos } from '@/lib/inventario/formato';
 
@@ -36,6 +46,8 @@ type Diseno = {
   margen: number;
   separacion: number;
   margenHoja: number;
+  orientacion: OrientacionElegida;
+  plantillaId: string | null;
   comercio: boolean;
   logo: boolean;
   nombre: boolean;
@@ -53,6 +65,8 @@ const INICIAL: Diseno = {
   margen: 1.5,
   separacion: 2,
   margenHoja: 8,
+  orientacion: 'vertical',
+  plantillaId: null,
   comercio: true,
   logo: true,
   nombre: true,
@@ -83,6 +97,8 @@ function leerDiseno(guardado: string): Diseno {
     margen: acotar(dato.margen, 0, 6, INICIAL.margen),
     separacion: acotar(dato.separacion, 0, 12, INICIAL.separacion),
     margenHoja: acotar(dato.margenHoja, 0, 20, INICIAL.margenHoja),
+    orientacion: dato.orientacion === 'horizontal' || dato.orientacion === 'automatica' ? dato.orientacion : 'vertical',
+    plantillaId: typeof dato.plantillaId === 'string' ? dato.plantillaId : null,
     comercio: dato.comercio !== false,
     logo: dato.logo !== false,
     nombre: dato.nombre !== false,
@@ -92,15 +108,6 @@ function leerDiseno(guardado: string): Diseno {
     barras: dato.barras !== false,
     numero: dato.numero !== false,
   };
-}
-
-function medidas(diseno: Diseno) {
-  const utilesAncho = 210 - diseno.margenHoja * 2;
-  const utilesAlto = 297 - diseno.margenHoja * 2;
-  const columnas = Math.max(1, Math.floor((utilesAncho + diseno.separacion) / (diseno.ancho + diseno.separacion)));
-  const filas = Math.max(1, Math.floor((utilesAlto + diseno.separacion) / (diseno.alto + diseno.separacion)));
-  const entra = diseno.ancho <= utilesAncho && diseno.alto <= utilesAlto;
-  return { columnas, filas, porHoja: columnas * filas, entra };
 }
 
 function Etiqueta({
@@ -185,12 +192,14 @@ export function PanelEtiquetas({
   unidades,
   lotes,
   piezasIniciales = [],
+  plantillasIniciales = [],
 }: {
   comercio: string;
   logo: string | null;
   unidades: UnidadEtiqueta[];
   lotes: LoteEtiqueta[];
   piezasIniciales?: string[];
+  plantillasIniciales?: PlantillaEtiqueta[];
 }) {
   const [diseno, setDiseno] = useState<Diseno>(INICIAL);
   const [codigo, setCodigo] = useState('');
@@ -214,6 +223,9 @@ export function PanelEtiquetas({
   const [anchoPanel, setAnchoPanel] = useState(320);
   const [altoPantalla, setAltoPantalla] = useState(800);
   const marco = useRef<HTMLDivElement>(null);
+  const [plantillas, setPlantillas] = useState(plantillasIniciales);
+  const [referencia, setReferencia] = useState(false);
+  const [avisoPlantilla, setAvisoPlantilla] = useState<string | null>(null);
   const listo = useRef(false);
   const seleccionAplicada = useRef(false);
   const saltoInicial = useRef(false);
@@ -295,19 +307,27 @@ export function PanelEtiquetas({
     [orden, seleccion, unidades],
   );
 
-  const grilla = medidas(diseno);
+  const plantillaActiva = plantillas.find((plantilla) => plantilla.id === diseno.plantillaId) ?? null;
+  const hoja = diseno.soporte === 'a4'
+    ? (plantillaActiva
+      ? resolverPlantilla(plantillaActiva)
+      : resolverHojaLibre(diseno.orientacion, diseno.ancho, diseno.alto, diseno.margenHoja, diseno.separacion))
+    : null;
+  const grilla = hoja ?? { columnas: 1, filas: 1, porHoja: 1, entra: true };
+  const disenoImpreso = hoja?.fija ? { ...diseno, ancho: hoja.ancho, alto: hoja.alto } : diseno;
   const hojas = useMemo(() => {
     if (diseno.soporte === 'unidad') return elegidas.map((unidad) => [unidad]);
     const grupos: UnidadEtiqueta[][] = [];
-    for (let indice = 0; indice < elegidas.length; indice += grilla.porHoja) {
-      grupos.push(elegidas.slice(indice, indice + grilla.porHoja));
+    const capacidad = Math.max(1, grilla.porHoja);
+    for (let indice = 0; indice < elegidas.length; indice += capacidad) {
+      grupos.push(elegidas.slice(indice, indice + capacidad));
     }
     return grupos;
   }, [diseno.soporte, elegidas, grilla.porHoja]);
 
   const muestra = elegidas[0]?.codigo ?? unidades[0]?.codigo ?? 1000;
   const modulo = diseno.barras ? anchoDeModulo(diseno.ancho, diseno.margen, String(muestra)) : 1;
-  const tamanoPagina = diseno.soporte === 'a4' ? 'A4 portrait' : `${diseno.ancho}mm ${diseno.alto}mm`;
+  const tamanoPagina = hoja ? `${hoja.anchoHoja}mm ${hoja.altoHoja}mm` : `${diseno.ancho}mm ${diseno.alto}mm`;
 
   useEffect(() => {
     const caja = marco.current;
@@ -357,7 +377,15 @@ export function PanelEtiquetas({
   }
 
   function prepararImpresion(ids: string[]) {
-    flushSync(() => setSeleccion(new Set(ids)));
+    flushSync(() => {
+      setReferencia(false);
+      setSeleccion(new Set(ids));
+    });
+    window.print();
+  }
+
+  function imprimirHoja(comoReferencia: boolean) {
+    flushSync(() => setReferencia(comoReferencia));
     window.print();
   }
 
@@ -378,6 +406,12 @@ export function PanelEtiquetas({
     if (vistaMovil) main.scrollTop = 0;
     else main.scrollTop = scrollListado.current;
   }, [vistaMovil]);
+
+  useEffect(() => {
+    const terminar = () => setReferencia(false);
+    window.addEventListener('afterprint', terminar);
+    return () => window.removeEventListener('afterprint', terminar);
+  }, []);
 
   useEffect(() => {
     if (ampliada && !elegidas.some((unidad) => unidad.id === ampliada)) setAmpliada(null);
@@ -403,7 +437,7 @@ export function PanelEtiquetas({
 
   function presentacion(cantidad: number) {
     const separacion = 12;
-    const proporcion = diseno.ancho / diseno.alto;
+    const proporcion = disenoImpreso.ancho / disenoImpreso.alto;
     const disponible = Math.max(96, Math.floor(anchoPanel));
     const varias = cantidad > 1;
     const columnas = varias && disponible >= 150 * 2 + separacion ? 2 : 1;
@@ -415,44 +449,80 @@ export function PanelEtiquetas({
       alto = tope;
       ancho = Math.max(96, Math.floor(alto * proporcion));
     }
-    return { columnas, ancho, alto, escala: ancho / (diseno.ancho * MM) };
+    return { columnas, ancho, alto, escala: ancho / (disenoImpreso.ancho * MM) };
   }
 
   function cajaEtiqueta(unidad: UnidadEtiqueta, ancho: number, alto: number, escala: number) {
     return (
       <div style={{ width: ancho, maxWidth: '100%', height: alto, overflow: 'hidden', position: 'relative' }}>
-        <div style={{ position: 'absolute', top: 0, left: 0, width: `${diseno.ancho}mm`, height: `${diseno.alto}mm`, transform: `scale(${escala})`, transformOrigin: 'top left' }}>
-          <Etiqueta unidad={unidad} diseno={diseno} comercio={comercio} logo={logo} />
+        <div style={{ position: 'absolute', top: 0, left: 0, width: `${disenoImpreso.ancho}mm`, height: `${disenoImpreso.alto}mm`, transform: `scale(${escala})`, transformOrigin: 'top left' }}>
+          <Etiqueta unidad={unidad} diseno={disenoImpreso} comercio={comercio} logo={logo} />
         </div>
       </div>
     );
   }
 
-  const dibujarHojas = (origen: string) => hojas.map((grupo, indice) => (
-    diseno.soporte === 'a4' ? (
-      <section
-        key={`${origen}-${grupo.map((unidad) => unidad.id).join('-') || indice}`}
-        className="hoja"
-        style={{
-          width: '210mm',
-          minHeight: '297mm',
-          boxSizing: 'border-box',
-          display: 'grid',
-          gridTemplateColumns: `repeat(${grilla.columnas}, ${diseno.ancho}mm)`,
-          gap: `${diseno.separacion}mm`,
-          alignContent: 'start',
-          padding: `${diseno.margenHoja}mm`,
-          background: '#fff',
-        }}
-      >
-        {grupo.map((unidad) => <Etiqueta key={unidad.id} unidad={unidad} diseno={diseno} comercio={comercio} logo={logo} />)}
-      </section>
-    ) : (
+  const dibujarHojas = (origen: string) => {
+    if (diseno.soporte === 'a4' && hoja) {
+      const paginas = referencia ? [elegidas.slice(0, hoja.porHoja)] : hojas;
+      return paginas.map((grupo, indice) => (
+        <section
+          key={`${origen}-${indice}`}
+          className="hoja"
+          style={{
+            width: `${hoja.anchoHoja}mm`,
+            height: `${hoja.altoHoja}mm`,
+            boxSizing: 'border-box',
+            position: 'relative',
+            background: '#fff',
+          }}
+        >
+          {Array.from({ length: hoja.porHoja }, (_, posicion) => {
+            const unidad = referencia ? null : grupo[posicion];
+            if (!referencia && !unidad) return null;
+            const punto = posicionEtiqueta(hoja, posicion);
+            return (
+              <div
+                key={`${origen}-${indice}-${posicion}`}
+                className={referencia ? 'marca-troquel' : undefined}
+                style={{
+                  position: 'absolute',
+                  left: `${punto.x}mm`,
+                  top: `${punto.y}mm`,
+                  width: `${hoja.ancho}mm`,
+                  height: `${hoja.alto}mm`,
+                }}
+              >
+                {referencia ? (
+                  <span className="medida-troquel">{hoja.ancho} × {hoja.alto}</span>
+                ) : unidad ? (
+                  <Etiqueta unidad={unidad} diseno={disenoImpreso} comercio={comercio} logo={logo} />
+                ) : null}
+              </div>
+            );
+          })}
+          {referencia ? (
+            <p
+              className="leyenda-referencia"
+              style={hoja.margenSuperior >= hoja.margenInferior
+                ? { top: '1mm', bottom: 'auto' }
+                : { bottom: '1mm', top: 'auto' }}
+            >
+              Referencia para imprenta. {hoja.orientacion === 'horizontal' ? 'Horizontal' : 'Vertical'}.
+              Márgenes {hoja.margenSuperior}/{hoja.margenInferior}/{hoja.margenIzquierdo}/{hoja.margenDerecho} mm.
+              Separación {hoja.separacionHorizontal} × {hoja.separacionVertical} mm.
+              {hoja.columnas} × {hoja.filas}. No reemplaza la comprobación de medidas con la imprenta.
+            </p>
+          ) : null}
+        </section>
+      ));
+    }
+    return hojas.map((grupo) => (
       <div key={`${origen}-${grupo[0].id}`} className="pagina-termica" style={{ width: `${diseno.ancho}mm`, height: `${diseno.alto}mm`, overflow: 'hidden' }}>
         <Etiqueta unidad={grupo[0]} diseno={diseno} comercio={comercio} logo={logo} />
       </div>
-    )
-  ));
+    ));
+  };
 
   return (
     <div className="marco-etiquetas md:flex md:min-h-0 md:flex-1 md:flex-col md:overflow-hidden">
@@ -498,10 +568,28 @@ export function PanelEtiquetas({
             background: #fff !important;
           }
           .hoja {
-            height: 297mm !important;
+            height: ${hoja ? `${hoja.altoHoja}mm` : '297mm'} !important;
             min-height: 0 !important;
-            max-height: 297mm !important;
+            max-height: ${hoja ? `${hoja.altoHoja}mm` : '297mm'} !important;
             overflow: hidden !important;
+          }
+          .marca-troquel {
+            box-sizing: border-box;
+            border: 0.2mm dashed #32275F;
+          }
+          .medida-troquel {
+            display: block;
+            padding: 1mm;
+            font: 2.4mm Arial, sans-serif;
+            color: #32275F;
+          }
+          .leyenda-referencia {
+            position: absolute;
+            left: 2mm;
+            right: 2mm;
+            margin: 0;
+            font: 2.2mm Arial, sans-serif;
+            color: #32275F;
           }
           .pagina-termica:not(:last-child), .hoja:not(:last-child) {
             break-after: page;
@@ -653,6 +741,103 @@ export function PanelEtiquetas({
           <button type="button" aria-pressed={diseno.soporte === 'a4'} onClick={() => cambiar({ soporte: 'a4' })} className={`min-h-11 rounded-full px-3 text-sm font-medium ${diseno.soporte === 'a4' ? 'bg-[#32275F] text-white' : 'bg-white text-[#32275F]'}`}>A4</button>
         </div>
 
+        {diseno.soporte === 'a4' ? (
+          <div className="mt-2">
+            <div className="flex flex-wrap gap-2">
+              {([
+                ['vertical', 'Vertical'],
+                ['horizontal', 'Horizontal'],
+                ['automatica', 'Automática'],
+              ] as const).map(([valor, texto]) => (
+                <button
+                  key={valor}
+                  type="button"
+                  aria-pressed={!plantillaActiva && diseno.orientacion === valor}
+                  disabled={Boolean(plantillaActiva)}
+                  onClick={() => cambiar({ orientacion: valor, plantillaId: null })}
+                  className={`min-h-11 rounded-full px-3 text-sm font-medium disabled:opacity-40 ${!plantillaActiva && diseno.orientacion === valor ? 'bg-[#32275F] text-white' : 'bg-white text-[#32275F]'}`}
+                >
+                  {texto}
+                </button>
+              ))}
+            </div>
+            <label className="mt-2 block text-xs text-muted">Plantilla troquelada
+              <select
+                className={`${campo} mt-1`}
+                value={diseno.plantillaId ?? ''}
+                onChange={(evento) => cambiar({ plantillaId: evento.target.value || null })}
+              >
+                <option value="">Hoja libre</option>
+                {plantillas.map((plantilla) => (
+                  <option key={plantilla.id} value={plantilla.id}>{plantilla.nombre}</option>
+                ))}
+              </select>
+            </label>
+            <details className="mt-2">
+              <summary className="flex min-h-11 cursor-pointer list-none items-center text-sm font-medium text-[#32275F]">Crear o editar plantilla</summary>
+              <PlantillaFormulario
+                key={plantillaActiva?.id ?? 'nueva'}
+                campo={campo}
+                plantilla={plantillaActiva}
+                onGuardar={async (datos, id) => {
+                  if (!datos.nombre || !capacidadPlantilla({ ...datos, id: id ?? 'nueva' }).entra) {
+                    setAvisoPlantilla('La plantilla no entra en la hoja.');
+                    return;
+                  }
+                  const supabase = createClient();
+                  const { data: sesion } = await supabase.auth.getUser();
+                  const { data: perfil } = await supabase.from('users').select('tenant_id').eq('id', sesion.user?.id ?? '').maybeSingle();
+                  if (!perfil?.tenant_id) {
+                    setAvisoPlantilla('No se pudo guardar la plantilla.');
+                    return;
+                  }
+                  const fila = {
+                    tenant_id: perfil.tenant_id,
+                    nombre: datos.nombre,
+                    orientacion: datos.orientacion,
+                    ancho_mm: datos.ancho,
+                    alto_mm: datos.alto,
+                    margen_superior_mm: datos.margenSuperior,
+                    margen_inferior_mm: datos.margenInferior,
+                    margen_izquierdo_mm: datos.margenIzquierdo,
+                    margen_derecho_mm: datos.margenDerecho,
+                    separacion_horizontal_mm: datos.separacionHorizontal,
+                    separacion_vertical_mm: datos.separacionVertical,
+                    filas: datos.filas,
+                    columnas: datos.columnas,
+                    updated_at: new Date().toISOString(),
+                  };
+                  const consulta = id
+                    ? supabase.from('plantillas_etiqueta').update(fila).eq('id', id).select('id').maybeSingle()
+                    : supabase.from('plantillas_etiqueta').insert(fila).select('id').maybeSingle();
+                  const { data, error } = await consulta;
+                  if (error || !data) {
+                    setAvisoPlantilla('La plantilla no entra en la hoja o el nombre ya existe.');
+                    return;
+                  }
+                  const guardada = { ...datos, id: data.id };
+                  setPlantillas((actual) => [...actual.filter((item) => item.id !== guardada.id), guardada].sort((a, b) => a.nombre.localeCompare(b.nombre, 'es')));
+                  cambiar({ plantillaId: guardada.id, soporte: 'a4' });
+                  setAvisoPlantilla(null);
+                }}
+                onEliminar={async (id) => {
+                  const supabase = createClient();
+                  const { error } = await supabase.from('plantillas_etiqueta').delete().eq('id', id);
+                  if (error) {
+                    setAvisoPlantilla('No se pudo eliminar la plantilla.');
+                    return;
+                  }
+                  setPlantillas((actual) => actual.filter((item) => item.id !== id));
+                  cambiar({ plantillaId: null });
+                  setAvisoPlantilla(null);
+                }}
+              />
+              {plantillaActiva ? <p className="mt-2 text-xs text-muted">La plantilla fija la medida, la orientación y las posiciones. Las medidas libres no la cambian.</p> : null}
+              {avisoPlantilla ? <p role="alert" className="mt-2 text-sm text-[#8E2424]">{avisoPlantilla}</p> : null}
+            </details>
+          </div>
+        ) : null}
+
         <details className="mt-2">
           <summary className="flex min-h-11 cursor-pointer list-none items-center text-sm font-medium text-[#32275F]">Opciones avanzadas</summary>
         <div className="grid grid-cols-2 gap-2">
@@ -700,9 +885,14 @@ export function PanelEtiquetas({
             </button>
           ))}
         </div>
-        <button type="button" disabled={elegidas.length === 0} onClick={() => window.print()} className="mt-2 min-h-11 w-full rounded-full bg-[#6D5BD0] px-4 text-sm font-semibold text-white disabled:opacity-40">
+        <button type="button" disabled={elegidas.length === 0 || (diseno.soporte === 'a4' && hoja !== null && !hoja.entra)} onClick={() => imprimirHoja(false)} className="mt-2 min-h-11 w-full rounded-full bg-[#6D5BD0] px-4 text-sm font-semibold text-white disabled:opacity-40">
           Imprimir
         </button>
+        {diseno.soporte === 'a4' && hoja?.entra ? (
+          <button type="button" onClick={() => imprimirHoja(true)} className="mt-2 min-h-11 w-full rounded-full bg-white px-4 text-sm font-medium text-[#32275F] ring-1 ring-[#D9D3EA]">
+            Hoja de referencia
+          </button>
+        ) : null}
 
         {modulo < 0.25 ? (
           <p className="mt-3 text-sm text-[#8A5A12]">El código queda por debajo de 0,25 mm por módulo. Agrandá la etiqueta o achicá el margen para que se pueda escanear.</p>
@@ -710,14 +900,14 @@ export function PanelEtiquetas({
         {!diseno.barras ? (
           <p className="mt-3 text-sm text-[#8A5A12]">Sin el código de barras, la etiqueta no se puede escanear.</p>
         ) : null}
-        {diseno.soporte === 'a4' && !grilla.entra ? (
-          <p className="mt-3 text-sm text-[#8A5A12]">Esta medida no entra en una hoja A4 con el margen elegido.</p>
+        {diseno.soporte === 'a4' && hoja && !hoja.entra ? (
+          <p className="mt-3 text-sm text-[#8A5A12]">Esta medida no entra en la hoja con los márgenes elegidos.</p>
         ) : null}
         <p className="mt-3 text-xs text-muted">
-          {diseno.soporte === 'a4'
-            ? `Impresora convencional: entran ${grilla.porHoja} etiquetas por hoja A4.`
+          {diseno.soporte === 'a4' && hoja
+            ? `${hoja.columnas} columnas × ${hoja.filas} filas. Entran ${hoja.porHoja} etiquetas por hoja. Hacen falta ${hojasNecesarias(elegidas.length, hoja.porHoja)} ${hojasNecesarias(elegidas.length, hoja.porHoja) === 1 ? 'hoja' : 'hojas'}. Orientación ${hoja.orientacion}${diseno.orientacion === 'automatica' && !hoja.fija ? ', elegida automáticamente' : ''}.`
             : 'Impresora térmica: una etiqueta por hoja, en la medida elegida.'}
-          {' '}En el diálogo del navegador, desactivá los encabezados y los pies.
+          {' '}En el diálogo del navegador, desactivá los encabezados y los pies. La orientación de la hoja la define Tienda-Stock.
         </p>
 
         </div>
@@ -729,9 +919,103 @@ export function PanelEtiquetas({
           <span className="hidden min-[420px]:inline">{seleccion.size} {seleccion.size === 1 ? 'seleccionada' : 'seleccionadas'}</span>
         </p>
         <button type="button" onClick={abrirVista} disabled={elegidas.length === 0} className="min-h-11 w-full rounded-full bg-white px-3 text-sm font-medium text-[#32275F] ring-1 ring-[#D9D3EA] disabled:opacity-40">Ver etiquetas</button>
-        <button type="button" disabled={elegidas.length === 0} onClick={() => window.print()} className="min-h-11 w-full rounded-full bg-[#6D5BD0] px-3 text-sm font-semibold text-white disabled:opacity-40">Imprimir</button>
+        <button type="button" disabled={elegidas.length === 0 || (diseno.soporte === 'a4' && hoja !== null && !hoja.entra)} onClick={() => imprimirHoja(false)} className="min-h-11 w-full rounded-full bg-[#6D5BD0] px-3 text-sm font-semibold text-white disabled:opacity-40">Imprimir</button>
       </div>
       <div className="solo-impresion">{dibujarHojas('impresion')}</div>
+    </div>
+  );
+}
+
+function PlantillaFormulario({
+  campo,
+  plantilla,
+  onGuardar,
+  onEliminar,
+}: {
+  campo: string;
+  plantilla: PlantillaEtiqueta | null;
+  onGuardar: (datos: Omit<PlantillaEtiqueta, 'id'>, id: string | null) => Promise<void>;
+  onEliminar: (id: string) => Promise<void>;
+}) {
+  const [nombre, setNombre] = useState(plantilla?.nombre ?? '');
+  const [orientacion, setOrientacion] = useState<PlantillaEtiqueta['orientacion']>(plantilla?.orientacion ?? 'vertical');
+  const [ancho, setAncho] = useState(plantilla?.ancho ?? 50);
+  const [alto, setAlto] = useState(plantilla?.alto ?? 30);
+  const [margenSuperior, setMargenSuperior] = useState(plantilla?.margenSuperior ?? 8);
+  const [margenInferior, setMargenInferior] = useState(plantilla?.margenInferior ?? 8);
+  const [margenIzquierdo, setMargenIzquierdo] = useState(plantilla?.margenIzquierdo ?? 8);
+  const [margenDerecho, setMargenDerecho] = useState(plantilla?.margenDerecho ?? 8);
+  const [separacionHorizontal, setSeparacionHorizontal] = useState(plantilla?.separacionHorizontal ?? 2);
+  const [separacionVertical, setSeparacionVertical] = useState(plantilla?.separacionVertical ?? 2);
+  const [filas, setFilas] = useState(plantilla?.filas ?? 8);
+  const [columnas, setColumnas] = useState(plantilla?.columnas ?? 3);
+
+  return (
+    <div className="grid grid-cols-2 gap-2" key={plantilla?.id ?? 'nueva'}>
+      <label className="col-span-2 min-w-0 text-xs text-muted">Nombre
+        <input value={nombre} onChange={(evento) => setNombre(evento.target.value)} className={`${campo} mt-1`} />
+      </label>
+      <label className="col-span-2 min-w-0 text-xs text-muted">Orientación del papel
+        <select value={orientacion} onChange={(evento) => setOrientacion(evento.target.value === 'horizontal' ? 'horizontal' : 'vertical')} className={`${campo} mt-1`}>
+          <option value="vertical">Vertical</option>
+          <option value="horizontal">Horizontal</option>
+        </select>
+      </label>
+      <label className="min-w-0 text-xs text-muted">Ancho (mm)
+        <input type="number" value={ancho} onChange={(evento) => setAncho(Number(evento.target.value))} className={`${campo} mt-1`} />
+      </label>
+      <label className="min-w-0 text-xs text-muted">Alto (mm)
+        <input type="number" value={alto} onChange={(evento) => setAlto(Number(evento.target.value))} className={`${campo} mt-1`} />
+      </label>
+      <label className="min-w-0 text-xs text-muted">Margen superior
+        <input type="number" value={margenSuperior} onChange={(evento) => setMargenSuperior(Number(evento.target.value))} className={`${campo} mt-1`} />
+      </label>
+      <label className="min-w-0 text-xs text-muted">Margen inferior
+        <input type="number" value={margenInferior} onChange={(evento) => setMargenInferior(Number(evento.target.value))} className={`${campo} mt-1`} />
+      </label>
+      <label className="min-w-0 text-xs text-muted">Margen izquierdo
+        <input type="number" value={margenIzquierdo} onChange={(evento) => setMargenIzquierdo(Number(evento.target.value))} className={`${campo} mt-1`} />
+      </label>
+      <label className="min-w-0 text-xs text-muted">Margen derecho
+        <input type="number" value={margenDerecho} onChange={(evento) => setMargenDerecho(Number(evento.target.value))} className={`${campo} mt-1`} />
+      </label>
+      <label className="min-w-0 text-xs text-muted">Separación horizontal
+        <input type="number" value={separacionHorizontal} onChange={(evento) => setSeparacionHorizontal(Number(evento.target.value))} className={`${campo} mt-1`} />
+      </label>
+      <label className="min-w-0 text-xs text-muted">Separación vertical
+        <input type="number" value={separacionVertical} onChange={(evento) => setSeparacionVertical(Number(evento.target.value))} className={`${campo} mt-1`} />
+      </label>
+      <label className="min-w-0 text-xs text-muted">Filas
+        <input type="number" value={filas} onChange={(evento) => setFilas(Number(evento.target.value))} className={`${campo} mt-1`} />
+      </label>
+      <label className="min-w-0 text-xs text-muted">Columnas
+        <input type="number" value={columnas} onChange={(evento) => setColumnas(Number(evento.target.value))} className={`${campo} mt-1`} />
+      </label>
+      <button
+        type="button"
+        className="col-span-2 min-h-11 rounded-full bg-[#32275F] px-3 text-sm font-medium text-white"
+        onClick={() => onGuardar({
+          nombre: nombre.trim(),
+          orientacion,
+          ancho,
+          alto,
+          margenSuperior,
+          margenInferior,
+          margenIzquierdo,
+          margenDerecho,
+          separacionHorizontal,
+          separacionVertical,
+          filas: Math.round(filas),
+          columnas: Math.round(columnas),
+        }, plantilla?.id ?? null)}
+      >
+        {plantilla ? 'Guardar cambios' : 'Guardar plantilla'}
+      </button>
+      {plantilla ? (
+        <button type="button" className="col-span-2 min-h-11 rounded-full bg-white px-3 text-sm font-medium text-[#8E2424] ring-1 ring-[#E4DEF5]" onClick={() => onEliminar(plantilla.id)}>
+          Eliminar plantilla
+        </button>
+      ) : null}
     </div>
   );
 }

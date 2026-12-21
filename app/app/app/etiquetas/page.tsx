@@ -2,6 +2,7 @@ import { Suspense } from 'react';
 import { fechaNumerica } from '@/lib/inventario/formato';
 import { asociarFotos, firmarRutas, varianteDeFoto } from '@/lib/inventario/fotos';
 import { createClient } from '@/lib/supabase/server';
+import type { PlantillaEtiqueta } from '@/lib/etiquetas/hoja';
 import { PanelEtiquetas, type LoteEtiqueta, type UnidadEtiqueta } from './panel';
 
 export default async function PaginaEtiquetas({
@@ -69,6 +70,26 @@ export default async function PaginaEtiquetas({
     })),
   );
 
+  const { data: plantillasDb } = await supabase
+    .from('plantillas_etiqueta')
+    .select('id, nombre, orientacion, ancho_mm, alto_mm, margen_superior_mm, margen_inferior_mm, margen_izquierdo_mm, margen_derecho_mm, separacion_horizontal_mm, separacion_vertical_mm, filas, columnas')
+    .order('nombre');
+  const plantillas: PlantillaEtiqueta[] = (plantillasDb ?? []).map((fila) => ({
+    id: fila.id,
+    nombre: fila.nombre,
+    orientacion: fila.orientacion === 'horizontal' ? 'horizontal' : 'vertical',
+    ancho: Number(fila.ancho_mm),
+    alto: Number(fila.alto_mm),
+    margenSuperior: Number(fila.margen_superior_mm),
+    margenInferior: Number(fila.margen_inferior_mm),
+    margenIzquierdo: Number(fila.margen_izquierdo_mm),
+    margenDerecho: Number(fila.margen_derecho_mm),
+    separacionHorizontal: Number(fila.separacion_horizontal_mm),
+    separacionVertical: Number(fila.separacion_vertical_mm),
+    filas: fila.filas,
+    columnas: fila.columnas,
+  }));
+
   const unidades: UnidadEtiqueta[] = (piezas ?? []).map((pieza) => {
     const ruta = asociadas.de(pieza.id, pieza.variante_id)?.mini ?? null;
     return {
@@ -93,6 +114,7 @@ export default async function PaginaEtiquetas({
         unidades={unidades}
         lotes={lotes}
         piezasIniciales={piezasIniciales}
+        plantillasIniciales={plantillas}
       />
     </Suspense>
   );

@@ -2444,3 +2444,71 @@ Las capturas están en `evidencias/laboratorio/capturas/`:
 `fase452-412-vista.png` y `fase452-915x412.png`.
 
 No iniciar otra fase sin autorización.
+
+## Fase 4.5.3 — Impresión A4 y plantillas troqueladas
+
+Partida: `e40c0fa`, con la Fase 4.5.2 aprobada. No se tocaron Ventas,
+Inventario, Cloudflare ni Forma. Siguen 7 ventas, 57 piezas, la unidad
+1071 en stock y las dos cajas principales. No se ejecutaron semillas
+ni se reinició la base.
+
+### Causa
+
+En A4 la hoja estaba fija en vertical. `@page` pedía siempre
+210 × 297 mm, el contenedor medía 210 mm de ancho y 297 mm de alto, y
+las columnas y filas se calculaban con esos lados. El diálogo de Edge
+podía pedir orientación horizontal, pero Tienda-Stock no recalculaba
+la grilla. La vista previa seguía en vertical porque el tamaño de
+página y la capacidad no dependían de esa elección.
+
+### Solución
+
+La orientación se elige dentro de Tienda-Stock: vertical, horizontal
+o automática. La automática usa la orientación que entra más
+etiquetas; si empatan, queda vertical. Con 50 × 30 mm, margen 8 mm y
+separación 2 mm, el cálculo da 3 × 8 = 24 en vertical y 5 × 6 = 30 en
+horizontal. Esos números salen de las medidas, no de constantes.
+
+La hoja libre sigue usando un margen y una separación. Antes de
+imprimir se ven columnas, filas, capacidad y hojas necesarias. El
+tamaño de `@page` y las coordenadas de cada etiqueta siguen la
+orientación resuelta.
+
+Las plantillas troqueladas se guardan en `plantillas_etiqueta`, con
+la migración aditiva `0015`. Cada comercio ve solo las suyas. Se
+pueden crear, editar, elegir y borrar. Cualquier integrante que abre
+Etiquetas puede hacerlo, igual que con la impresión. La plantilla
+conserva orientación, márgenes, separaciones, filas y columnas. No se
+recentra ni se cambia sola. Si faltan etiquetas, las posiciones
+restantes quedan vacías. Esta fase empieza siempre en la primera
+posición.
+
+La hoja de referencia muestra el contorno, la medida, los márgenes,
+las separaciones y el aviso de que no reemplaza la comprobación con
+la imprenta. Las etiquetas comerciales no llevan esas líneas.
+
+La térmica sigue en 50 × 30, 60 × 40 y 40 × 60, una etiqueta por
+página.
+
+### Pruebas
+
+`app/tests/etiquetas-a4.spec.ts` pasó en Chromium y en Edge. Cubrió
+vertical, horizontal, automática, otras medidas y márgenes, 1, 10,
+24, 25, 30, 31 y 40 etiquetas, plantilla completa e incompleta,
+persistencia, aislamiento entre Alfa y Beta, coordenadas, códigos
+distintos y la térmica. En escritorio las dos columnas siguen con
+desplazamiento vertical propio y no hay barra horizontal. En 412 ×
+915 y 915 × 412 tampoco desborda.
+
+Los PDF de muestra quedaron en `evidencias/laboratorio/pdfs/`:
+A4 vertical 210 × 297 mm, A4 horizontal 297 × 210 mm, referencia
+vertical y térmica en las tres medidas. Las capturas están en
+`evidencias/laboratorio/capturas/`, con prefijo `fase453-`.
+
+Esto no valida una impresión física. El propietario tiene que
+probar el papel, los márgenes reales y la hoja troquelada.
+
+### Pendiente
+
+Queda para más adelante aprovechar una hoja ya empezada, eligiendo
+las posiciones libres. No iniciar la Fase 5.1 sin autorización.
