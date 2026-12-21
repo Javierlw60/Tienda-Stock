@@ -11,6 +11,7 @@ import { anchoDeModulo } from '@/lib/etiquetas/code128';
 import {
   capacidadPlantilla,
   hojasNecesarias,
+  margenesCentrados,
   posicionEtiqueta,
   resolverHojaLibre,
   resolverPlantilla,
@@ -855,7 +856,7 @@ export function PanelEtiquetas({
               <label className="min-w-0 text-xs text-muted">Separación (mm)
                 <input type="number" min={0} max={12} step="0.5" value={diseno.separacion} onChange={(evento) => cambiar({ separacion: acotar(evento.target.value, 0, 12, diseno.separacion) })} className={`${campo} mt-1`} />
               </label>
-              <label className="min-w-0 text-xs text-muted">Margen de hoja (mm)
+              <label className="min-w-0 text-xs text-muted">Margen mínimo (mm)
                 <input type="number" min={0} max={20} step="0.5" value={diseno.margenHoja} onChange={(evento) => cambiar({ margenHoja: acotar(evento.target.value, 0, 20, diseno.margenHoja) })} className={`${campo} mt-1`} />
               </label>
             </>
@@ -905,7 +906,7 @@ export function PanelEtiquetas({
         ) : null}
         <p className="mt-3 text-xs text-muted">
           {diseno.soporte === 'a4' && hoja
-            ? `${hoja.columnas} columnas × ${hoja.filas} filas. Entran ${hoja.porHoja} etiquetas por hoja. Hacen falta ${hojasNecesarias(elegidas.length, hoja.porHoja)} ${hojasNecesarias(elegidas.length, hoja.porHoja) === 1 ? 'hoja' : 'hojas'}. Orientación ${hoja.orientacion}${diseno.orientacion === 'automatica' && !hoja.fija ? ', elegida automáticamente' : ''}.`
+            ? `${hoja.columnas} columnas × ${hoja.filas} filas. Entran ${hoja.porHoja} etiquetas por hoja. Hacen falta ${hojasNecesarias(elegidas.length, hoja.porHoja)} ${hojasNecesarias(elegidas.length, hoja.porHoja) === 1 ? 'hoja' : 'hojas'}. Orientación ${hoja.orientacion}${diseno.orientacion === 'automatica' && !hoja.fija ? ', elegida automáticamente' : ''}. Márgenes ${hoja.margenIzquierdo}/${hoja.margenDerecho} mm y ${hoja.margenSuperior}/${hoja.margenInferior} mm.`
             : 'Impresora térmica: una etiqueta por hoja, en la medida elegida.'}
           {' '}En el diálogo del navegador, desactivá los encabezados y los pies. La orientación de la hoja la define Tienda-Stock.
         </p>
@@ -949,6 +950,20 @@ function PlantillaFormulario({
   const [separacionVertical, setSeparacionVertical] = useState(plantilla?.separacionVertical ?? 2);
   const [filas, setFilas] = useState(plantilla?.filas ?? 8);
   const [columnas, setColumnas] = useState(plantilla?.columnas ?? 3);
+  const [centrar, setCentrar] = useState(!plantilla);
+  const centrado = margenesCentrados(
+    orientacion,
+    Math.round(columnas),
+    Math.round(filas),
+    ancho,
+    alto,
+    separacionHorizontal,
+    separacionVertical,
+  );
+  const margenSuperiorFinal = centrar ? Math.round(centrado.margenSuperior * 100) / 100 : margenSuperior;
+  const margenInferiorFinal = centrar ? Math.round(centrado.margenInferior * 100) / 100 : margenInferior;
+  const margenIzquierdoFinal = centrar ? Math.round(centrado.margenIzquierdo * 100) / 100 : margenIzquierdo;
+  const margenDerechoFinal = centrar ? Math.round(centrado.margenDerecho * 100) / 100 : margenDerecho;
 
   return (
     <div className="grid grid-cols-2 gap-2" key={plantilla?.id ?? 'nueva'}>
@@ -967,18 +982,27 @@ function PlantillaFormulario({
       <label className="min-w-0 text-xs text-muted">Alto (mm)
         <input type="number" value={alto} onChange={(evento) => setAlto(Number(evento.target.value))} className={`${campo} mt-1`} />
       </label>
+      <label className="col-span-2 flex min-h-11 items-center gap-2 text-sm text-[#32275F]">
+        <input type="checkbox" checked={centrar} onChange={(evento) => setCentrar(evento.target.checked)} className="h-5 w-5 accent-[#6D5BD0]" />
+        Centrar distribución
+      </label>
       <label className="min-w-0 text-xs text-muted">Margen superior
-        <input type="number" value={margenSuperior} onChange={(evento) => setMargenSuperior(Number(evento.target.value))} className={`${campo} mt-1`} />
+        <input type="number" value={margenSuperiorFinal} disabled={centrar} onChange={(evento) => setMargenSuperior(Number(evento.target.value))} className={`${campo} mt-1`} />
       </label>
       <label className="min-w-0 text-xs text-muted">Margen inferior
-        <input type="number" value={margenInferior} onChange={(evento) => setMargenInferior(Number(evento.target.value))} className={`${campo} mt-1`} />
+        <input type="number" value={margenInferiorFinal} disabled={centrar} onChange={(evento) => setMargenInferior(Number(evento.target.value))} className={`${campo} mt-1`} />
       </label>
       <label className="min-w-0 text-xs text-muted">Margen izquierdo
-        <input type="number" value={margenIzquierdo} onChange={(evento) => setMargenIzquierdo(Number(evento.target.value))} className={`${campo} mt-1`} />
+        <input type="number" value={margenIzquierdoFinal} disabled={centrar} onChange={(evento) => setMargenIzquierdo(Number(evento.target.value))} className={`${campo} mt-1`} />
       </label>
       <label className="min-w-0 text-xs text-muted">Margen derecho
-        <input type="number" value={margenDerecho} onChange={(evento) => setMargenDerecho(Number(evento.target.value))} className={`${campo} mt-1`} />
+        <input type="number" value={margenDerechoFinal} disabled={centrar} onChange={(evento) => setMargenDerecho(Number(evento.target.value))} className={`${campo} mt-1`} />
       </label>
+      {centrar ? (
+        <p className="col-span-2 text-xs text-muted">
+          Márgenes resultantes: {margenIzquierdoFinal} mm a los lados y {margenSuperiorFinal} mm arriba y abajo.
+        </p>
+      ) : null}
       <label className="min-w-0 text-xs text-muted">Separación horizontal
         <input type="number" value={separacionHorizontal} onChange={(evento) => setSeparacionHorizontal(Number(evento.target.value))} className={`${campo} mt-1`} />
       </label>
@@ -999,10 +1023,10 @@ function PlantillaFormulario({
           orientacion,
           ancho,
           alto,
-          margenSuperior,
-          margenInferior,
-          margenIzquierdo,
-          margenDerecho,
+          margenSuperior: margenSuperiorFinal,
+          margenInferior: margenInferiorFinal,
+          margenIzquierdo: margenIzquierdoFinal,
+          margenDerecho: margenDerechoFinal,
           separacionHorizontal,
           separacionVertical,
           filas: Math.round(filas),

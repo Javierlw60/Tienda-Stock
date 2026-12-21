@@ -97,6 +97,42 @@ export function capacidadPlantilla(plantilla: PlantillaEtiqueta): CapacidadHoja 
   };
 }
 
+export function medidasOcupadas(
+  columnas: number,
+  filas: number,
+  ancho: number,
+  alto: number,
+  separacionHorizontal: number,
+  separacionVertical: number,
+) {
+  return {
+    ancho: columnas * ancho + Math.max(0, columnas - 1) * separacionHorizontal,
+    alto: filas * alto + Math.max(0, filas - 1) * separacionVertical,
+  };
+}
+
+export function margenesCentrados(
+  orientacion: OrientacionHoja,
+  columnas: number,
+  filas: number,
+  ancho: number,
+  alto: number,
+  separacionHorizontal: number,
+  separacionVertical: number,
+) {
+  const pagina = paginaA4(orientacion);
+  const ocupado = medidasOcupadas(columnas, filas, ancho, alto, separacionHorizontal, separacionVertical);
+  const margenHorizontal = (pagina.ancho - ocupado.ancho) / 2;
+  const margenVertical = (pagina.alto - ocupado.alto) / 2;
+  return {
+    margenSuperior: margenVertical,
+    margenInferior: margenVertical,
+    margenIzquierdo: margenHorizontal,
+    margenDerecho: margenHorizontal,
+    entra: columnas >= 1 && filas >= 1 && margenHorizontal >= -0.001 && margenVertical >= -0.001,
+  };
+}
+
 export function medidasLibres(
   orientacion: OrientacionHoja,
   ancho: number,
@@ -141,7 +177,27 @@ export function resolverHojaLibre(
 ): HojaResuelta {
   const orientacion = elegirOrientacion(pedida, ancho, alto, margen, separacion);
   const medidas = medidasLibres(orientacion, ancho, alto, margen, separacion);
-  return { ...medidas, ...capacidadLibre(medidas), orientacion, fija: false };
+  const capacidad = capacidadLibre(medidas);
+  if (!capacidad.entra) return { ...medidas, ...capacidad, orientacion, fija: false };
+  const centrado = margenesCentrados(
+    orientacion,
+    capacidad.columnas,
+    capacidad.filas,
+    ancho,
+    alto,
+    separacion,
+    separacion,
+  );
+  return {
+    ...medidas,
+    ...capacidad,
+    margenSuperior: centrado.margenSuperior,
+    margenInferior: centrado.margenInferior,
+    margenIzquierdo: centrado.margenIzquierdo,
+    margenDerecho: centrado.margenDerecho,
+    orientacion,
+    fija: false,
+  };
 }
 
 export function resolverPlantilla(plantilla: PlantillaEtiqueta): HojaResuelta {

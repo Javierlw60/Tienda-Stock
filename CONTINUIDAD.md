@@ -2512,3 +2512,39 @@ probar el papel, los márgenes reales y la hoja troquelada.
 
 Queda para más adelante aprovechar una hoja ya empezada, eligiendo
 las posiciones libres. No iniciar la Fase 5.1 sin autorización.
+
+## Fase 4.5.4 — Centrado y simetría de impresión A4
+
+Partida: `8734e85`. La revisión física confirmó la orientación
+automática y las 30 etiquetas de 50 × 30 mm en A4 horizontal. La
+grilla quedaba corrida porque el margen mínimo se aplicaba a los
+cuatro lados y el sobrante quedaba a la derecha y abajo.
+
+La capacidad sigue calculándose con el margen mínimo. Después, el
+espacio que sobra se reparte en partes iguales. No se achican las
+etiquetas, no se agrandan las separaciones y no cambia la cantidad
+por hoja. Con 50 × 30 mm y separación 2 mm, la hoja horizontal queda
+con márgenes de 19,5 mm a los lados y 10 mm arriba y abajo. La
+vertical queda con 28 mm y 21,5 mm.
+
+La impresión parcial y la última hoja usan la cuadrícula completa.
+Una sola etiqueta sigue en la primera posición de esa grilla.
+
+Al crear una plantilla, «Centrar distribución» viene marcado y
+muestra los márgenes resultantes. Se pueden desmarcar para cargar
+márgenes distintos. Las plantillas ya guardadas no se recalculan.
+
+La hoja de referencia usa las mismas coordenadas que la impresión
+comercial. La térmica no cambió. La orientación sigue eligiéndose
+en Tienda-Stock.
+
+`app/tests/etiquetas-a4.spec.ts` pasó. Comprobó las medidas, las
+coordenadas, la rotación de 180 grados, hojas completas e
+incompletas, la plantilla centrada, la plantilla asimétrica y la
+térmica. Los PDF están en `evidencias/laboratorio/pdfs/` con
+prefijo `fase454-`. Las capturas están en
+`evidencias/laboratorio/capturas/` con el mismo prefijo.
+
+Siguen 7 ventas, 57 piezas, la unidad 1071 en stock y las dos
+cajas. Esta comprobación no reemplaza la impresión física.
+No iniciar otra fase sin autorización.

@@ -121,6 +121,10 @@ test('la hoja A4 recalcula orientación, capacidad y posiciones', async ({ page 
   expect(vertical.columnas).toBe(3);
   expect(vertical.filas).toBe(8);
   expect(vertical.porHoja).toBe(24);
+  expect(vertical.margenIzquierdo).toBe(28);
+  expect(vertical.margenDerecho).toBe(28);
+  expect(vertical.margenSuperior).toBe(21.5);
+  expect(vertical.margenInferior).toBe(21.5);
   let impresion = await medirImpresion(page);
   expect(impresion.hojas).toHaveLength(2);
   expect(impresion.hojas[0].etiquetas).toHaveLength(24);
@@ -149,8 +153,21 @@ test('la hoja A4 recalcula orientación, capacidad y posiciones', async ({ page 
   expect(impresion.hojas[1].etiquetas).toHaveLength(10);
   cerca(impresion.hojas[0].ancho, 297);
   cerca(impresion.hojas[0].alto, 210);
-  cerca(impresion.hojas[0].etiquetas[0].x, 8);
-  cerca(impresion.hojas[0].etiquetas[0].y, 8);
+  expect(horizontal.margenIzquierdo).toBe(19.5);
+  expect(horizontal.margenDerecho).toBe(19.5);
+  expect(horizontal.margenSuperior).toBe(10);
+  expect(horizontal.margenInferior).toBe(10);
+  cerca(impresion.hojas[0].etiquetas[0].x, 19.5);
+  cerca(impresion.hojas[0].etiquetas[0].y, 10);
+  const ultimaHorizontal = impresion.hojas[0].etiquetas[29];
+  cerca(297 - (ultimaHorizontal.x + ultimaHorizontal.ancho), 19.5);
+  cerca(210 - (ultimaHorizontal.y + ultimaHorizontal.alto), 10);
+  for (const etiqueta of impresion.hojas[0].etiquetas) {
+    const giradaX = 297 - etiqueta.x - etiqueta.ancho;
+    const giradaY = 210 - etiqueta.y - etiqueta.alto;
+    const pareja = impresion.hojas[0].etiquetas.some((otra) => Math.abs(otra.x - giradaX) < 0.6 && Math.abs(otra.y - giradaY) < 0.6);
+    expect(pareja).toBe(true);
+  }
 
   await page.getByRole('button', { name: 'Automática', exact: true }).click();
   await expect(page.getByText('5 columnas × 6 filas. Entran 30 etiquetas por hoja. Hacen falta 2 hojas. Orientación horizontal, elegida automáticamente.')).toBeVisible();
@@ -167,16 +184,18 @@ test('la hoja A4 recalcula orientación, capacidad y posiciones', async ({ page 
 
   await avanzadas.getByLabel('Ancho (mm)').fill('50');
   await avanzadas.getByLabel('Alto (mm)').fill('30');
-  await avanzadas.getByLabel('Margen de hoja (mm)').fill('5');
+  await avanzadas.getByLabel('Margen mínimo (mm)').fill('5');
   await avanzadas.getByLabel('Separación (mm)').fill('0');
   await page.getByRole('button', { name: 'Vertical', exact: true }).click();
   const margenCinco = resolverHojaLibre('vertical', 50, 30, 5, 0);
   await expect(page.getByText(`${margenCinco.columnas} columnas × ${margenCinco.filas} filas. Entran ${margenCinco.porHoja} etiquetas por hoja.`)).toBeVisible();
   impresion = await medirImpresion(page);
-  cerca(impresion.hojas[0].etiquetas[0].x, 5);
-  cerca(impresion.hojas[0].etiquetas[1].x, 55);
+  cerca(impresion.hojas[0].etiquetas[0].x, margenCinco.margenIzquierdo);
+  cerca(impresion.hojas[0].etiquetas[1].x, margenCinco.margenIzquierdo + 50);
+  expect(margenCinco.margenIzquierdo).toBeGreaterThanOrEqual(5);
+  expect(margenCinco.margenIzquierdo).toBe(margenCinco.margenDerecho);
 
-  await avanzadas.getByLabel('Margen de hoja (mm)').fill('8');
+  await avanzadas.getByLabel('Margen mínimo (mm)').fill('8');
   await avanzadas.getByLabel('Separación (mm)').fill('2');
   await page.getByRole('button', { name: 'Vertical', exact: true }).click();
 
@@ -190,21 +209,28 @@ test('la hoja A4 recalcula orientación, capacidad y posiciones', async ({ page 
     expect(impresion.hojas.every((hoja) => hoja.etiquetas.length > 0)).toBe(true);
   }
 
+  await elegirCantidad(page, 25);
+  impresion = await medirImpresion(page);
+  expect(impresion.hojas).toHaveLength(2);
+  expect(impresion.hojas[1].etiquetas).toHaveLength(1);
+  cerca(impresion.hojas[1].etiquetas[0].x, 28);
+  cerca(impresion.hojas[1].etiquetas[0].y, 21.5);
+
   await elegirCantidad(page, 10);
   await page.evaluate(() => { window.print = () => undefined; });
-  const comercial = await pdfDe(page, 'fase453-a4-vertical-10.pdf');
+  const comercial = await pdfDe(page, 'fase454-a4-vertical-10.pdf');
   expect(cajas(comercial)).toEqual([{ ancho: 210, alto: 297 }]);
   expect(comercial.toString('latin1')).not.toContain('Referencia para imprenta');
 
   await page.getByRole('button', { name: 'Hoja de referencia' }).click();
   impresion = await medirImpresion(page);
-  const referencia = await pdfDe(page, 'fase453-referencia-vertical.pdf');
+  const referencia = await pdfDe(page, 'fase454-referencia-vertical.pdf');
   expect(cajas(referencia)).toEqual([{ ancho: 210, alto: 297 }]);
   expect(impresion.hojas).toHaveLength(1);
   expect(impresion.hojas[0].troqueles).toHaveLength(24);
   expect(impresion.hojas[0].etiquetas).toHaveLength(0);
-  cerca(impresion.hojas[0].troqueles[0].x, 8);
-  cerca(impresion.hojas[0].troqueles[0].y, 8);
+  cerca(impresion.hojas[0].troqueles[0].x, 28);
+  cerca(impresion.hojas[0].troqueles[0].y, 21.5);
   cerca(impresion.hojas[0].troqueles[0].ancho, 50);
   cerca(impresion.hojas[0].troqueles[0].alto, 30);
   await page.getByRole('button', { name: 'Imprimir', exact: true }).last().click();
@@ -212,8 +238,22 @@ test('la hoja A4 recalcula orientación, capacidad y posiciones', async ({ page 
   await page.getByRole('button', { name: 'Horizontal', exact: true }).click();
   await elegirCantidad(page, 30);
   await page.evaluate(() => { window.print = () => undefined; });
-  const horizontalPdf = await pdfDe(page, 'fase453-a4-horizontal-30.pdf');
+  const horizontalPdf = await pdfDe(page, 'fase454-a4-horizontal-30.pdf');
   expect(cajas(horizontalPdf)).toEqual([{ ancho: 297, alto: 210 }]);
+  await page.getByRole('button', { name: 'Hoja de referencia' }).click();
+  const referenciaHorizontal = await pdfDe(page, 'fase454-referencia-horizontal.pdf');
+  expect(cajas(referenciaHorizontal)).toEqual([{ ancho: 297, alto: 210 }]);
+  await page.getByRole('button', { name: 'Imprimir', exact: true }).last().click();
+
+  await page.getByRole('button', { name: 'Vertical', exact: true }).click();
+  await elegirCantidad(page, 1);
+  impresion = await medirImpresion(page);
+  expect(impresion.hojas).toHaveLength(1);
+  expect(impresion.hojas[0].etiquetas).toHaveLength(1);
+  cerca(impresion.hojas[0].etiquetas[0].x, 28);
+  cerca(impresion.hojas[0].etiquetas[0].y, 21.5);
+  const verticalPdf = await pdfDe(page, 'fase454-a4-vertical-1.pdf');
+  expect(cajas(verticalPdf)).toEqual([{ ancho: 210, alto: 297 }]);
 });
 
 test('la plantilla troquelada conserva coordenadas y queda aislada por comercio', async ({ page, browser }) => {
@@ -226,6 +266,7 @@ test('la plantilla troquelada conserva coordenadas y queda aislada por comercio'
   await formulario.getByLabel('Orientación del papel').selectOption('vertical');
   await formulario.getByLabel('Ancho (mm)').fill('50');
   await formulario.getByLabel('Alto (mm)').fill('30');
+  await formulario.getByLabel('Centrar distribución').uncheck();
   await formulario.getByLabel('Margen superior').fill('12');
   await formulario.getByLabel('Margen inferior').fill('12');
   await formulario.getByLabel('Margen izquierdo').fill('10');
@@ -296,6 +337,65 @@ test('la plantilla troquelada conserva coordenadas y queda aislada por comercio'
   await expect(page.getByLabel('Plantilla troquelada')).not.toContainText(PLANTILLA);
 });
 
+test('una plantilla nueva puede centrarse y una parcial conserva las posiciones', async ({ page }) => {
+  test.setTimeout(120_000);
+  const nombre = 'Prueba 4.5.4 centrada';
+  await ingresar(page, 'elena.alfa@tienda-stock.test');
+  await abrirA4(page);
+  await page.getByLabel('Plantilla troquelada').selectOption({ label: 'Hoja libre' });
+  const formulario = await abrirDetalles(page, 'Crear o editar plantilla');
+  await expect(formulario.getByLabel('Centrar distribución')).toBeChecked();
+  await formulario.getByLabel('Nombre').fill(nombre);
+  await formulario.getByLabel('Orientación del papel').selectOption('horizontal');
+  await formulario.getByLabel('Ancho (mm)').fill('50');
+  await formulario.getByLabel('Alto (mm)').fill('30');
+  await formulario.getByLabel('Separación horizontal').fill('2');
+  await formulario.getByLabel('Separación vertical').fill('2');
+  await formulario.getByLabel('Filas').fill('6');
+  await formulario.getByLabel('Columnas').fill('5');
+  await expect(formulario.getByLabel('Margen izquierdo')).toHaveValue('19.5');
+  await expect(formulario.getByLabel('Margen derecho')).toHaveValue('19.5');
+  await expect(formulario.getByLabel('Margen superior')).toHaveValue('10');
+  await expect(formulario.getByLabel('Margen inferior')).toHaveValue('10');
+  await formulario.getByRole('button', { name: 'Guardar plantilla' }).click();
+  await expect(page.getByText('5 columnas × 6 filas. Entran 30 etiquetas por hoja.')).toBeVisible();
+  await expect(page.getByText('Márgenes 19.5/19.5 mm y 10/10 mm.')).toBeVisible();
+
+  await elegirCantidad(page, 30);
+  let impresion = await medirImpresion(page);
+  expect(impresion.hojas[0].etiquetas).toHaveLength(30);
+  cerca(impresion.hojas[0].etiquetas[0].x, 19.5);
+  cerca(impresion.hojas[0].etiquetas[0].y, 10);
+
+  await elegirCantidad(page, 10);
+  impresion = await medirImpresion(page);
+  expect(impresion.hojas).toHaveLength(1);
+  expect(impresion.hojas[0].etiquetas).toHaveLength(10);
+  cerca(impresion.hojas[0].etiquetas[0].x, 19.5);
+  cerca(impresion.hojas[0].etiquetas[0].y, 10);
+  cerca(impresion.hojas[0].etiquetas[9].x, 19.5 + 4 * 52);
+  cerca(impresion.hojas[0].etiquetas[9].y, 10 + 32);
+
+  await elegirCantidad(page, 1);
+  impresion = await medirImpresion(page);
+  cerca(impresion.hojas[0].etiquetas[0].x, 19.5);
+  cerca(impresion.hojas[0].etiquetas[0].y, 10);
+
+  await page.evaluate(() => { window.print = () => undefined; });
+  await page.getByRole('button', { name: 'Hoja de referencia' }).click();
+  const referencia = await medirImpresion(page);
+  cerca(referencia.hojas[0].troqueles[0].x, 19.5);
+  cerca(referencia.hojas[0].troqueles[0].y, 10);
+  cerca(referencia.hojas[0].troqueles[29].x, 19.5 + 4 * 52);
+  cerca(referencia.hojas[0].troqueles[29].y, 10 + 5 * 32);
+  await page.evaluate(() => { window.print = () => undefined; });
+  await page.getByRole('button', { name: 'Imprimir', exact: true }).last().click();
+
+  await abrirDetalles(page, 'Crear o editar plantilla');
+  await formulario.getByRole('button', { name: 'Eliminar plantilla' }).click();
+  await expect(page.getByLabel('Plantilla troquelada')).not.toContainText(nombre);
+});
+
 test('la impresión térmica sigue en una etiqueta por página', async ({ page }) => {
   await ingresar(page, 'elena.alfa@tienda-stock.test');
   await page.goto('/app/etiquetas');
@@ -305,9 +405,9 @@ test('la impresión térmica sigue en una etiqueta por página', async ({ page }
   await page.evaluate(() => { window.print = () => undefined; });
 
   for (const formato of [
-    { boton: '50 × 30', ancho: 50, alto: 30, archivo: 'fase453-termica-50x30.pdf' },
-    { boton: '60 × 40', ancho: 60, alto: 40, archivo: 'fase453-termica-60x40.pdf' },
-    { boton: '40 × 60', ancho: 40, alto: 60, archivo: 'fase453-termica-40x60.pdf' },
+    { boton: '50 × 30', ancho: 50, alto: 30, archivo: 'fase454-termica-50x30.pdf' },
+    { boton: '60 × 40', ancho: 60, alto: 40, archivo: 'fase454-termica-60x40.pdf' },
+    { boton: '40 × 60', ancho: 40, alto: 60, archivo: 'fase454-termica-40x60.pdf' },
   ]) {
     await page.getByRole('button', { name: formato.boton, exact: true }).click();
     await expect(page.getByRole('button', { name: 'Vertical', exact: true })).toHaveCount(0);
@@ -328,9 +428,9 @@ test('etiquetas A4 no desborda en escritorio ni en celular', async ({ page }) =>
   mkdirSync(CAPTURAS, { recursive: true });
 
   for (const medida of [
-    { width: 1280, height: 900, nombre: 'fase453-1280.png' },
-    { width: 412, height: 915, nombre: 'fase453-412.png' },
-    { width: 915, height: 412, nombre: 'fase453-915x412.png' },
+    { width: 1280, height: 900, nombre: 'fase454-1280.png' },
+    { width: 412, height: 915, nombre: 'fase454-412.png' },
+    { width: 915, height: 412, nombre: 'fase454-915x412.png' },
   ]) {
     await page.setViewportSize(medida);
     if (medida.width < 768) {
