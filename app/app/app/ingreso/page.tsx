@@ -1,5 +1,6 @@
 import { createClient } from '@/lib/supabase/server';
 import { formaHabilitada } from '@/lib/forma/acceso';
+import { asistenteHabilitado } from '@/lib/asistente/acceso';
 import { FormularioIngreso, type ModeloIngreso } from './formulario';
 
 function categoriasVisibles(lista: ModeloIngreso[]) {
@@ -39,6 +40,7 @@ export default async function Pagina() {
           categorias={categorias}
           coeficiente={typeof coeficiente === 'number' ? coeficiente : null}
           formaActiva={formaHabilitada(perfil?.tenant_id)}
+          asistenteActivo={asistenteHabilitado(perfil?.tenant_id)}
         />
       </div>
     </section>

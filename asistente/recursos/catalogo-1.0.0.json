@@ -1,0 +1,729 @@
+{
+  "version": "1.0.0",
+  "idioma": "es-AR",
+  "plantilla": "a photo of {concepto}",
+  "tipos": [
+    {
+      "id": "AR-001",
+      "nombre": "Bóxer",
+      "sinonimos": [
+        "Calzoncillo bóxer"
+      ],
+      "categoria": "Interior",
+      "subcategoria": "Inferior",
+      "publico": [],
+      "concepto": "boxer briefs",
+      "variantes": []
+    },
+    {
+      "id": "AR-002",
+      "nombre": "Remera",
+      "sinonimos": [
+        "Remera de manga corta",
+        "Camiseta de manga corta"
+      ],
+      "categoria": "Torso",
+      "subcategoria": "Manga corta",
+      "publico": [],
+      "concepto": "short sleeve crew neck t shirt",
+      "variantes": []
+    },
+    {
+      "id": "AR-003",
+      "nombre": "Jean",
+      "sinonimos": [
+        "Pantalón de jean"
+      ],
+      "categoria": "Piernas",
+      "subcategoria": "Pantalones",
+      "publico": [],
+      "concepto": "denim jeans",
+      "variantes": []
+    },
+    {
+      "id": "AR-004",
+      "nombre": "Pollera",
+      "sinonimos": [
+        "Falda"
+      ],
+      "categoria": "Piernas",
+      "subcategoria": "Polleras",
+      "publico": [],
+      "concepto": "skirt",
+      "variantes": []
+    },
+    {
+      "id": "AR-005",
+      "nombre": "Vestido",
+      "sinonimos": [],
+      "categoria": "Enterizos",
+      "subcategoria": "Vestidos",
+      "publico": [],
+      "concepto": "dress",
+      "variantes": []
+    },
+    {
+      "id": "AR-006",
+      "nombre": "Buzo con capucha",
+      "sinonimos": [
+        "Hoodie"
+      ],
+      "categoria": "Abrigos",
+      "subcategoria": "Buzos",
+      "publico": [],
+      "concepto": "hooded sweatshirt hoodie",
+      "variantes": []
+    },
+    {
+      "id": "AR-007",
+      "nombre": "Moño de vestir",
+      "sinonimos": [
+        "Corbatín"
+      ],
+      "categoria": "Accesorios",
+      "subcategoria": "Cuello",
+      "publico": [],
+      "concepto": "bow tie",
+      "variantes": []
+    },
+    {
+      "id": "AR-008",
+      "nombre": "Gorra con visera",
+      "sinonimos": [
+        "Gorra de béisbol"
+      ],
+      "categoria": "Accesorios",
+      "subcategoria": "Cabeza",
+      "publico": [],
+      "concepto": "baseball cap",
+      "variantes": []
+    },
+    {
+      "id": "AR-009",
+      "nombre": "Mochila",
+      "sinonimos": [],
+      "categoria": "Accesorios",
+      "subcategoria": "Bolsos",
+      "publico": [],
+      "concepto": "backpack",
+      "variantes": []
+    },
+    {
+      "id": "AR-010",
+      "nombre": "Medias",
+      "sinonimos": [
+        "Calcetines"
+      ],
+      "categoria": "Interior",
+      "subcategoria": "Pies",
+      "publico": [],
+      "concepto": "socks",
+      "variantes": []
+    },
+    {
+      "id": "AR-011",
+      "nombre": "Cinturón",
+      "sinonimos": [
+        "Cinto"
+      ],
+      "categoria": "Accesorios",
+      "subcategoria": "Cintura",
+      "publico": [],
+      "concepto": "waist belt",
+      "variantes": []
+    },
+    {
+      "id": "AR-012",
+      "nombre": "Manoplas",
+      "sinonimos": [
+        "Guantes de un dedo"
+      ],
+      "categoria": "Accesorios",
+      "subcategoria": "Manos",
+      "publico": [],
+      "concepto": "mittens",
+      "variantes": []
+    },
+    {
+      "id": "AR-013",
+      "nombre": "Musculosa",
+      "sinonimos": [
+        "Remera sin mangas"
+      ],
+      "categoria": "Torso",
+      "subcategoria": "Sin mangas",
+      "publico": [],
+      "concepto": "sleeveless tank top",
+      "variantes": []
+    },
+    {
+      "id": "AR-014",
+      "nombre": "Top",
+      "sinonimos": [
+        "Top corto",
+        "Crop top"
+      ],
+      "categoria": "Torso",
+      "subcategoria": "Tops",
+      "publico": [],
+      "concepto": "cropped fashion top",
+      "variantes": []
+    },
+    {
+      "id": "AR-015",
+      "nombre": "Chomba",
+      "sinonimos": [
+        "Polo"
+      ],
+      "categoria": "Torso",
+      "subcategoria": "Con cuello",
+      "publico": [],
+      "concepto": "polo shirt",
+      "variantes": []
+    },
+    {
+      "id": "AR-016",
+      "nombre": "Camisa",
+      "sinonimos": [
+        "Camisa abotonada"
+      ],
+      "categoria": "Torso",
+      "subcategoria": "Camisas",
+      "publico": [],
+      "concepto": "button down collared shirt",
+      "variantes": []
+    },
+    {
+      "id": "AR-017",
+      "nombre": "Blusa",
+      "sinonimos": [],
+      "categoria": "Torso",
+      "subcategoria": "Blusas",
+      "publico": [],
+      "concepto": "blouse",
+      "variantes": []
+    },
+    {
+      "id": "AR-018",
+      "nombre": "Remera de manga larga",
+      "sinonimos": [],
+      "categoria": "Torso",
+      "subcategoria": "Manga larga",
+      "publico": [],
+      "concepto": "long sleeve t shirt",
+      "variantes": []
+    },
+    {
+      "id": "AR-019",
+      "nombre": "Suéter",
+      "sinonimos": [
+        "Pulóver"
+      ],
+      "categoria": "Torso",
+      "subcategoria": "Tejidos",
+      "publico": [],
+      "concepto": "knitted sweater",
+      "variantes": []
+    },
+    {
+      "id": "AR-020",
+      "nombre": "Cárdigan",
+      "sinonimos": [
+        "Saquito tejido"
+      ],
+      "categoria": "Torso",
+      "subcategoria": "Tejidos",
+      "publico": [],
+      "concepto": "knitted cardigan",
+      "variantes": []
+    },
+    {
+      "id": "AR-021",
+      "nombre": "Pantalón de vestir",
+      "sinonimos": [],
+      "categoria": "Piernas",
+      "subcategoria": "Pantalones",
+      "publico": [],
+      "concepto": "formal dress trousers",
+      "variantes": []
+    },
+    {
+      "id": "AR-022",
+      "nombre": "Pantalón cargo",
+      "sinonimos": [],
+      "categoria": "Piernas",
+      "subcategoria": "Pantalones",
+      "publico": [],
+      "concepto": "cargo pants",
+      "variantes": []
+    },
+    {
+      "id": "AR-023",
+      "nombre": "Jogging",
+      "sinonimos": [
+        "Pantalón de jogging"
+      ],
+      "categoria": "Piernas",
+      "subcategoria": "Pantalones",
+      "publico": [],
+      "concepto": "sweatpants",
+      "variantes": []
+    },
+    {
+      "id": "AR-024",
+      "nombre": "Bermuda",
+      "sinonimos": [
+        "Short a la rodilla"
+      ],
+      "categoria": "Piernas",
+      "subcategoria": "Cortos",
+      "publico": [],
+      "concepto": "knee length bermuda shorts",
+      "variantes": []
+    },
+    {
+      "id": "AR-025",
+      "nombre": "Short",
+      "sinonimos": [
+        "Pantalón corto"
+      ],
+      "categoria": "Piernas",
+      "subcategoria": "Cortos",
+      "publico": [],
+      "concepto": "shorts",
+      "variantes": []
+    },
+    {
+      "id": "AR-026",
+      "nombre": "Mono",
+      "sinonimos": [
+        "Mono largo"
+      ],
+      "categoria": "Enterizos",
+      "subcategoria": "Enteros con pantalón",
+      "publico": [],
+      "concepto": "long pants jumpsuit",
+      "variantes": [
+        {
+          "id": "AR-026-01",
+          "nombre": "Enterito",
+          "concepto": "short romper playsuit",
+          "sinonimos": [
+            "Mono corto"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "AR-027",
+      "nombre": "Jardinero",
+      "sinonimos": [
+        "Overol"
+      ],
+      "categoria": "Enterizos",
+      "subcategoria": "Una pieza",
+      "publico": [],
+      "concepto": "bib overalls",
+      "variantes": []
+    },
+    {
+      "id": "AR-028",
+      "nombre": "Buzo sin capucha",
+      "sinonimos": [],
+      "categoria": "Abrigos",
+      "subcategoria": "Buzos",
+      "publico": [],
+      "concepto": "crewneck sweatshirt",
+      "variantes": []
+    },
+    {
+      "id": "AR-029",
+      "nombre": "Campera",
+      "sinonimos": [
+        "Chaqueta informal"
+      ],
+      "categoria": "Abrigos",
+      "subcategoria": "Camperas",
+      "publico": [],
+      "concepto": "casual zip up jacket",
+      "variantes": []
+    },
+    {
+      "id": "AR-030",
+      "nombre": "Chaleco",
+      "sinonimos": [],
+      "categoria": "Abrigos",
+      "subcategoria": "Exterior",
+      "publico": [],
+      "concepto": "sleeveless vest",
+      "variantes": []
+    },
+    {
+      "id": "AR-031",
+      "nombre": "Tapado",
+      "sinonimos": [
+        "Sobretodo"
+      ],
+      "categoria": "Abrigos",
+      "subcategoria": "Exterior",
+      "publico": [],
+      "concepto": "long wool coat",
+      "variantes": []
+    },
+    {
+      "id": "AR-032",
+      "nombre": "Piloto",
+      "sinonimos": [
+        "Impermeable"
+      ],
+      "categoria": "Abrigos",
+      "subcategoria": "Exterior",
+      "publico": [],
+      "concepto": "raincoat",
+      "variantes": []
+    },
+    {
+      "id": "AR-033",
+      "nombre": "Parka",
+      "sinonimos": [],
+      "categoria": "Abrigos",
+      "subcategoria": "Exterior",
+      "publico": [],
+      "concepto": "hooded parka",
+      "variantes": []
+    },
+    {
+      "id": "AR-034",
+      "nombre": "Blazer",
+      "sinonimos": [
+        "Bléiser"
+      ],
+      "categoria": "Abrigos",
+      "subcategoria": "Sastrería",
+      "publico": [],
+      "concepto": "tailored blazer",
+      "variantes": [
+        {
+          "id": "AR-034-01",
+          "nombre": "Saco",
+          "concepto": "suit jacket",
+          "sinonimos": [
+            "Saco de vestir"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "AR-035",
+      "nombre": "Poncho",
+      "sinonimos": [],
+      "categoria": "Abrigos",
+      "subcategoria": "Exterior",
+      "publico": [],
+      "concepto": "poncho",
+      "variantes": []
+    },
+    {
+      "id": "AR-036",
+      "nombre": "Bombacha",
+      "sinonimos": [
+        "Bombacha clásica"
+      ],
+      "categoria": "Interior",
+      "subcategoria": "Inferior",
+      "publico": [],
+      "concepto": "panties",
+      "variantes": [
+        {
+          "id": "AR-036-01",
+          "nombre": "Tanga",
+          "concepto": "thong underwear",
+          "sinonimos": [
+            "Colaless"
+          ]
+        },
+        {
+          "id": "AR-036-02",
+          "nombre": "Culotte",
+          "concepto": "boyshort panties",
+          "sinonimos": [
+            "Culote"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "AR-037",
+      "nombre": "Calzoncillo slip",
+      "sinonimos": [
+        "Slip"
+      ],
+      "categoria": "Interior",
+      "subcategoria": "Inferior",
+      "publico": [],
+      "concepto": "mens briefs underwear",
+      "variantes": []
+    },
+    {
+      "id": "AR-038",
+      "nombre": "Corpiño",
+      "sinonimos": [
+        "Sostén",
+        "Brasier"
+      ],
+      "categoria": "Interior",
+      "subcategoria": "Superior",
+      "publico": [],
+      "concepto": "bra",
+      "variantes": []
+    },
+    {
+      "id": "AR-039",
+      "nombre": "Camiseta interior",
+      "sinonimos": [],
+      "categoria": "Interior",
+      "subcategoria": "Superior",
+      "publico": [],
+      "concepto": "undershirt",
+      "variantes": []
+    },
+    {
+      "id": "AR-040",
+      "nombre": "Top deportivo",
+      "sinonimos": [],
+      "categoria": "Deportiva",
+      "subcategoria": "Torso",
+      "publico": [],
+      "concepto": "sports bra",
+      "variantes": []
+    },
+    {
+      "id": "AR-041",
+      "nombre": "Remera deportiva",
+      "sinonimos": [],
+      "categoria": "Deportiva",
+      "subcategoria": "Torso",
+      "publico": [],
+      "concepto": "athletic jersey",
+      "variantes": []
+    },
+    {
+      "id": "AR-042",
+      "nombre": "Calza deportiva",
+      "sinonimos": [
+        "Legging deportivo"
+      ],
+      "categoria": "Deportiva",
+      "subcategoria": "Piernas",
+      "publico": [],
+      "concepto": "sports leggings",
+      "variantes": []
+    },
+    {
+      "id": "AR-043",
+      "nombre": "Short deportivo",
+      "sinonimos": [],
+      "categoria": "Deportiva",
+      "subcategoria": "Piernas",
+      "publico": [],
+      "concepto": "running shorts",
+      "variantes": []
+    },
+    {
+      "id": "AR-044",
+      "nombre": "Conjunto deportivo",
+      "sinonimos": [],
+      "categoria": "Deportiva",
+      "subcategoria": "Conjuntos",
+      "publico": [],
+      "concepto": "tracksuit",
+      "variantes": []
+    },
+    {
+      "id": "AR-045",
+      "nombre": "Pijama",
+      "sinonimos": [],
+      "categoria": "Dormir",
+      "subcategoria": "Noche",
+      "publico": [],
+      "concepto": "pajamas",
+      "variantes": []
+    },
+    {
+      "id": "AR-046",
+      "nombre": "Camisón",
+      "sinonimos": [],
+      "categoria": "Dormir",
+      "subcategoria": "Noche",
+      "publico": [],
+      "concepto": "nightgown",
+      "variantes": []
+    },
+    {
+      "id": "AR-047",
+      "nombre": "Bata de dormir",
+      "sinonimos": [],
+      "categoria": "Dormir",
+      "subcategoria": "Noche",
+      "publico": [],
+      "concepto": "dressing gown",
+      "variantes": []
+    },
+    {
+      "id": "AR-048",
+      "nombre": "Malla enteriza",
+      "sinonimos": [
+        "Traje de baño entero"
+      ],
+      "categoria": "Baño",
+      "subcategoria": "Una pieza",
+      "publico": [],
+      "concepto": "one piece swimsuit",
+      "variantes": []
+    },
+    {
+      "id": "AR-049",
+      "nombre": "Bikini",
+      "sinonimos": [
+        "Malla de dos piezas"
+      ],
+      "categoria": "Baño",
+      "subcategoria": "Dos piezas",
+      "publico": [],
+      "concepto": "two piece bikini",
+      "variantes": []
+    },
+    {
+      "id": "AR-050",
+      "nombre": "Short de baño",
+      "sinonimos": [
+        "Short de natación"
+      ],
+      "categoria": "Baño",
+      "subcategoria": "Playa",
+      "publico": [],
+      "concepto": "swim trunks",
+      "variantes": []
+    },
+    {
+      "id": "AR-051",
+      "nombre": "Salida de baño",
+      "sinonimos": [],
+      "categoria": "Baño",
+      "subcategoria": "Playa",
+      "publico": [],
+      "concepto": "beach cover up",
+      "variantes": []
+    },
+    {
+      "id": "AR-052",
+      "nombre": "Body de bebé",
+      "sinonimos": [],
+      "categoria": "Infantil",
+      "subcategoria": "Bebés",
+      "publico": [
+        "infantil"
+      ],
+      "concepto": "baby bodysuit",
+      "variantes": []
+    },
+    {
+      "id": "AR-053",
+      "nombre": "Osito de bebé",
+      "sinonimos": [
+        "Enterito de bebé"
+      ],
+      "categoria": "Infantil",
+      "subcategoria": "Bebés",
+      "publico": [
+        "infantil"
+      ],
+      "concepto": "baby footed sleepsuit",
+      "variantes": []
+    },
+    {
+      "id": "AR-054",
+      "nombre": "Babero",
+      "sinonimos": [],
+      "categoria": "Infantil",
+      "subcategoria": "Bebés",
+      "publico": [
+        "infantil"
+      ],
+      "concepto": "baby bib",
+      "variantes": []
+    },
+    {
+      "id": "AR-055",
+      "nombre": "Guardapolvo escolar",
+      "sinonimos": [],
+      "categoria": "Infantil",
+      "subcategoria": "Escolar",
+      "publico": [
+        "infantil"
+      ],
+      "concepto": "school smock",
+      "variantes": []
+    },
+    {
+      "id": "AR-056",
+      "nombre": "Bufanda",
+      "sinonimos": [],
+      "categoria": "Accesorios",
+      "subcategoria": "Cuello",
+      "publico": [],
+      "concepto": "winter scarf",
+      "variantes": []
+    },
+    {
+      "id": "AR-057",
+      "nombre": "Pañuelo",
+      "sinonimos": [],
+      "categoria": "Accesorios",
+      "subcategoria": "Cuello",
+      "publico": [],
+      "concepto": "square silk neck scarf",
+      "variantes": []
+    },
+    {
+      "id": "AR-058",
+      "nombre": "Corbata",
+      "sinonimos": [],
+      "categoria": "Accesorios",
+      "subcategoria": "Cuello",
+      "publico": [],
+      "concepto": "necktie",
+      "variantes": []
+    },
+    {
+      "id": "AR-059",
+      "nombre": "Gorro de lana",
+      "sinonimos": [],
+      "categoria": "Accesorios",
+      "subcategoria": "Cabeza",
+      "publico": [],
+      "concepto": "knitted beanie",
+      "variantes": []
+    },
+    {
+      "id": "AR-060",
+      "nombre": "Sombrero",
+      "sinonimos": [],
+      "categoria": "Accesorios",
+      "subcategoria": "Cabeza",
+      "publico": [],
+      "concepto": "brimmed hat",
+      "variantes": []
+    },
+    {
+      "id": "AR-061",
+      "nombre": "Guantes",
+      "sinonimos": [],
+      "categoria": "Accesorios",
+      "subcategoria": "Manos",
+      "publico": [],
+      "concepto": "gloves",
+      "variantes": []
+    }
+  ]
+}

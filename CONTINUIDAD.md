@@ -2548,3 +2548,35 @@ prefijo `fase454-`. Las capturas están en
 Siguen 7 ventas, 57 piezas, la unidad 1071 en stock y las dos
 cajas. Esta comprobación no reemplaza la impresión física.
 No iniciar otra fase sin autorización.
+
+## Fase 5.1 — Asistente experimental de identificación
+
+Partida: `c1798a9`, rama `trabajo/05-1-asistente-identificacion`.
+Se reutilizó el motor de la Fase 2A.13, sin volver a descargar pesos ni
+modificar la investigación. El catálogo 1.0.0, el índice y los vectores
+quedaron en `asistente/recursos/`. Los pesos y el entorno Python siguen
+fuera de Git, en las rutas configurables de `.env.lab`.
+
+El trabajador escucha solo en `127.0.0.1:18768`, carga el modelo una vez
+y admite una inferencia por vez. Next.js lo llama desde
+`/api/asistente/sugerir`, con sesión y solo para el comercio habilitado.
+La prueba nace apagada: hace falta `ASISTENTE_EXPERIMENTAL=1`.
+
+En el ingreso, la foto original no se altera. El navegador manda una copia
+reducida y muestra hasta tres sugerencias. Aceptar completa únicamente los
+campos vacíos. No se infieren talle, marca, precio, cantidad ni género, y
+no se guarda mercadería por el reconocimiento. Si el asistente está
+apagado, vencido u ocupado, el ingreso manual sigue.
+
+Con el modelo cargado, la inferencia quedó entre 94 y 150 ms y el adaptador
+en el navegador entre 196 y 230 ms. El arranque en frío fue de unos 6,5 s.
+El asistente usa cerca de 991 MiB y Forma, tras segmentar, cerca de 2,1 GiB.
+Juntos superan 3 GiB. El detalle está en `ASISTENTE.md`.
+
+`app/tests/asistente.spec.ts` pasó: sugerencias, aceptación sin pisar lo
+escrito, cambio de foto, otro comercio, foto inválida, ingreso manual y
+las vistas 360, 412 y 915. Las capturas están en
+`evidencias/laboratorio/capturas/` con prefijo `fase51-`. No se probó un
+teléfono físico. Siguen 7 ventas, 57 piezas, la unidad 1071 en stock y
+las dos cajas principales. No se fusionó `main` ni se publicó.
+No iniciar la Fase 5.2 sin autorización.

@@ -13,3 +13,11 @@ if ($escucha) {
 } else {
   Write-Host 'Ningún puerto del laboratorio está escuchando.'
 }
+
+Write-Host ''
+try {
+  $asistente = Invoke-WebRequest -Uri 'http://127.0.0.1:18768/estado' -UseBasicParsing -TimeoutSec 3
+  Write-Host "Asistente: $($asistente.Content)"
+} catch {
+  Write-Host 'Asistente apagado en 127.0.0.1:18768.'
+}

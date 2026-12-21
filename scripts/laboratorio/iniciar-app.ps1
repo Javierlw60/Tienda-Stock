@@ -28,7 +28,7 @@ if (-not $valores['NEXT_PUBLIC_SUPABASE_ANON_KEY'] -or -not $valores['SUPABASE_S
 $procesos = Get-CimInstance Win32_Process -Filter "Name = 'node.exe'" |
   Where-Object {
     $_.CommandLine -and
-    $_.CommandLine -like '*Tienda-Stock\app*' -and
+    $_.CommandLine -like '*Tienda-Stock*\app*' -and
     $_.CommandLine -like '*next*'
   }
 foreach ($proceso in $procesos) {
@@ -40,7 +40,7 @@ $env:NEXT_PUBLIC_SUPABASE_URL = $url
 $env:NEXT_PUBLIC_SUPABASE_ANON_KEY = $valores['NEXT_PUBLIC_SUPABASE_ANON_KEY']
 $env:SUPABASE_SERVICE_ROLE_KEY = $valores['SUPABASE_SERVICE_ROLE_KEY']
 $env:LABORATORIO_VISUAL = 'local'
-foreach ($nombre in 'FORMA_EXPERIMENTAL', 'FORMA_COMERCIOS', 'FORMA_SECRETO', 'FORMA_PUERTO') {
+foreach ($nombre in 'FORMA_EXPERIMENTAL', 'FORMA_COMERCIOS', 'FORMA_SECRETO', 'FORMA_PUERTO', 'ASISTENTE_EXPERIMENTAL', 'ASISTENTE_COMERCIOS', 'ASISTENTE_SECRETO', 'ASISTENTE_PUERTO') {
   if ($valores[$nombre]) { Set-Item -Path "Env:$nombre" -Value $valores[$nombre] }
 }
 

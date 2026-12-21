@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { useEffect, useMemo, useState } from 'react';
 import { FotoAmpliable } from '@/components/visor-foto';
 import { EditorForma } from './editor-forma';
+import { AsistenteIngreso, type SugerenciaVista } from './asistente';
 import { createClient } from '@/lib/supabase/client';
 import { pesos } from '@/lib/inventario/formato';
 
@@ -34,11 +35,13 @@ export function FormularioIngreso({
   categorias,
   coeficiente,
   formaActiva = false,
+  asistenteActivo = false,
 }: {
   modelosIniciales: ModeloIngreso[];
   categorias: string[];
   coeficiente: number | null;
   formaActiva?: boolean;
+  asistenteActivo?: boolean;
 }) {
   const [modelos, setModelos] = useState(modelosIniciales);
   const [modeloId, setModeloId] = useState('');
@@ -257,6 +260,17 @@ export function FormularioIngreso({
               Quitar
             </button>
           )}
+          <AsistenteIngreso
+            foto={foto}
+            activo={asistenteActivo}
+            nombre={nombre}
+            categoria={categoria}
+            onAceptar={(sugerencia: SugerenciaVista) => {
+              if (elegido) return;
+              if (!nombre.trim()) setNombre(sugerencia.nombre);
+              if (!categoria.trim() && sugerencia.categoriaLocal) setCategoria(sugerencia.categoriaLocal);
+            }}
+          />
           {formaActiva && foto && decision === 'pendiente' && (
             <>
               <button type="button" className={boton} onClick={() => setDecision('original')}>

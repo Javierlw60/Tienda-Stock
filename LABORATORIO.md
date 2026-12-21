@@ -61,6 +61,7 @@ también está dentro de una reserva de Windows y no hay que activarlo así.
 | Analytics | 54747 | `0.0.0.0` y `::` |
 | Base sombra, solo si se pide un diff | 54740 | no queda escuchando |
 | Next.js | 3000 | `127.0.0.1` |
+| Asistente experimental | 18768 | `127.0.0.1` |
 
 El CLI 3.4.0 no ofrece una opción para publicar los contenedores solo en
 `127.0.0.1`. Los otros laboratorios de esta máquina tienen la misma
@@ -267,3 +268,7 @@ correo: usa `email_confirm: true`.
    `0001_init.sql`. Después hace falta `restaurar-datos.ps1`.
 5. No usar `supabase db reset`, `supabase stop --no-backup` ni borrar volúmenes
    salvo una decisión explícita. Esos comandos no están en los scripts.
+6. El asistente experimental se enciende con `iniciar-asistente.ps1` y se
+   apaga con `detener-asistente.ps1`. Escucha solo en `127.0.0.1:18768`.
+   El detalle está en `ASISTENTE.md`. No publica el trabajador ni cambia
+   Cloudflare.
