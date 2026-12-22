@@ -61,6 +61,7 @@ también está dentro de una reserva de Windows y no hay que activarlo así.
 | Analytics | 54747 | `0.0.0.0` y `::` |
 | Base sombra, solo si se pide un diff | 54740 | no queda escuchando |
 | Next.js | 3000 | `127.0.0.1` |
+| Forma integrado | 18766 | `127.0.0.1` |
 | Asistente experimental | 18768 | `127.0.0.1` |
 
 El CLI 3.4.0 no ofrece una opción para publicar los contenedores solo en
@@ -81,8 +82,13 @@ Desde cualquier directorio, con PowerShell:
 ```powershell
 powershell -ExecutionPolicy Bypass -File D:\Proyectos\Tienda-Stock-wt-02a6\scripts\laboratorio\iniciar.ps1
 powershell -ExecutionPolicy Bypass -File D:\Proyectos\Tienda-Stock-wt-02a6\scripts\laboratorio\estado.ps1
+powershell -ExecutionPolicy Bypass -File D:\Proyectos\Tienda-Stock-wt-02a6\scripts\laboratorio\iniciar-forma.ps1
+powershell -ExecutionPolicy Bypass -File D:\Proyectos\Tienda-Stock-wt-02a6\scripts\laboratorio\iniciar-asistente.ps1
+powershell -ExecutionPolicy Bypass -File D:\Proyectos\Tienda-Stock-wt-02a6\scripts\laboratorio\estado-asistente.ps1
 powershell -ExecutionPolicy Bypass -File D:\Proyectos\Tienda-Stock-wt-02a6\scripts\laboratorio\iniciar-app.ps1
 powershell -ExecutionPolicy Bypass -File D:\Proyectos\Tienda-Stock-wt-02a6\scripts\laboratorio\probar.ps1
+powershell -ExecutionPolicy Bypass -File D:\Proyectos\Tienda-Stock-wt-02a6\scripts\laboratorio\detener-asistente.ps1
+powershell -ExecutionPolicy Bypass -File D:\Proyectos\Tienda-Stock-wt-02a6\scripts\laboratorio\detener-forma.ps1
 powershell -ExecutionPolicy Bypass -File D:\Proyectos\Tienda-Stock-wt-02a6\scripts\laboratorio\detener.ps1
 ```
 
@@ -259,16 +265,36 @@ correo: usa `email_confirm: true`.
 - `vector` no queda sano. Está excluido.
 - M1 a M4 y B1 siguen como en la consolidación.
 
+## Estado al cierre del 21/12/2026
+
+Lectura sin modificar datos: 7 ventas, 67 piezas, unidad 1071 en stock,
+dos cajas principales activas, diez Top chocolate talle S con códigos
+1081 a 1090, 29 fotografías con objeto en Storage, 9 activos y 9
+revisiones de Forma, una vidriera activa y ninguna plantilla de etiqueta
+guardada. Las migraciones aplicadas van de `0001` a `0017`. El WhatsApp
+comercial no se copia en este documento.
+
 ## Recuperación
 
-1. `iniciar.ps1` si los contenedores están detenidos.
-2. `restaurar-datos.ps1` si las tiendas ficticias fueron alteradas.
-3. `iniciar-app.ps1` para volver a servir Next.js contra el laboratorio.
-4. Si el volumen se pierde, `iniciar.ps1` vuelve a crear la base y a aplicar
-   `0001_init.sql`. Después hace falta `restaurar-datos.ps1`.
-5. No usar `supabase db reset`, `supabase stop --no-backup` ni borrar volúmenes
-   salvo una decisión explícita. Esos comandos no están en los scripts.
-6. El asistente experimental se enciende con `iniciar-asistente.ps1` y se
-   apaga con `detener-asistente.ps1`. Escucha solo en `127.0.0.1:18768`.
-   El detalle está en `ASISTENTE.md`. No publica el trabajador ni cambia
-   Cloudflare.
+Orden del 22/12/2026, con Docker Desktop en marcha y sin restaurar datos:
+
+1. `iniciar.ps1` si los contenedores están detenidos. Conserva los volúmenes.
+2. `estado.ps1`. La API tiene que responder en `http://127.0.0.1:54741`.
+3. `iniciar-forma.ps1`. Forma queda en `127.0.0.1:18766`.
+4. `iniciar-asistente.ps1`. El puerto `127.0.0.1:18768` se abre después
+   del calentamiento. `estado-asistente.ps1` tiene que informar disponible.
+5. `iniciar-app.ps1`. Next.js queda en `http://127.0.0.1:3000` y lee las
+   variables de Forma y del asistente.
+6. Comprobar `http://127.0.0.1:18766/estado`, `http://127.0.0.1:18768/estado`
+   y `http://127.0.0.1:3000`.
+7. No ejecutar `restaurar-datos.ps1`, semillas ni `seguridad.spec.ts`
+   contra este laboratorio. Esos comandos borran las tiendas de prueba.
+8. Si el volumen se pierde, recién entonces `iniciar.ps1` vuelve a crear
+   la base. La recuperación de ese caso usa el respaldo privado, no una
+   semilla improvisada.
+9. No usar `supabase db reset`, `supabase stop --no-backup` ni borrar
+   volúmenes salvo una decisión explícita.
+10. El asistente se apaga con `detener-asistente.ps1` y Forma con
+    `detener-forma.ps1`, después de confirmar la identidad del proceso.
+    El detalle del asistente está en `ASISTENTE.md`. El túnel lo reabre
+    Codex.

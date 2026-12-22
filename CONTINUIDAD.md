@@ -2695,3 +2695,114 @@ España y Estados Unidos, dos sesiones, Alfa y Beta, y las vistas 1280,
 comercial de Alfa quedó como estaba. Siguen 7 ventas, 67 piezas y la
 unidad 1071 en stock. No se fusionó `main` ni se publicó. No iniciar la
 Fase 5.2.
+
+## Cierre de jornada — 21/12/2026
+
+El propietario terminó las pruebas físicas y autorizó el cierre. El punto
+funcional aceptado es `dd08cf9`, en
+`trabajo/05-1-asistente-identificacion`. Este cierre documenta ese punto.
+No se fusionó ninguna rama. `main` y `origin/main` siguen en `141be2b`.
+No se publicó la aplicación. Los worktrees se conservan.
+
+### Puntos de control
+
+| Fase | Commit |
+| --- | --- |
+| 4.5.4 Centrado y simetría A4 | `c1798a9` |
+| 5.1 Asistente experimental | `4843e85` |
+| 5.1.1 Estabilización del asistente | `4053c4f` |
+| 5.1.2 Estabilización de la vidriera | `ada0ef0` |
+| 5.1.3 País y WhatsApp comercial | `dd08cf9` |
+
+Los cinco commits están en la rama de trabajo. Al empezar el cierre, local
+y GitHub coincidían en `dd08cf9` y el árbol estaba limpio.
+
+### Qué quedó hecho
+
+En Etiquetas se corrigieron los desplazamientos vertical y horizontal. La
+orientación A4 es automática. La distribución queda centrada y simétrica.
+Las plantillas troqueladas se guardan en `plantillas_etiqueta`.
+
+El asistente usa Marqo-FashionSigLIP de forma experimental. Forma y el
+asistente son independientes. El modelo se calienta antes de abrir el
+puerto. El plazo objetivo es 1500 ms y hay una sola inferencia a la vez.
+Lo escrito a mano no se pisa.
+
+La vidriera estabilizó el guardado y la sincronización entre sesiones. El
+documento declara `es-AR`. La publicación desde el ingreso es explícita.
+El WhatsApp tiene selector internacional de países y se normaliza con
+`libphonenumber-js`.
+
+Las migraciones incorporadas en esta jornada son `0016_vidriera_ingreso`
+y `0017_vidriera_pais`. `0015` sigue siendo `plantillas_etiqueta`.
+
+### Pruebas automatizadas
+
+Quedaron registradas en cada fase: `etiquetas-a4.spec.ts`,
+`asistente.spec.ts`, `asistente-limites.spec.ts`,
+`probar-identidad-asistente.ps1`, `vidriera-estabilidad.spec.ts`,
+`vidriera-whatsapp.spec.ts` y `tsc`. Esas pruebas no reemplazan la
+revisión física.
+
+### Revisión física del propietario
+
+El propietario confirmó que el asistente identificó un Top. También
+confirmó que la configuración internacional de WhatsApp funciona en la
+computadora y en el Samsung S26 Ultra, con un número nacional argentino.
+Esta documentación no guarda ese número.
+
+### Laboratorio al cierre
+
+Lectura del 21/12/2026, sin modificar filas:
+
+- 7 ventas
+- 67 piezas
+- unidad 1071 `en_stock`
+- 2 cajas principales activas, Tienda Alfa y Tienda Beta
+- 10 unidades Top chocolate, talle S, códigos 1081 a 1090, en stock
+- 29 fotografías, las 29 con objeto en Storage
+- 10 fotografías del modelo Top, las 10 autorizadas para publicar
+- 9 activos de Forma y 9 revisiones, con sus objetos en Storage
+- 1 vidriera, la de Tienda Alfa, activa; WhatsApp guardado con país `AR`
+- 0 plantillas de etiqueta guardadas
+- migraciones `0001` a `0017`
+
+La sesión abierta sigue siendo la de Tienda Alfa, Caja principal, con
+efectivo inicial $ 10.000. No se cerró ni se reescribió.
+
+### Pendiente
+
+Siguen pendientes la impresión física, la calibración del papel y de la
+hoja troquelada, y el aprovechamiento de una hoja ya empezada.
+
+`PLAN.md` define la Fase 5 como reportes y tablero. No define una Fase
+5.2. El alcance de la próxima jornada queda pendiente de decisión del
+propietario. No iniciar ninguna fase nueva.
+
+### Cómo reanudar el 22/12/2026
+
+No restaurar el respaldo encima de los volúmenes. No ejecutar semillas,
+`restaurar-datos.ps1`, `supabase db reset` ni `seguridad.spec.ts`.
+
+Con Docker Desktop en marcha, desde `D:\Proyectos\Tienda-Stock-wt-02a6`:
+
+```powershell
+powershell -File scripts\laboratorio\iniciar.ps1
+powershell -File scripts\laboratorio\estado.ps1
+powershell -File scripts\laboratorio\iniciar-forma.ps1
+powershell -File scripts\laboratorio\iniciar-asistente.ps1
+powershell -File scripts\laboratorio\estado-asistente.ps1
+powershell -File scripts\laboratorio\iniciar-app.ps1
+```
+
+`iniciar.ps1` levanta Supabase y escribe `app/.env.lab`. No borra
+volúmenes. La API tiene que responder en `http://127.0.0.1:54741`.
+Forma escucha en `127.0.0.1:18766` y el asistente en `127.0.0.1:18768`,
+después del calentamiento. Next.js se inicia al final, para leer las
+variables de Forma y del asistente, y queda en `http://127.0.0.1:3000`.
+Comprobar `http://127.0.0.1:18766/estado`, `http://127.0.0.1:18768/estado`
+y `http://127.0.0.1:3000`. El túnel lo reabre Codex.
+
+El respaldo de este cierre se crea después del commit documental, en
+`D:\Proyectos_respaldos\Tienda-Stock\`, con la fecha 2026-12-21 y la hora
+real. Los respaldos anteriores no se pisan.

@@ -113,3 +113,23 @@ El modelo comercial elegido se mantiene.
 actúan solo si el ejecutable y la ruta de este worktree coinciden con el
 proceso que escucha en el puerto 18768. Si la identidad no se confirma, no
 detienen ningún proceso.
+
+## Cierre del 21/12/2026
+
+Forma y el asistente siguen siendo procesos distintos. Forma escucha en
+`127.0.0.1:18766`. El asistente escucha en `127.0.0.1:18768` después del
+calentamiento. El plazo objetivo sigue en 1500 ms y el trabajador admite
+una inferencia por vez. Lo escrito a mano no se reemplaza solo.
+
+Las pruebas automatizadas de `asistente.spec.ts` y
+`asistente-limites.spec.ts` quedaron en las fases 5.1 y 5.1.1. El
+propietario revisó el ingreso y confirmó que el asistente identificó un
+Top. Esa revisión física no reemplaza una medición nueva.
+
+Los pesos no están en Git. La copia de trabajo y la copia de
+`Investigacion_2A10-4_2026-12-14_15-37` miden 812658408 bytes y tienen el
+mismo SHA-256, que empieza por `88908200`. No hace falta otra copia.
+
+El 22/12/2026 el asistente se enciende con `iniciar-asistente.ps1`,
+después de Supabase y de Forma, y antes de reiniciar Next.js. No iniciar
+una fase nueva.

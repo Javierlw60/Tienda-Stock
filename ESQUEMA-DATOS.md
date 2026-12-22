@@ -182,10 +182,18 @@ comercial y la variante se agregan encima, sin fusionar prendas ya cargadas.
   El catálogo público exige `estado_publicacion = 'listo'` y `oculto` falso.
   Un ingreso nuevo queda en borrador hasta que el dueño lo publica.
 - `vidrieras`: una fila por comercio, con activación, nombre comercial, slug
-  público, descripción, contacto, WhatsApp, horarios y las opciones de precio,
-  cantidad, falta de stock y `ocultar_sin_foto`. La visita anónima no lee
-  esta tabla. Si `ocultar_sin_foto` está activo, el catálogo omite los
-  modelos que no tienen fotografía.
+  público, descripción, contacto, WhatsApp, `whatsapp_pais`, horarios y las
+  opciones de precio, cantidad, falta de stock y `ocultar_sin_foto`. El país
+  es un código ISO de dos letras o queda vacío. La migración `0017` no
+  reescribe los números ya guardados. La visita anónima no lee esta tabla.
+  Si `ocultar_sin_foto` está activo, el catálogo omite los modelos que no
+  tienen fotografía.
+- `plantillas_etiqueta`: plantillas troqueladas del comercio, con
+  orientación, medidas, márgenes, separaciones, filas y columnas. La
+  migración es `0015_plantillas_etiqueta`.
+- La publicación explícita desde el ingreso usa
+  `preparar_vidriera_del_ingreso`, de la migración `0016`. Autoriza solo
+  la fotografía de esa carga.
 - `variantes`: talle y color de un modelo. Una reposición del mismo talle y color
   no crea otro modelo.
 - `fotografias`: rutas privadas del bucket `prendas`, separadas por tienda.
