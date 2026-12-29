@@ -174,11 +174,111 @@ muestran decimales. Los campos editables conservan la precisión.
 Las comprobaciones de interfaz de estos ajustes están en
 `scripts/laboratorio/probar-reparto-ui.mjs`.
 
+## Decisiones comerciales del 29/12/2026
+
+El propietario adoptó estas cuatro reglas:
+
+1. El motivo Cambio es un canje en la misma operación: se devuelve una
+   prenda, se entrega otra y se cobra o se reintegra solo la diferencia.
+2. Si la venta tuvo descuento general, cada unidad reintegra su parte
+   proporcional del total cobrado. El último renglón recibe el resto.
+   También queda guardada la condición comercial de esa venta.
+3. El reintegro sugerido sigue la proporción de los medios cobrados. El
+   dueño puede cambiar esa distribución con un fundamento. El empleado no.
+4. Si la caja de la venta original ya está cerrada, el efectivo sale de
+   la sesión abierta. El cierre anterior no se modifica. Si no hay sesión
+   abierta, se abre una nueva el mismo día, con el efectivo realmente
+   disponible y el motivo de la apertura.
+
+La venta original se conserva. El crédito de un cambio sucesivo usa el
+valor reconocido de la prenda entregada. Los reintegros pendientes y los
+realizados quedan separados. Los reclamos aceptados y los rechazados
+quedan en el historial. Un rechazo no mueve stock ni caja.
+
+## Revisión física del propietario
+
+En el Samsung S26 Ultra el propietario confirmó el deslizador, los
+incrementos de $100, la edición manual de un importe y la actualización
+automática del otro medio.
+
+Queda pendiente, para la próxima jornada, una mejora menor de
+sensibilidad táctil. Hoy no se modifica. Esa mejora no debe alterar
+intervalos, cálculos, precisión ni reglas comerciales.
+
+Esta revisión no cubre todavía la devolución, el reingreso, la merma, el
+canje, la caja ni el historial con operaciones confirmadas.
+
+## Limitación de reconstrucción histórica
+
+Las migraciones `0022` y `0023` reconstruyen un canje anterior solo
+cuando las unidades, la venta vinculada y los reintegros coinciden. Si
+falta un importe o las cifras no cierran, la operación queda en
+`devoluciones_revision`.
+
+Codex señaló un caso que esa detección puede no ver: un neto legado en
+cero puede coincidir con reintegros en cero aunque se haya perdido el
+crédito. Antes de producción hay que conciliar las cadenas históricas
+con el valor reconocido de cada prenda. El laboratorio del propietario
+no tenía devoluciones al aplicar esas migraciones.
+
+## Pruebas físicas pendientes del 30/12/2026
+
+Estas pruebas no se ejecutan el 29/12/2026. Primero se reanuda el
+laboratorio. El ajuste menor del deslizador puede hacerse antes, sin
+cambiar las reglas comerciales.
+
+No usar las ventas 000001 a 000007 ni las piezas ya existentes para
+confirmar operaciones. Esas filas se conservan.
+
+Preparar datos nuevos e identificables, con el prefijo
+`Prueba física 30/12` en el nombre de cada prenda:
+
+- prendas de igual valor, de mayor valor y de menor valor
+- una venta con un solo medio y otra con medios combinados
+- fotografías de prueba, separadas de las 29 fotografías actuales
+
+Anotar, antes y después, stock, historial, caja y movimientos. Cada
+prueba confirma una sola operación y deja el comprobante.
+
+Orden:
+
+1. Devolución total y reingreso de la misma unidad.
+2. Devolución parcial.
+3. Devolución por merma.
+4. Cambio por una prenda de igual valor.
+5. Cambio por una prenda de mayor valor.
+6. Cambio por una prenda de menor valor.
+7. Cambio sucesivo sobre la prenda recibida.
+8. Reintegro con medios combinados, incluido el deslizador.
+9. Cierre de caja y apertura excepcional el mismo día, con motivo.
+10. Lectura final de stock, historial y movimientos económicos.
+
+Al terminar, las ventas, piezas y fotografías previas tienen que seguir
+iguales, salvo las filas nuevas de `Prueba física 30/12`.
+
+## Qué ya está aprobado y qué no
+
+Pruebas automatizadas aprobadas el 29/12/2026:
+
+- `npx tsc --noEmit`
+- `node scripts/laboratorio/probar-devoluciones.mjs`, en
+  `tienda_devoluciones_prueba`
+- `node --experimental-strip-types scripts/laboratorio/probar-reparto-ui.mjs`
+- revisión de interfaz en escritorio y celular, sin confirmar operaciones
+
+Revisión visual del propietario: el deslizador en el Samsung S26 Ultra,
+con la observación de sensibilidad táctil.
+
+Pruebas físicas pendientes: las diez del apartado anterior.
+
 ## Pendiente
 
+- Sensibilidad táctil del deslizador, en la próxima jornada.
+- Pruebas físicas de devolución, canje, caja e historial.
 - Configuración de política por comercio.
 - Promociones y rotación completas. Esta fase solo guarda la condición
   de la venta.
 - Reportes diarios que consoliden varias sesiones de caja.
 - Factura y nota de crédito.
 - Reintegros externos con el proveedor de pago.
+- Conciliación histórica de canjes antes de producción.

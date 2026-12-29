@@ -265,18 +265,20 @@ correo: usa `email_confirm: true`.
 - `vector` no queda sano. Está excluido.
 - M1 a M4 y B1 siguen como en la consolidación.
 
-## Estado al cierre del 21/12/2026
+## Estado al cierre del 29/12/2026
 
 Lectura sin modificar datos: 7 ventas, 67 piezas, unidad 1071 en stock,
 dos cajas principales activas, diez Top chocolate talle S con códigos
 1081 a 1090, 29 fotografías con objeto en Storage, 9 activos y 9
 revisiones de Forma, una vidriera activa y ninguna plantilla de etiqueta
-guardada. Las migraciones aplicadas van de `0001` a `0017`. El WhatsApp
-comercial no se copia en este documento.
+guardada. Hay 0 operaciones de devolución. Las migraciones aplicadas van
+de `0001` a `0023`. El WhatsApp comercial no se copia en este documento.
+La sesión abierta sigue siendo la de Tienda Alfa, con efectivo inicial
+10000.
 
 ## Recuperación
 
-Orden del 22/12/2026, con Docker Desktop en marcha y sin restaurar datos:
+Orden del 30/12/2026, con Docker Desktop en marcha y sin restaurar datos:
 
 1. `iniciar.ps1` si los contenedores están detenidos. Conserva los volúmenes.
 2. `estado.ps1`. La API tiene que responder en `http://127.0.0.1:54741`.

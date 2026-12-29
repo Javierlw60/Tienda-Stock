@@ -2871,3 +2871,124 @@ confirmar operaciones. `npx tsc --noEmit`,
 `scripts/laboratorio/probar-devoluciones.mjs` pasaron. El laboratorio
 conservó 7 ventas, 67 piezas, 29 fotografías y las dos cajas. No se
 inició otra fase.
+
+## Cierre de jornada — 29/12/2026
+
+El propietario terminó las pruebas físicas de la jornada y autorizó el
+cierre. El punto funcional es `7e6a62c`, en
+`trabajo/04-devoluciones-reingreso`. Este cierre documenta ese punto.
+No se fusionó ninguna rama. `main` y `origin/main` siguen en `141be2b`.
+No se publicó la aplicación. Los worktrees se conservan.
+
+### Puntos de control
+
+| Paso | Commit |
+| --- | --- |
+| Fase 4, devoluciones y reingreso | `ca947f0` |
+| Correcciones de auditoría | `2cc727f` |
+| Cierre técnico | `3b2e007` |
+| Deslizador de dos medios | `89cd3b9` |
+| Ajustes finales de interfaz | `7e6a62c` |
+
+Al empezar el cierre, local y GitHub coincidían en `7e6a62c` y el árbol
+estaba limpio.
+
+### Decisiones comerciales
+
+1. El cambio es un canje en la misma operación.
+2. El descuento general se reparte en proporción y queda la condición
+   comercial de la venta.
+3. El reintegro sugerido es proporcional. El dueño puede cambiarlo con
+   fundamento.
+4. Una caja cerrada no se reabre. Si hace falta efectivo, se usa o se
+   abre otra sesión el mismo día.
+
+La venta original se conserva. Un cambio sucesivo usa el valor
+reconocido. Pendiente y realizado quedan separados. Aceptados y
+rechazados quedan en el historial.
+
+### Qué quedó hecho
+
+Migraciones incorporadas: `0018` a `0023`. Las pruebas económicas
+corrieron en `tienda_devoluciones_prueba`. El deslizador usa intervalos
+de $100, la edición manual conserva centavos y el reparto excepcional se
+sincroniza cuando cambia el importe.
+
+Las correcciones de Codex quedaron en C-01, C-02, I-01 a I-04 y en el
+cierre técnico: crédito del canje, autorización del reparto, pendiente y
+realizado, centavos, rechazo sin movimiento, pruebas aisladas,
+reconstrucción histórica, concurrencia de reintegros y desempate
+canónico.
+
+### Pruebas automatizadas
+
+`npx tsc --noEmit`, `probar-devoluciones.mjs` y `probar-reparto-ui.mjs`
+pasaron. Esas pruebas no reemplazan las pruebas físicas de mañana.
+
+### Revisión física del propietario
+
+En el Samsung S26 Ultra confirmó el deslizador, los pasos de $100, la
+edición manual y la actualización del otro medio. Observó que el
+deslizador resulta algo sensible en un gesto táctil rápido. Esa mejora
+queda para la próxima jornada y no se hace en este cierre.
+
+### Laboratorio al cierre
+
+Lectura del 29/12/2026, sin modificar filas:
+
+- 7 ventas
+- 67 piezas
+- unidad 1071 `en_stock`
+- 2 cajas principales activas, Tienda Alfa y Tienda Beta
+- 10 unidades Top chocolate, talle S, códigos 1081 a 1090, en stock
+- 29 fotografías, las 29 con objeto en Storage
+- 9 activos de Forma y 9 revisiones
+- 1 vidriera, la de Tienda Alfa, activa; WhatsApp guardado con país `AR`
+- 0 operaciones de devolución, 0 devoluciones y 0 reintegros
+- migraciones `0001` a `0023`
+
+La sesión abierta sigue siendo la de Tienda Alfa, Caja principal, con
+efectivo inicial $ 10.000. No se cerró ni se reescribió.
+
+### Limitación histórica
+
+Un canje anterior solo se reconstruye si la evidencia cierra. Un neto
+legado en cero puede ocultar una pérdida de crédito. Hay que
+conciliarlo antes de producción.
+
+### Pendiente
+
+Para el 30/12/2026: reanudar el laboratorio, mejorar la sensibilidad
+táctil del deslizador sin cambiar intervalos ni reglas, y ejecutar el
+protocolo de `DEVOLUCIONES.md` con datos `Prueba física 30/12`. Esas
+pruebas no se hicieron hoy.
+
+La siguiente implementación prevista es la Fase 5 original, Reportes y
+tablero comercial. No iniciarla sin autorización.
+
+Siguen pendientes la impresión física, la calibración y las hojas ya
+empezadas.
+
+### Cómo reanudar el 30/12/2026
+
+No restaurar el respaldo encima de los volúmenes. No ejecutar semillas,
+`restaurar-datos.ps1`, `supabase db reset` ni `seguridad.spec.ts`.
+
+Con Docker Desktop en marcha, desde `D:\Proyectos\Tienda-Stock-wt-02a6`:
+
+```powershell
+powershell -File scripts\laboratorio\iniciar.ps1
+powershell -File scripts\laboratorio\estado.ps1
+powershell -File scripts\laboratorio\iniciar-forma.ps1
+powershell -File scripts\laboratorio\iniciar-asistente.ps1
+powershell -File scripts\laboratorio\estado-asistente.ps1
+powershell -File scripts\laboratorio\iniciar-app.ps1
+```
+
+La API tiene que responder en `http://127.0.0.1:54741`. Forma escucha en
+`127.0.0.1:18766` y el asistente en `127.0.0.1:18768`. Next.js queda en
+`http://127.0.0.1:3000`. El túnel lo reabre Codex.
+
+El respaldo de este cierre se crea después del commit documental, en
+`D:\Proyectos_respaldos\Tienda-Stock\`, con la fecha 2026-12-29 y la hora
+real. Los respaldos anteriores no se pisan.

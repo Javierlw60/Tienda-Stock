@@ -145,6 +145,13 @@ serializan los reintegros de una misma operación y desempatan los
 centavos por el identificador del medio. El detalle está en
 `DEVOLUCIONES.md`.
 
+La reconstrucción histórica solo actualiza una operación cuando la
+evidencia cierra. Si no cierra, queda en `devoluciones_revision`. Un
+neto legado en cero puede coincidir con reintegros en cero aunque se
+haya perdido el crédito; ese caso hay que conciliarlo antes de
+producción. El laboratorio del propietario no tenía devoluciones al
+aplicar `0022` y `0023`.
+
 ---
 
 ## Operación y analítica

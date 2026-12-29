@@ -390,19 +390,21 @@ cantidad de recursos asignados.
 
 ---
 
-## 8. ESTADO AL CIERRE DEL 21/12/2026
+## 8. ESTADO AL CIERRE DEL 29/12/2026
 
-La rama de trabajo es `trabajo/05-1-asistente-identificacion`. El punto
-funcional aceptado es `dd08cf9`. `main` sigue en `141be2b`.
+La rama de trabajo es `trabajo/04-devoluciones-reingreso`. El punto
+funcional es `7e6a62c`. `main` sigue en `141be2b`.
 
-En esa rama quedaron la Fase 4.5.4 de etiquetas A4 y las fases 5.1, 5.1.1,
-5.1.2 y 5.1.3 del asistente experimental y de la vidriera. El detalle está
-en `CONTINUIDAD.md`.
+La Fase 4, devoluciones y reingreso, quedó implementada en esa rama. El
+detalle está en `DEVOLUCIONES.md` y en `CONTINUIDAD.md`.
 
 La Fase 5 de este plan sigue siendo reportes y tablero: cierre de turnos,
 reportes, balance, gráficos, ranking y exportación CSV/PDF. Este plan no
-define una Fase 5.2. El alcance de la próxima jornada queda pendiente de
-decisión del propietario. No se inicia ninguna fase nueva en este cierre.
+define una Fase 5.2. No se inicia Reportes sin autorización.
+
+La próxima jornada empieza por reanudar el laboratorio, un ajuste menor
+de sensibilidad del deslizador y las pruebas físicas pendientes de
+devoluciones. Esas pruebas no se ejecutaron el 29/12/2026.
 
 Siguen pendientes la impresión física, la calibración y el aprovechamiento
 de hojas parcialmente utilizadas.
