@@ -105,6 +105,34 @@ Migraciones `0020` y `0021`.
 
 Las pruebas se ejecutan con `node scripts/laboratorio/probar-devoluciones.mjs`.
 
+## Cierre técnico
+
+Migraciones `0022` y `0023`. No se reescribieron las migraciones ya
+aplicadas.
+
+El laboratorio del propietario se leyó antes de reconstruir: 0
+`operaciones_devolucion`, 0 `devoluciones` y 0 `reintegros_devolucion`.
+La migración no inventó operaciones. En una instalación con datos
+anteriores a `0020`, reconstruye el crédito, el cobrado, el pendiente y
+el realizado solo cuando las unidades, la venta vinculada y los
+reintegros coinciden. Si falta un importe o las cifras no cierran, deja
+la operación en `devoluciones_revision` y no la actualiza sola. No
+duplica reintegros ni movimientos de caja. También corrige el valor
+reconocido de la prenda entregada en un canje histórico, que `0020`
+había podido tratar como descuento comercial.
+
+`marcar_reintegro_realizado` bloquea primero la operación, después el
+reintegro y, si hay efectivo, la caja abierta. Dos reintegros distintos
+de la misma operación se confirman uno después del otro. Cada uno queda
+realizado una sola vez. Los acumulados salen de los registros
+individuales.
+
+El desempate de centavos usa el identificador del medio, en este orden:
+`billetera_virtual`, `credito`, `debito`, `efectivo`, `transferencia`.
+La pantalla y PostgreSQL agrupan por medio y usan centavos enteros. El
+orden de la interfaz o de la reconstrucción histórica no cambia el
+resultado.
+
 ## Pendiente
 
 - Configuración de política por comercio.

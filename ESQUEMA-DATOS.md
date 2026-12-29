@@ -139,7 +139,10 @@ hecha para devolver efectivo. La migración 0019 bloquea la confirmación
 antes de reutilizar una clave. Las migraciones 0020 y 0021 separan el
 crédito del canje del descuento comercial, guardan el valor reconocido de
 cada unidad y el reintegro pendiente y realizado, y deshabilitan la
-limpieza de pruebas sobre el laboratorio. El detalle está en
+limpieza de pruebas sobre el laboratorio. Las migraciones 0022 y 0023
+reconstruyen operaciones anteriores solo cuando la evidencia alcanza,
+serializan los reintegros de una misma operación y desempatan los
+centavos por el identificador del medio. El detalle está en
 `DEVOLUCIONES.md`.
 
 ---

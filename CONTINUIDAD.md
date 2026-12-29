@@ -2837,3 +2837,15 @@ descuento. La base reconstruye el reintegro. Pendiente y realizado quedan
 separados. Las pruebas corrieron en `tienda_devoluciones_prueba` y esa
 base se borró. El laboratorio del propietario conservó 7 ventas, 67
 piezas, 29 fotografías y las dos cajas.
+
+## Cierre técnico de devoluciones — 29/12/2026
+
+Sobre `2cc727f`, en `trabajo/04-devoluciones-reingreso`, se resolvieron
+los tres hallazgos restantes. El laboratorio se leyó y no tenía
+devoluciones comerciales. Las migraciones `0022` y `0023` reconstruyen
+datos anteriores solo si la evidencia alcanza, serializan los reintegros
+de una misma operación y unifican el desempate de centavos. Las pruebas
+corrieron en `tienda_devoluciones_prueba` y esa base se borró.
+`npx tsc --noEmit` pasó. El laboratorio conservó 7 ventas, 67 piezas,
+29 fotografías y las dos cajas. La caja abierta de Tienda Alfa siguió
+con efectivo inicial 10000. No se inició otra fase.

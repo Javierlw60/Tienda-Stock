@@ -30,7 +30,16 @@ declare
   v_reintegro uuid;
   v_movs integer;
   v_fallo boolean;
-  v_partes integer[];
+  v_partes bigint[];
+  v_ops integer;
+  v_devs integer;
+  v_stocks integer;
+  v_cajas integer;
+  v_reints integer;
+  v_ventas integer;
+  v_audits integer;
+  v_pieza_estado public.estado_pieza;
+  v_venta_total numeric;
 begin
   insert into auth.users (id) values (v_dueno), (v_empleado), (v_otro);
   insert into public.tenants (id, nombre_local) values (v_tenant, 'Prueba aislada'), (v_beta, 'Prueba aislada beta');
@@ -319,10 +328,40 @@ begin
     raise exception 'No quedó registrada la segunda sesión';
   end if;
 
+  -- Desempate canónico, independiente del orden de entrada.
+  if public.distribucion_desde_medios(0.02, array['transferencia','efectivo','debito','credito'], array[1,1,1,1])
+     is distinct from public.distribucion_desde_medios(0.02, array['credito','debito','efectivo','transferencia'], array[1,1,1,1]) then
+    raise exception 'El desempate cambió al invertir el orden';
+  end if;
+  if (select string_agg(medio || ':' || round(importe, 2), ',' order by medio)
+      from jsonb_to_recordset(public.distribucion_desde_medios(0.02, array['transferencia','efectivo','debito','credito'], array[1,1,1,1])) as x(medio text, importe numeric))
+     <> 'credito:0.01,debito:0.01' then
+    raise exception 'Los dos centavos no siguieron el identificador del medio';
+  end if;
+  if (select string_agg(medio || ':' || round(importe, 2), ',' order by medio)
+      from jsonb_to_recordset(public.distribucion_desde_medios(100.01, array['transferencia','efectivo'], array[50,50])) as x(medio text, importe numeric))
+     <> 'efectivo:50.01,transferencia:50.00' then
+    raise exception 'El centavo de 100,01 no quedó en el medio canónico';
+  end if;
+  if (select string_agg(medio || ':' || round(importe, 2), ',' order by medio)
+      from jsonb_to_recordset(public.distribucion_desde_medios(100.01, array['efectivo','transferencia'], array[50,50])) as x(medio text, importe numeric))
+     <> 'efectivo:50.01,transferencia:50.00' then
+    raise exception 'El orden de entrada cambió el reparto de 100,01';
+  end if;
+
   -- Rollback: una foto inválida no deja la operación a medias.
   v_pieza := ((public.ingresar_mercaderia(gen_random_uuid(), null, 'Rollback', 'remera', '', '', 'M', 'negro', 1, 1000, '', null, null, null, null, null))->'piezaIds'->>0)::uuid;
   update public.piezas set precio_venta = 2500 where id = v_pieza;
   v_venta := (public.confirmar_venta(gen_random_uuid(), jsonb_build_array(jsonb_build_object('piezaId', v_pieza, 'tipo', 'ninguno', 'valor', '')), 'ninguno', 0, jsonb_build_array(jsonb_build_object('medio', 'efectivo', 'importe', '2500.00', 'recibido', '2500.00')))->>'id')::uuid;
+  select estado into v_pieza_estado from public.piezas where id = v_pieza;
+  select total into v_venta_total from public.ventas where id = v_venta;
+  select count(*) into v_ops from public.operaciones_devolucion;
+  select count(*) into v_devs from public.devoluciones;
+  select count(*) into v_stocks from public.movimientos_stock;
+  select count(*) into v_cajas from public.movimientos_caja;
+  select count(*) into v_reints from public.reintegros_devolucion;
+  select count(*) into v_ventas from public.ventas;
+  select count(*) into v_audits from public.auditoria where accion in ('devolucion_confirmada', 'reintegro_excepcion');
   v_fallo := false;
   begin
     perform public.confirmar_operacion_comercial(
@@ -341,6 +380,146 @@ begin
   if exists (select 1 from public.devoluciones where venta_id = v_venta) then
     raise exception 'El error intermedio dejó una devolución';
   end if;
+  if (select estado from public.piezas where id = v_pieza) is distinct from v_pieza_estado
+     or (select total from public.ventas where id = v_venta) is distinct from v_venta_total
+     or (select count(*) from public.operaciones_devolucion) <> v_ops
+     or (select count(*) from public.devoluciones) <> v_devs
+     or (select count(*) from public.movimientos_stock) <> v_stocks
+     or (select count(*) from public.movimientos_caja) <> v_cajas
+     or (select count(*) from public.reintegros_devolucion) <> v_reints
+     or (select count(*) from public.ventas) <> v_ventas
+     or (select count(*) from public.auditoria where accion in ('devolucion_confirmada', 'reintegro_excepcion')) <> v_audits then
+    raise exception 'El error intermedio dejó registros parciales';
+  end if;
+
+  -- Reconstrucción histórica inequívoca y caso ambiguo.
+  v_pieza := ((public.ingresar_mercaderia(gen_random_uuid(), null, 'Historica', 'remera', '', '', 'M', 'negro', 1, 1000, '', null, null, null, null, null))->'piezaIds'->>0)::uuid;
+  update public.piezas set precio_venta = 10000 where id = v_pieza;
+  v_venta := (public.confirmar_venta(gen_random_uuid(), jsonb_build_array(jsonb_build_object('piezaId', v_pieza, 'tipo', 'ninguno', 'valor', '')), 'ninguno', 0, jsonb_build_array(jsonb_build_object('medio', 'efectivo', 'importe', '10000.00', 'recibido', '10000.00')))->>'id')::uuid;
+  v_pieza2 := ((public.ingresar_mercaderia(gen_random_uuid(), null, 'Historica nueva', 'remera', '', '', 'M', 'azul', 1, 1000, '', null, null, null, null, null))->'piezaIds'->>0)::uuid;
+  update public.piezas set precio_venta = 10000 where id = v_pieza2;
+  v_op := public.confirmar_operacion_comercial(
+    gen_random_uuid(), v_venta, 'cambio', 'cambio', 'aceptada', 'Canje histórico simulado', '',
+    jsonb_build_array(jsonb_build_object('piezaId', v_pieza, 'destino', 'en_stock', 'observaciones', '')),
+    '[]'::jsonb, jsonb_build_array(jsonb_build_object('piezaId', v_pieza2)), '[]'::jsonb
+  );
+  alter table public.operaciones_devolucion disable trigger trg_operacion_devolucion_interna;
+  alter table public.ventas disable trigger trg_venta_inmutable;
+  alter table public.ventas disable trigger trg_venta_interna;
+  alter table public.ventas disable trigger trg_exigir_tenant_venta;
+  alter table public.venta_items disable trigger trg_item_interno;
+  alter table public.venta_items disable trigger trg_exigir_tenant_item;
+  update public.operaciones_devolucion
+     set valor_devuelto = 0, credito_reconocido = 0, credito_aplicado = 0, valor_nuevo = 0,
+         reintegro_pendiente = 0, reintegro_realizado = 0, credito = 0, reintegrado = 0
+   where id = (v_op->>'id')::uuid;
+  update public.ventas set descuento = 10000, total = 0, credito_canje = 0, valor_reconocido = null
+   where id = (v_op->>'ventaNuevaId')::uuid;
+  update public.venta_items set valor_reconocido = null where venta_id = (v_op->>'ventaNuevaId')::uuid;
+  perform public.reconstruir_devoluciones_historicas();
+  if (select valor_nuevo from public.operaciones_devolucion where id = (v_op->>'id')::uuid) <> 10000
+     or (select credito_aplicado from public.operaciones_devolucion where id = (v_op->>'id')::uuid) <> 10000
+     or (select descuento from public.ventas where id = (v_op->>'ventaNuevaId')::uuid) <> 0
+     or (select valor_reconocido from public.ventas where id = (v_op->>'ventaNuevaId')::uuid) <> 10000 then
+    raise exception 'La reconstrucción histórica no recuperó el canje';
+  end if;
+  update public.devoluciones set importe_neto = null where operacion_id = (v_op->>'id')::uuid;
+  update public.operaciones_devolucion
+     set valor_devuelto = 0, credito_reconocido = 0, credito_aplicado = 0, valor_nuevo = 0
+   where id = (v_op->>'id')::uuid;
+  perform public.reconstruir_devoluciones_historicas();
+  if not exists (select 1 from public.devoluciones_revision where operacion_id = (v_op->>'id')::uuid) then
+    raise exception 'El caso ambiguo no quedó para revisión';
+  end if;
+  if (select valor_devuelto from public.operaciones_devolucion where id = (v_op->>'id')::uuid) <> 0 then
+    raise exception 'El caso ambiguo se actualizó solo';
+  end if;
+  alter table public.venta_items enable trigger trg_exigir_tenant_item;
+  alter table public.venta_items enable trigger trg_item_interno;
+  alter table public.ventas enable trigger trg_exigir_tenant_venta;
+  alter table public.ventas enable trigger trg_venta_interna;
+  alter table public.ventas enable trigger trg_venta_inmutable;
+  alter table public.operaciones_devolucion enable trigger trg_operacion_devolucion_interna;
+
+  -- El empleado confirma un reparto legítimo, también con el orden invertido.
+  v_pieza := ((public.ingresar_mercaderia(gen_random_uuid(), null, 'Reparto empleado', 'remera', '', '', 'M', 'negro', 1, 1000, '', null, null, null, null, null))->'piezaIds'->>0)::uuid;
+  update public.piezas set precio_venta = 100.01 where id = v_pieza;
+  v_venta := (public.confirmar_venta(
+    gen_random_uuid(),
+    jsonb_build_array(jsonb_build_object('piezaId', v_pieza, 'tipo', 'ninguno', 'valor', '')),
+    'ninguno', 0,
+    jsonb_build_array(
+      jsonb_build_object('medio', 'transferencia', 'importe', '50.00'),
+      jsonb_build_object('medio', 'efectivo', 'importe', '50.01', 'recibido', '50.01')
+    )
+  )->>'id')::uuid;
+  perform set_config('request.jwt.claim.sub', v_empleado::text, false);
+  v_op := public.confirmar_operacion_comercial(
+    gen_random_uuid(), v_venta, 'devolucion', 'otro', 'aceptada', 'Empleada confirma el reparto', '',
+    jsonb_build_array(jsonb_build_object('piezaId', v_pieza, 'destino', 'en_stock', 'observaciones', '')),
+    jsonb_build_array(
+      jsonb_build_object('medio', 'transferencia', 'importe', '50.00', 'estado', 'pendiente'),
+      jsonb_build_object('medio', 'efectivo', 'importe', '50.01', 'estado', 'pendiente')
+    ),
+    '[]'::jsonb, '[]'::jsonb
+  );
+  if (v_op->>'reintegroPendiente')::numeric <> 100.01 then
+    raise exception 'El empleado no pudo confirmar el reparto legítimo';
+  end if;
+  if exists (
+    select 1 from public.auditoria
+    where entidad_id = (v_op->>'id')::uuid and accion = 'reintegro_excepcion'
+  ) then
+    raise exception 'El reparto legítimo se trató como excepción';
+  end if;
+
+  -- Medios históricos después de varios canjes.
+  perform set_config('request.jwt.claim.sub', v_dueno::text, false);
+  v_pieza := ((public.ingresar_mercaderia(gen_random_uuid(), null, 'Cadena uno', 'remera', '', '', 'M', 'negro', 1, 1000, '', null, null, null, null, null))->'piezaIds'->>0)::uuid;
+  update public.piezas set precio_venta = 80 where id = v_pieza;
+  v_venta := (public.confirmar_venta(
+    gen_random_uuid(),
+    jsonb_build_array(jsonb_build_object('piezaId', v_pieza, 'tipo', 'ninguno', 'valor', '')),
+    'ninguno', 0,
+    jsonb_build_array(
+      jsonb_build_object('medio', 'efectivo', 'importe', '40.00', 'recibido', '40.00'),
+      jsonb_build_object('medio', 'transferencia', 'importe', '40.00')
+    )
+  )->>'id')::uuid;
+  v_pieza2 := ((public.ingresar_mercaderia(gen_random_uuid(), null, 'Cadena dos', 'remera', '', '', 'M', 'azul', 1, 1000, '', null, null, null, null, null))->'piezaIds'->>0)::uuid;
+  update public.piezas set precio_venta = 80 where id = v_pieza2;
+  v_op := public.confirmar_operacion_comercial(
+    gen_random_uuid(), v_venta, 'cambio', 'cambio', 'aceptada', 'Primer canje de la cadena', '',
+    jsonb_build_array(jsonb_build_object('piezaId', v_pieza, 'destino', 'en_stock', 'observaciones', '')),
+    '[]'::jsonb, jsonb_build_array(jsonb_build_object('piezaId', v_pieza2)), '[]'::jsonb
+  );
+  v_pieza3 := ((public.ingresar_mercaderia(gen_random_uuid(), null, 'Cadena tres', 'remera', '', '', 'M', 'verde', 1, 1000, '', null, null, null, null, null))->'piezaIds'->>0)::uuid;
+  update public.piezas set precio_venta = 80 where id = v_pieza3;
+  v_op2 := public.confirmar_operacion_comercial(
+    gen_random_uuid(), (v_op->>'ventaNuevaId')::uuid, 'cambio', 'cambio', 'aceptada', 'Segundo canje de la cadena', '',
+    jsonb_build_array(jsonb_build_object('piezaId', v_pieza2, 'destino', 'en_stock', 'observaciones', '')),
+    '[]'::jsonb, jsonb_build_array(jsonb_build_object('piezaId', v_pieza3)), '[]'::jsonb
+  );
+  if (select string_agg(medio::text || ':' || round(importe, 2), ',' order by medio::text)
+      from public.pagos_reconocidos((v_op2->>'ventaNuevaId')::uuid))
+     <> 'efectivo:40.00,transferencia:40.00' then
+    raise exception 'Los medios históricos no se reconstruyeron después de los canjes';
+  end if;
+  if public.distribucion_autorizada((v_op2->>'ventaNuevaId')::uuid, 80)
+     is distinct from public.distribucion_desde_medios(80, array['transferencia','efectivo'], array[40,40]) then
+    raise exception 'El reparto histórico dependió del orden reconstruido';
+  end if;
+  perform set_config('request.jwt.claim.sub', v_empleado::text, false);
+  v_op := public.confirmar_operacion_comercial(
+    gen_random_uuid(), (v_op2->>'ventaNuevaId')::uuid, 'devolucion', 'otro', 'aceptada', 'Empleada devuelve la cadena', '',
+    jsonb_build_array(jsonb_build_object('piezaId', v_pieza3, 'destino', 'en_stock', 'observaciones', '')),
+    public.distribucion_autorizada((v_op2->>'ventaNuevaId')::uuid, 80),
+    '[]'::jsonb, '[]'::jsonb
+  );
+  if (v_op->>'valorDevuelto')::numeric <> 80 then
+    raise exception 'La devolución de la cadena no usó el valor reconocido';
+  end if;
+  perform set_config('request.jwt.claim.sub', v_dueno::text, false);
 
   -- Aislamiento.
   perform set_config('request.jwt.claim.sub', v_otro::text, false);
