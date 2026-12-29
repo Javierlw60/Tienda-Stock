@@ -1,6 +1,6 @@
 import { notFound } from 'next/navigation';
 import { createClient } from '@/lib/supabase/server';
-import { fechaLocal, nombreMedio, pesos } from '@/lib/ventas/dinero';
+import { fechaLocal, nombreMedio, pesosVisible } from '@/lib/ventas/dinero';
 import { BotonReintegro } from './reintegro';
 
 export default async function ComprobanteDevolucion({ params }: { params: Promise<{ id: string }> }) {
@@ -43,23 +43,23 @@ export default async function ComprobanteDevolucion({ params }: { params: Promis
       <p className="mt-1 text-sm">{resumen.fundamento}</p>
       <ul className="mt-4 space-y-2">
         {resumen.lineas.map((linea) => (
-          <li key={linea.codigo} className="text-sm">#{linea.codigo} {linea.nombre} · {linea.destino ?? 'sin cambio de stock'} · {pesos(linea.neto)}</li>
+          <li key={linea.codigo} className="text-sm">#{linea.codigo} {linea.nombre} · {linea.destino ?? 'sin cambio de stock'} · {pesosVisible(linea.neto)}</li>
         ))}
       </ul>
       {resumen.entregas.length > 0 && (
         <ul className="mt-3 space-y-2">
           {resumen.entregas.map((linea) => (
-            <li key={linea.codigo} className="text-sm">Entregada #{linea.codigo} {linea.nombre} · {pesos(linea.precio)}</li>
+            <li key={linea.codigo} className="text-sm">Entregada #{linea.codigo} {linea.nombre} · {pesosVisible(linea.precio)}</li>
           ))}
         </ul>
       )}
-      <p className="mt-4 text-sm">Valor devuelto {pesos(resumen.valorDevuelto)}. Crédito reconocido {pesos(resumen.creditoReconocido)}. Crédito aplicado {pesos(resumen.creditoAplicado)}. Valor nuevo {pesos(resumen.valorNuevo)}.</p>
-      <p className="mt-2 font-semibold">Cobrado {pesos(resumen.cobrado)}. Reintegro pendiente {pesos(resumen.reintegroPendiente)}. Reintegro realizado {pesos(resumen.reintegroRealizado)}.</p>
+      <p className="mt-4 text-sm">Valor devuelto {pesosVisible(resumen.valorDevuelto)}. Crédito reconocido {pesosVisible(resumen.creditoReconocido)}. Crédito aplicado {pesosVisible(resumen.creditoAplicado)}. Valor nuevo {pesosVisible(resumen.valorNuevo)}.</p>
+      <p className="mt-2 font-semibold">Cobrado {pesosVisible(resumen.cobrado)}. Reintegro pendiente {pesosVisible(resumen.reintegroPendiente)}. Reintegro realizado {pesosVisible(resumen.reintegroRealizado)}.</p>
       <p className="mt-1 text-sm text-muted">{resumen.regimen === 'garantia' ? 'Reclamo de garantía.' : 'Operación comercial ordinaria.'}</p>
       <ul className="mt-2 space-y-2">
         {resumen.reintegros.map((reintegro) => (
           <li key={reintegro.id} className="flex flex-wrap items-center justify-between gap-2 text-sm">
-            <span>{nombreMedio(reintegro.medio)} {pesos(reintegro.importe)} · {reintegro.estado}</span>
+            <span>{nombreMedio(reintegro.medio)} {pesosVisible(reintegro.importe)} · {reintegro.estado}</span>
             {reintegro.estado !== 'realizado' && <BotonReintegro id={reintegro.id} />}
           </li>
         ))}

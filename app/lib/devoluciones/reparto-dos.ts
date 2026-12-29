@@ -1,3 +1,5 @@
+import { intervaloDeslizadorCentavos } from './intervalo-deslizador';
+
 export function centavosDeImporte(valor: number) {
   return Math.round(valor * 100);
 }
@@ -22,4 +24,46 @@ export function partirDosMedios(totalCentavos: number, segundoCentavos: number) 
   const total = Math.max(0, Math.trunc(totalCentavos));
   const segundo = Math.min(total, Math.max(0, Math.trunc(segundoCentavos)));
   return { primero: total - segundo, segundo };
+}
+
+export function posicionesDeslizador(
+  totalCentavos: number,
+  medioPrimero: string,
+  medioSegundo: string,
+  intervalo = intervaloDeslizadorCentavos(),
+) {
+  const total = Math.max(0, Math.trunc(totalCentavos));
+  if (total <= 0) return [0];
+  if (total < intervalo || intervalo <= 1) {
+    return Array.from({ length: total + 1 }, (_, indice) => indice);
+  }
+
+  const posiciones = new Set<number>([0, total]);
+  const efectivoPrimero = medioPrimero === 'efectivo';
+  const efectivoSegundo = medioSegundo === 'efectivo';
+
+  if (efectivoPrimero !== efectivoSegundo) {
+    for (let efectivo = 0; efectivo <= total; efectivo += intervalo) {
+      posiciones.add(efectivoSegundo ? efectivo : total - efectivo);
+    }
+  } else {
+    for (let primero = 0; primero <= total; primero += intervalo) {
+      posiciones.add(total - primero);
+    }
+  }
+
+  return [...posiciones].sort((a, b) => a - b);
+}
+
+export function indiceDeslizador(posiciones: number[], segundoCentavos: number) {
+  let mejor = 0;
+  let distancia = Number.POSITIVE_INFINITY;
+  posiciones.forEach((valor, indice) => {
+    const actual = Math.abs(valor - segundoCentavos);
+    if (actual < distancia) {
+      distancia = actual;
+      mejor = indice;
+    }
+  });
+  return mejor;
 }

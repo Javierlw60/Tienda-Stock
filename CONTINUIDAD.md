@@ -2857,3 +2857,17 @@ repartir un reintegro de dos medios con un deslizador. Los cálculos van
 en centavos. Se revisaron el escritorio y el celular, sin confirmar
 operaciones. El laboratorio conservó 7 ventas, 67 piezas, 29 fotografías
 y las dos cajas. No se inició otra fase.
+
+## Ajustes finales de devoluciones — 29/12/2026
+
+Sobre `89cd3b9`, en `trabajo/04-devoluciones-reingreso`, se sincronizó
+el reparto excepcional cuando cambia el importe y el deslizador pasó a
+intervalos de $100 en pesos argentinos. El efectivo, a izquierda o a
+derecha, queda en múltiplos de $100 durante el desplazamiento. La
+edición manual conserva centavos. La presentación oculta decimales
+cuando el importe es entero. Se revisaron escritorio y celular, sin
+confirmar operaciones. `npx tsc --noEmit`,
+`scripts/laboratorio/probar-reparto-ui.mjs` y
+`scripts/laboratorio/probar-devoluciones.mjs` pasaron. El laboratorio
+conservó 7 ventas, 67 piezas, 29 fotografías y las dos cajas. No se
+inició otra fase.

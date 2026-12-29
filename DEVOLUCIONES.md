@@ -147,6 +147,33 @@ cada importe. Mover el control no confirma la operación. El motivo de
 la excepción sigue siendo obligatorio si la distribución cambia. El
 efectivo a entregar ahora se distingue del reintegro ya realizado.
 
+## Ajustes finales de interfaz
+
+Si cambian las unidades, el canje, la decisión o el importe a
+reintegrar, el formulario vuelve a la distribución sugerida, apaga la
+excepción anterior y pide de nuevo el fundamento si el dueño personaliza
+el reparto nuevo. Mover el deslizador o escribir un importe no
+restablece esa edición. Un aviso breve indica que se actualizó el
+importe. Si el reintegro pasa a cero, se ocultan los controles y se
+limpian los valores del formulario.
+
+En pesos argentinos el deslizador avanza de a $100. El intervalo queda
+en `intervalo-deslizador.ts` para una moneda futura del comercio. No se
+toma del país del WhatsApp y todavía no hay pantalla de configuración.
+Si uno de los medios es efectivo, ese importe queda en múltiplos de
+$100 y el otro recibe el complemento exacto. Los extremos siguen siendo
+exactos aunque el total no sea múltiplo de $100. Un total menor a $100
+se reparte de a un centavo. La edición manual conserva los centavos.
+Los cálculos internos siguen en centavos enteros. No se redondea el
+importe adeudado ni se modifican importes históricos ni la lógica de
+PostgreSQL.
+
+La presentación usa formato argentino. Si no hay centavos, no se
+muestran decimales. Los campos editables conservan la precisión.
+
+Las comprobaciones de interfaz de estos ajustes están en
+`scripts/laboratorio/probar-reparto-ui.mjs`.
+
 ## Pendiente
 
 - Configuración de política por comercio.

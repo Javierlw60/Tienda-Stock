@@ -1,12 +1,12 @@
 'use client';
 
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { LectorCodigo } from '@/components/lector-codigo';
 import { abrirCajaParaDevolucion, confirmarOperacion } from '@/lib/devoluciones/acciones';
 import { repartirProporcional, type Medio } from '@/lib/devoluciones/reparto';
 import { centavosDeImporte } from '@/lib/devoluciones/reparto-dos';
-import { nombreMedio, pesos } from '@/lib/ventas/dinero';
+import { nombreMedio, pesosVisible } from '@/lib/ventas/dinero';
 import { createClient } from '@/lib/supabase/client';
 import { RepartoDosMedios } from './reparto-dos';
 
@@ -84,6 +84,8 @@ export function PanelDevolucion({
   const [excepcion, setExcepcion] = useState(false);
   const [motivoExcepcion, setMotivoExcepcion] = useState('');
   const [partes, setPartes] = useState<{ medio: Medio; importe: string }[]>([]);
+  const [avisoImporte, setAvisoImporte] = useState(false);
+  const firmaReparto = useRef<string | null>(null);
 
   useEffect(() => {
     const guardado = sessionStorage.getItem(`${CLAVE}:${venta.id}`);
@@ -126,14 +128,29 @@ export function PanelDevolucion({
     [aReintegrar, venta.pagos],
   );
 
+  const firmaActual = `${tipo}|${decision}|${centavosDeImporte(aReintegrar)}|${sugeridos.map((parte) => `${parte.medio}:${centavosDeImporte(parte.importe)}`).join(',')}`;
+
   useEffect(() => {
-    if (!excepcion) {
-      setPartes(sugeridos.map((parte) => ({ medio: parte.medio, importe: parte.importe.toFixed(2) })));
+    const siguientes = sugeridos.map((parte) => ({ medio: parte.medio, importe: parte.importe.toFixed(2) }));
+    if (firmaReparto.current === null) {
+      firmaReparto.current = firmaActual;
+      setPartes(siguientes);
+      return;
     }
-  }, [sugeridos, excepcion]);
+    if (firmaReparto.current === firmaActual) {
+      if (!excepcion) setPartes(siguientes);
+      return;
+    }
+    firmaReparto.current = firmaActual;
+    setPartes(aReintegrar > 0 ? siguientes : []);
+    setExcepcion(false);
+    setMotivoExcepcion('');
+    setAvisoImporte(true);
+  }, [firmaActual, sugeridos, excepcion, aReintegrar]);
 
   function restablecerDistribucion() {
     setPartes(sugeridos.map((parte) => ({ medio: parte.medio, importe: parte.importe.toFixed(2) })));
+    setAvisoImporte(false);
   }
 
   async function abrirCaja() {
@@ -211,8 +228,8 @@ export function PanelDevolucion({
     <div className="min-w-0 max-w-full">
       <a href="/app/devoluciones" className="text-sm font-medium text-[#32275F]">Volver a devoluciones</a>
       <h1 className="mt-2 text-3xl font-semibold tracking-tight">Venta {venta.numero}</h1>
-      <p className="mt-1 text-sm text-muted">Total cobrado {pesos(venta.total)}. Ya reintegrado {pesos(venta.reintegrado)}.</p>
-      <p className="mt-1 text-sm">{venta.pagos.map((pago) => `${nombreMedio(pago.medio)} ${pesos(pago.importe)}`).join(' · ')}</p>
+      <p className="mt-1 text-sm text-muted">Total cobrado {pesosVisible(venta.total)}. Ya reintegrado {pesosVisible(venta.reintegrado)}.</p>
+      <p className="mt-1 text-sm">{venta.pagos.map((pago) => `${nombreMedio(pago.medio)} ${pesosVisible(pago.importe)}`).join(' · ')}</p>
       <div className="mt-4">
         <LectorCodigo onCodigo={marcarCodigo} placeholder="Escanear unidad de esta venta" />
       </div>
@@ -237,7 +254,7 @@ export function PanelDevolucion({
               {item.foto ? <img src={item.foto} alt="" className="h-16 w-16 rounded-xl object-contain bg-[#F4F1FA]" /> : <span className="h-16 w-16 rounded-xl bg-[#ECE8F4]" />}
               <span className="min-w-0 flex-1">
                 <strong className="block">#{item.codigo} {item.nombre}</strong>
-                <span className="block text-sm text-muted">{item.talle} {item.color} · pagado {pesos(item.neto)} · {item.condicion}</span>
+                <span className="block text-sm text-muted">{item.talle} {item.color} · pagado {pesosVisible(item.neto)} · {item.condicion}</span>
                 {item.devuelta && <span className="text-sm text-[#8E2424]">Ya devuelta en esta venta</span>}
               </span>
             </label>
@@ -300,7 +317,7 @@ export function PanelDevolucion({
             <select className={`mt-1 ${CAMPO}`} value={entregaId} onChange={(evento) => setEntregaId(evento.target.value)}>
               <option value="">Elegir unidad disponible</option>
               {entregas.map((pieza) => (
-                <option key={pieza.id} value={pieza.id}>#{pieza.codigo} {pieza.nombre} · {pesos(pieza.precio)}</option>
+                <option key={pieza.id} value={pieza.id}>#{pieza.codigo} {pieza.nombre} · {pesosVisible(pieza.precio)}</option>
               ))}
             </select>
           </label>
@@ -311,18 +328,22 @@ export function PanelDevolucion({
         <label className="text-sm font-medium">Observaciones
           <textarea className="mt-1 min-h-16 w-full min-w-0 max-w-full rounded-xl border border-line px-3 py-2" value={observaciones} onChange={(evento) => setObservaciones(evento.target.value)} />
         </label>
-        <p className="text-sm">Unidades elegidas: {seleccion.length}. Crédito histórico {pesos(credito)}.</p>
-        {aReintegrar > 0 && <p className="text-sm">Reintegro sugerido: {sugeridos.map((parte) => `${nombreMedio(parte.medio)} ${pesos(parte.importe)}`).join(' · ')}. El efectivo sale solo si se entrega ahora. Tarjeta, transferencia y billetera quedan pendientes.</p>}
+        <p className="text-sm">Unidades elegidas: {seleccion.length}. Crédito histórico {pesosVisible(credito)}.</p>
+        {avisoImporte && <p className="text-sm text-[#32275F]">Se actualizó el importe.</p>}
+        {aReintegrar > 0 && <p className="text-sm">Reintegro sugerido: {sugeridos.map((parte) => `${nombreMedio(parte.medio)} ${pesosVisible(parte.importe)}`).join(' · ')}. El efectivo sale solo si se entrega ahora. Tarjeta, transferencia y billetera quedan pendientes.</p>}
         {aReintegrar > 0 && dueno && excepcion && partes.length === 2 ? (
           <RepartoDosMedios
             totalCentavos={centavosDeImporte(aReintegrar)}
             primero={partes[0]}
             segundo={partes[1]}
             onCambiarMedio={(indice, medio) => setPartes((actual) => actual.map((fila, i) => i === indice ? { ...fila, medio } : fila))}
-            onCambiarImportes={(primero, segundo) => setPartes((actual) => [
-              { ...actual[0], importe: primero },
-              { ...actual[1], importe: segundo },
-            ])}
+            onCambiarImportes={(primero, segundo) => {
+              setAvisoImporte(false);
+              setPartes((actual) => [
+                { ...actual[0], importe: primero },
+                { ...actual[1], importe: segundo },
+              ]);
+            }}
             onRestablecer={restablecerDistribucion}
           />
         ) : aReintegrar > 0 && partes.map((parte, indice) => (
@@ -365,7 +386,7 @@ export function PanelDevolucion({
           </label>
         )}
         {aCobrar > 0 && (
-          <label className="text-sm font-medium">Diferencia a cobrar {pesos(aCobrar)}
+          <label className="text-sm font-medium">Diferencia a cobrar {pesosVisible(aCobrar)}
             <select className={`mt-1 ${CAMPO}`} value={medioCobro} onChange={(evento) => setMedioCobro(evento.target.value as Medio)}>
               <option value="efectivo">Efectivo</option>
               <option value="debito">Débito</option>
@@ -375,7 +396,7 @@ export function PanelDevolucion({
             </select>
           </label>
         )}
-        {tipo === 'cambio' && entrega && <p className="text-sm">Valor devuelto {pesos(credito)}. Valor de la prenda nueva {pesos(entrega.precio)}. Crédito aplicado {pesos(Math.min(credito, Number(entrega.precio)))}.</p>}
+        {tipo === 'cambio' && entrega && <p className="text-sm">Valor devuelto {pesosVisible(credito)}. Valor de la prenda nueva {pesosVisible(entrega.precio)}. Crédito aplicado {pesosVisible(Math.min(credito, Number(entrega.precio)))}.</p>}
         {tipo === 'cambio' && diferencia === 0 && entrega && <p className="text-sm">El cambio no mueve dinero.</p>}
         {!dueno && <p className="text-sm text-muted">La distribución sugerida no se modifica desde un usuario empleado.</p>}
         {(tipo === 'cambio' || (aReintegrar > 0 && entregarEfectivo && partes.some((parte) => parte.medio === 'efectivo')) || (aCobrar > 0 && medioCobro === 'efectivo')) && !cajaLista && (

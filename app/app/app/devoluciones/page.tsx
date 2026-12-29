@@ -1,5 +1,5 @@
 import { createClient } from '@/lib/supabase/server';
-import { fechaLocal, pesos } from '@/lib/ventas/dinero';
+import { fechaLocal, pesosVisible } from '@/lib/ventas/dinero';
 import { LectorDevolucion } from './lector';
 
 interface VentaBuscada {
@@ -64,7 +64,7 @@ export default async function PaginaDevoluciones({
                 <strong className="block">Venta {venta.numero}</strong>
                 <span className="text-sm text-muted">{fechaLocal(venta.fecha, zonaTexto)} · {venta.unidades} unidades</span>
               </span>
-              <span className="font-semibold">{pesos(venta.total)}</span>
+              <span className="font-semibold">{pesosVisible(venta.total)}</span>
             </a>
           </li>
         ))}
@@ -76,7 +76,7 @@ export default async function PaginaDevoluciones({
           <li key={operacion.id}>
             <a href={`/app/devoluciones/${operacion.id}`} className="flex min-h-11 items-center justify-between rounded-3xl bg-white px-4 py-3">
               <span>{operacion.numero} · venta {operacion.ventaNumero} · {operacion.tipo} · {operacion.decision}</span>
-              <span>Pendiente {pesos(operacion.reintegroPendiente)} · realizado {pesos(operacion.reintegroRealizado)}</span>
+              <span>Pendiente {pesosVisible(operacion.reintegroPendiente)} · realizado {pesosVisible(operacion.reintegroRealizado)}</span>
             </a>
           </li>
         ))}

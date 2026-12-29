@@ -58,6 +58,17 @@ export function pesos(valor: string | number | null | undefined) {
   }).format(centavos(valor) / 100);
 }
 
+export function pesosVisible(valor: string | number | null | undefined) {
+  const importe = centavos(valor);
+  const conCentavos = Math.abs(importe) % 100 !== 0;
+  return new Intl.NumberFormat('es-AR', {
+    style: 'currency',
+    currency: 'ARS',
+    minimumFractionDigits: conCentavos ? 2 : 0,
+    maximumFractionDigits: 2,
+  }).format(importe / 100);
+}
+
 export function descuentoDe(base: number, tipo: string, valor: string) {
   if (tipo === 'porcentaje') {
     const porcentaje = Number(valor || 0);

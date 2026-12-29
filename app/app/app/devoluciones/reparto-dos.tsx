@@ -2,8 +2,14 @@
 
 import { useEffect, useState } from 'react';
 import type { Medio } from '@/lib/devoluciones/reparto';
-import { leerCentavosExactos, partirDosMedios, textoDesdeCentavos } from '@/lib/devoluciones/reparto-dos';
-import { nombreMedio } from '@/lib/ventas/dinero';
+import {
+  indiceDeslizador,
+  leerCentavosExactos,
+  partirDosMedios,
+  posicionesDeslizador,
+  textoDesdeCentavos,
+} from '@/lib/devoluciones/reparto-dos';
+import { nombreMedio, pesosVisible } from '@/lib/ventas/dinero';
 
 const MEDIOS: Medio[] = ['efectivo', 'debito', 'credito', 'transferencia', 'billetera_virtual'];
 
@@ -24,6 +30,8 @@ export function RepartoDosMedios({
 }) {
   const segundoActual = leerCentavosExactos(segundo.importe) ?? 0;
   const partes = partirDosMedios(totalCentavos, segundoActual);
+  const posiciones = posicionesDeslizador(totalCentavos, primero.medio, segundo.medio);
+  const indice = indiceDeslizador(posiciones, partes.segundo);
   const [borradorPrimero, setBorradorPrimero] = useState(primero.importe);
   const [borradorSegundo, setBorradorSegundo] = useState(segundo.importe);
 
@@ -108,16 +116,16 @@ export function RepartoDosMedios({
       <input
         aria-label={`Distribuir el reintegro entre ${nombrePrimero} y ${nombreSegundo}`}
         aria-valuemin={0}
-        aria-valuemax={totalCentavos}
-        aria-valuenow={partes.segundo}
-        aria-valuetext={`${nombrePrimero} ${textoDesdeCentavos(partes.primero)}, ${nombreSegundo} ${textoDesdeCentavos(partes.segundo)}`}
+        aria-valuemax={Math.max(posiciones.length - 1, 0)}
+        aria-valuenow={indice}
+        aria-valuetext={`${nombrePrimero} ${pesosVisible(textoDesdeCentavos(partes.primero))}, ${nombreSegundo} ${pesosVisible(textoDesdeCentavos(partes.segundo))}`}
         className="h-11 w-full min-w-0 accent-[#32275F]"
         type="range"
         min={0}
-        max={Math.max(totalCentavos, 0)}
+        max={Math.max(posiciones.length - 1, 0)}
         step={1}
-        value={partes.segundo}
-        onChange={(evento) => aplicarSegundo(Number(evento.target.value))}
+        value={indice}
+        onChange={(evento) => aplicarSegundo(posiciones[Number(evento.target.value)] ?? 0)}
       />
       <div className="flex min-w-0 flex-wrap gap-2">
         <button
