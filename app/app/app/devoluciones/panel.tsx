@@ -5,8 +5,12 @@ import { useRouter } from 'next/navigation';
 import { LectorCodigo } from '@/components/lector-codigo';
 import { abrirCajaParaDevolucion, confirmarOperacion } from '@/lib/devoluciones/acciones';
 import { repartirProporcional, type Medio } from '@/lib/devoluciones/reparto';
+import { centavosDeImporte } from '@/lib/devoluciones/reparto-dos';
 import { nombreMedio, pesos } from '@/lib/ventas/dinero';
 import { createClient } from '@/lib/supabase/client';
+import { RepartoDosMedios } from './reparto-dos';
+
+const CAMPO = 'min-h-11 w-full min-w-0 max-w-full rounded-xl border border-line px-3';
 
 export interface ItemDevolucion {
   ventaItemId: string;
@@ -128,6 +132,10 @@ export function PanelDevolucion({
     }
   }, [sugeridos, excepcion]);
 
+  function restablecerDistribucion() {
+    setPartes(sugeridos.map((parte) => ({ medio: parte.medio, importe: parte.importe.toFixed(2) })));
+  }
+
   async function abrirCaja() {
     setError(null);
     const resultado = await abrirCajaParaDevolucion(efectivo, motivoCaja);
@@ -157,13 +165,15 @@ export function PanelDevolucion({
       })),
       reintegros: aCobrar > 0
         ? [{ medio: medioCobro, importe: aCobrar.toFixed(2), estado: 'realizado', sugerido: true, motivoExcepcion: '' }]
-        : partes.map((parte) => ({
-            medio: parte.medio,
-            importe: parte.importe,
-            estado: parte.medio === 'efectivo' && entregarEfectivo ? 'realizado' : 'pendiente',
-            sugerido: !excepcion,
-            motivoExcepcion: excepcion ? motivoExcepcion : '',
-          })),
+        : partes
+            .filter((parte) => Number(parte.importe) > 0)
+            .map((parte) => ({
+              medio: parte.medio,
+              importe: parte.importe,
+              estado: parte.medio === 'efectivo' && entregarEfectivo ? 'realizado' : 'pendiente',
+              sugerido: !excepcion,
+              motivoExcepcion: excepcion ? motivoExcepcion : '',
+            })),
       entregas: tipo === 'cambio' && entrega ? [{ piezaId: entrega.id }] : [],
       fotos,
     });
@@ -198,7 +208,7 @@ export function PanelDevolucion({
   }
 
   return (
-    <div>
+    <div className="min-w-0 max-w-full">
       <a href="/app/devoluciones" className="text-sm font-medium text-[#32275F]">Volver a devoluciones</a>
       <h1 className="mt-2 text-3xl font-semibold tracking-tight">Venta {venta.numero}</h1>
       <p className="mt-1 text-sm text-muted">Total cobrado {pesos(venta.total)}. Ya reintegrado {pesos(venta.reintegrado)}.</p>
@@ -232,10 +242,10 @@ export function PanelDevolucion({
               </span>
             </label>
             {elegidas[item.piezaId] && decision === 'aceptada' && (
-              <div className="mt-3 grid gap-2 sm:grid-cols-2">
+              <div className="mt-3 grid min-w-0 gap-2 sm:grid-cols-2">
                 <select
                   aria-label={`Destino de ${item.codigo}`}
-                  className="min-h-11 rounded-xl border border-line px-3"
+                  className={CAMPO}
                   value={elegidas[item.piezaId].destino}
                   onChange={(evento) => setElegidas((actual) => ({ ...actual, [item.piezaId]: { ...actual[item.piezaId], destino: evento.target.value as 'en_stock' | 'merma' } }))}
                 >
@@ -244,29 +254,35 @@ export function PanelDevolucion({
                 </select>
                 <input
                   aria-label={`Observación de ${item.codigo}`}
-                  className="min-h-11 rounded-xl border border-line px-3"
+                  className={CAMPO}
                   placeholder="Estado recibido"
                   value={elegidas[item.piezaId].observaciones}
                   onChange={(evento) => setElegidas((actual) => ({ ...actual, [item.piezaId]: { ...actual[item.piezaId], observaciones: evento.target.value } }))}
                 />
-                <input aria-label={`Foto de ${item.codigo}`} type="file" accept="image/*" onChange={(evento) => {
-                  const archivo = evento.target.files?.[0];
-                  if (archivo) void subirFoto(item.piezaId, archivo);
-                }} />
+                <input
+                  aria-label={`Foto de ${item.codigo}`}
+                  className="min-h-11 w-full min-w-0 max-w-full text-sm file:mr-3 file:rounded-full file:border-0 file:bg-[#32275F] file:px-3 file:py-2 file:text-sm file:font-medium file:text-white"
+                  type="file"
+                  accept="image/*"
+                  onChange={(evento) => {
+                    const archivo = evento.target.files?.[0];
+                    if (archivo) void subirFoto(item.piezaId, archivo);
+                  }}
+                />
               </div>
             )}
           </li>
         ))}
       </ul>
-      <div className="mt-4 grid gap-3 rounded-3xl bg-white p-4">
+      <div className="mt-4 grid min-w-0 max-w-full gap-3 rounded-3xl bg-white p-4">
         <label className="text-sm font-medium">Operación
-          <select className="mt-1 min-h-11 w-full rounded-xl border border-line px-3" value={tipo} onChange={(evento) => setTipo(evento.target.value as 'devolucion' | 'cambio')}>
+          <select className={`mt-1 ${CAMPO}`} value={tipo} onChange={(evento) => setTipo(evento.target.value as 'devolucion' | 'cambio')}>
             <option value="devolucion">Devolución</option>
             <option value="cambio">Cambio</option>
           </select>
         </label>
         <label className="text-sm font-medium">Motivo
-          <select className="mt-1 min-h-11 w-full rounded-xl border border-line px-3" value={motivo} onChange={(evento) => setMotivo(evento.target.value)}>
+          <select className={`mt-1 ${CAMPO}`} value={motivo} onChange={(evento) => setMotivo(evento.target.value)}>
             <option value="defecto">Defecto de origen</option>
             <option value="cambio">Cambio voluntario</option>
             <option value="error_carga">Error de carga</option>
@@ -274,14 +290,14 @@ export function PanelDevolucion({
           </select>
         </label>
         <label className="text-sm font-medium">Decisión
-          <select className="mt-1 min-h-11 w-full rounded-xl border border-line px-3" value={decision} onChange={(evento) => setDecision(evento.target.value as 'aceptada' | 'rechazada')}>
+          <select className={`mt-1 ${CAMPO}`} value={decision} onChange={(evento) => setDecision(evento.target.value as 'aceptada' | 'rechazada')}>
             <option value="aceptada">Aceptar</option>
             <option value="rechazada">No aceptar</option>
           </select>
         </label>
         {tipo === 'cambio' && (
           <label className="text-sm font-medium">Prenda que se entrega
-            <select className="mt-1 min-h-11 w-full rounded-xl border border-line px-3" value={entregaId} onChange={(evento) => setEntregaId(evento.target.value)}>
+            <select className={`mt-1 ${CAMPO}`} value={entregaId} onChange={(evento) => setEntregaId(evento.target.value)}>
               <option value="">Elegir unidad disponible</option>
               {entregas.map((pieza) => (
                 <option key={pieza.id} value={pieza.id}>#{pieza.codigo} {pieza.nombre} · {pesos(pieza.precio)}</option>
@@ -290,18 +306,30 @@ export function PanelDevolucion({
           </label>
         )}
         <label className="text-sm font-medium">Fundamento
-          <textarea className="mt-1 min-h-20 w-full rounded-xl border border-line px-3 py-2" value={fundamento} onChange={(evento) => setFundamento(evento.target.value)} />
+          <textarea className="mt-1 min-h-20 w-full min-w-0 max-w-full rounded-xl border border-line px-3 py-2" value={fundamento} onChange={(evento) => setFundamento(evento.target.value)} />
         </label>
         <label className="text-sm font-medium">Observaciones
-          <textarea className="mt-1 min-h-16 w-full rounded-xl border border-line px-3 py-2" value={observaciones} onChange={(evento) => setObservaciones(evento.target.value)} />
+          <textarea className="mt-1 min-h-16 w-full min-w-0 max-w-full rounded-xl border border-line px-3 py-2" value={observaciones} onChange={(evento) => setObservaciones(evento.target.value)} />
         </label>
         <p className="text-sm">Unidades elegidas: {seleccion.length}. Crédito histórico {pesos(credito)}.</p>
         {aReintegrar > 0 && <p className="text-sm">Reintegro sugerido: {sugeridos.map((parte) => `${nombreMedio(parte.medio)} ${pesos(parte.importe)}`).join(' · ')}. El efectivo sale solo si se entrega ahora. Tarjeta, transferencia y billetera quedan pendientes.</p>}
-        {aReintegrar > 0 && partes.map((parte, indice) => (
-          <div key={`${parte.medio}-${indice}`} className="grid gap-2 sm:grid-cols-2">
+        {aReintegrar > 0 && dueno && excepcion && partes.length === 2 ? (
+          <RepartoDosMedios
+            totalCentavos={centavosDeImporte(aReintegrar)}
+            primero={partes[0]}
+            segundo={partes[1]}
+            onCambiarMedio={(indice, medio) => setPartes((actual) => actual.map((fila, i) => i === indice ? { ...fila, medio } : fila))}
+            onCambiarImportes={(primero, segundo) => setPartes((actual) => [
+              { ...actual[0], importe: primero },
+              { ...actual[1], importe: segundo },
+            ])}
+            onRestablecer={restablecerDistribucion}
+          />
+        ) : aReintegrar > 0 && partes.map((parte, indice) => (
+          <div key={`${parte.medio}-${indice}`} className="grid min-w-0 gap-2 sm:grid-cols-2">
             <select
               aria-label={`Medio de reintegro ${indice + 1}`}
-              className="min-h-11 rounded-xl border border-line px-3"
+              className={CAMPO}
               disabled={!dueno || !excepcion}
               value={parte.medio}
               onChange={(evento) => setPartes((actual) => actual.map((fila, i) => i === indice ? { ...fila, medio: evento.target.value as Medio } : fila))}
@@ -314,7 +342,7 @@ export function PanelDevolucion({
             </select>
             <input
               aria-label={`Importe de reintegro ${indice + 1}`}
-              className="min-h-11 rounded-xl border border-line px-3"
+              className={CAMPO}
               disabled={!dueno || !excepcion}
               value={parte.importe}
               onChange={(evento) => setPartes((actual) => actual.map((fila, i) => i === indice ? { ...fila, importe: evento.target.value } : fila))}
@@ -328,17 +356,17 @@ export function PanelDevolucion({
           </label>
         )}
         {dueno && excepcion && (
-          <input aria-label="Motivo de la excepción" className="min-h-11 rounded-xl border border-line px-3" placeholder="Motivo de la excepción" value={motivoExcepcion} onChange={(evento) => setMotivoExcepcion(evento.target.value)} />
+          <input aria-label="Motivo de la excepción" className={CAMPO} placeholder="Motivo de la excepción" value={motivoExcepcion} onChange={(evento) => setMotivoExcepcion(evento.target.value)} />
         )}
         {aReintegrar > 0 && partes.some((parte) => parte.medio === 'efectivo') && (
-          <label className="flex items-center gap-2 text-sm">
-            <input type="checkbox" checked={entregarEfectivo} onChange={(evento) => setEntregarEfectivo(evento.target.checked)} />
-            Entregar el efectivo ahora
+          <label className="flex items-start gap-2 text-sm">
+            <input className="mt-1" type="checkbox" checked={entregarEfectivo} onChange={(evento) => setEntregarEfectivo(evento.target.checked)} />
+            <span>Entregar el efectivo ahora. Eso saca el efectivo de la caja. Si no se entrega, el reintegro queda pendiente y todavía no está realizado.</span>
           </label>
         )}
         {aCobrar > 0 && (
           <label className="text-sm font-medium">Diferencia a cobrar {pesos(aCobrar)}
-            <select className="mt-1 min-h-11 w-full rounded-xl border border-line px-3" value={medioCobro} onChange={(evento) => setMedioCobro(evento.target.value as Medio)}>
+            <select className={`mt-1 ${CAMPO}`} value={medioCobro} onChange={(evento) => setMedioCobro(evento.target.value as Medio)}>
               <option value="efectivo">Efectivo</option>
               <option value="debito">Débito</option>
               <option value="credito">Crédito</option>
@@ -353,8 +381,8 @@ export function PanelDevolucion({
         {(tipo === 'cambio' || (aReintegrar > 0 && entregarEfectivo && partes.some((parte) => parte.medio === 'efectivo')) || (aCobrar > 0 && medioCobro === 'efectivo')) && !cajaLista && (
           <div className="rounded-2xl bg-[#F4F1FA] p-3">
             <p className="text-sm font-medium">{tipo === 'cambio' ? 'Hace falta una caja abierta para registrar la entrega del cambio.' : 'Hace falta una caja abierta para entregar efectivo.'}</p>
-            <input aria-label="Efectivo disponible" className="mt-2 min-h-11 w-full rounded-xl border border-line px-3" value={efectivo} onChange={(evento) => setEfectivo(evento.target.value)} placeholder="Efectivo realmente disponible" />
-            <input aria-label="Motivo de apertura" className="mt-2 min-h-11 w-full rounded-xl border border-line px-3" value={motivoCaja} onChange={(evento) => setMotivoCaja(evento.target.value)} />
+            <input aria-label="Efectivo disponible" className={`mt-2 ${CAMPO}`} value={efectivo} onChange={(evento) => setEfectivo(evento.target.value)} placeholder="Efectivo realmente disponible" />
+            <input aria-label="Motivo de apertura" className={`mt-2 ${CAMPO}`} value={motivoCaja} onChange={(evento) => setMotivoCaja(evento.target.value)} />
             <button type="button" className="mt-2 min-h-11 rounded-full bg-[#32275F] px-4 text-sm font-semibold text-white" onClick={() => void abrirCaja()}>Abrir caja y seguir</button>
           </div>
         )}

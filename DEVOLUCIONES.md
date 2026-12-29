@@ -133,6 +133,20 @@ La pantalla y PostgreSQL agrupan por medio y usan centavos enteros. El
 orden de la interfaz o de la reconstrucción histórica no cambia el
 resultado.
 
+## Distribución de dos medios
+
+Cuando el dueño activa «Cambiar la distribución sugerida» y hay dos
+medios, el formulario muestra un deslizador. El primer medio queda a la
+izquierda y el segundo a la derecha, cada uno con su importe. El extremo
+izquierdo deja todo en el primer medio y el derecho todo en el segundo.
+Los importes se calculan en centavos y siempre suman el reintegro. Se
+pueden escribir a mano y quedan sincronizados con el deslizador. Hay
+accesos a los extremos y un botón para restablecer la distribución
+sugerida. Con un solo medio no hay deslizador. Con tres o más se edita
+cada importe. Mover el control no confirma la operación. El motivo de
+la excepción sigue siendo obligatorio si la distribución cambia. El
+efectivo a entregar ahora se distingue del reintegro ya realizado.
+
 ## Pendiente
 
 - Configuración de política por comercio.

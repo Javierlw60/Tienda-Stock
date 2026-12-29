@@ -2849,3 +2849,11 @@ corrieron en `tienda_devoluciones_prueba` y esa base se borró.
 `npx tsc --noEmit` pasó. El laboratorio conservó 7 ventas, 67 piezas,
 29 fotografías y las dos cajas. La caja abierta de Tienda Alfa siguió
 con efectivo inicial 10000. No se inició otra fase.
+
+## Mejora de interfaz de reintegros — 29/12/2026
+
+Sobre `3b2e007`, en `trabajo/04-devoluciones-reingreso`, el dueño puede
+repartir un reintegro de dos medios con un deslizador. Los cálculos van
+en centavos. Se revisaron el escritorio y el celular, sin confirmar
+operaciones. El laboratorio conservó 7 ventas, 67 piezas, 29 fotografías
+y las dos cajas. No se inició otra fase.
