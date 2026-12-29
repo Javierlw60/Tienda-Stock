@@ -1,0 +1,90 @@
+# Devoluciones y reingreso
+
+Fase 4 de `PLAN.md`. Implementada el 29/12/2026 en
+`trabajo/04-devoluciones-reingreso`, a partir de `ccd569e`.
+No es una fase nueva y no reemplaza Reportes.
+
+## Qué hace
+
+El comerciante busca una venta por número, fecha o código de prenda, o
+escanea el código individual. El escaneo abre la venta y selecciona la
+unidad. No confirma la devolución.
+
+En la venta se eligen las unidades exactas. Cada una conserva su código,
+su identidad y su fotografía. No se crea una pieza nueva.
+
+La operación puede ser una devolución o un cambio. El cambio es una sola
+operación para quien atiende: la venta original queda intacta y se vincula
+la entrega de la prenda nueva. Si el valor es igual, no hay movimiento de
+dinero. Si hay diferencia, se registra solo lo cobrado o lo reintegrado.
+
+## Reglas comerciales
+
+- El crédito de cada unidad es el importe histórico cobrado, después del
+  descuento particular y de la parte proporcional del descuento general.
+  El último renglón recibe el resto del redondeo.
+- No se reintegra más de lo cobrado en esa venta.
+- Una unidad no se devuelve dos veces en la misma venta. Si vuelve a
+  venderse, puede devolverse en la venta nueva.
+- Una unidad que no pertenece a la venta se rechaza.
+- La condición comercial queda guardada en el renglón: normal, promoción,
+  oferta por antigüedad o liquidación. También queda si admitía cambio
+  voluntario. La liquidación no rechaza sola un reclamo.
+- El reclamo no aceptado se registra con fundamento. No cambia stock ni caja.
+- El reintegro sugerido reparte el importe entre los medios de la venta
+  original. El dueño puede cambiar esa distribución con un motivo. El
+  empleado no.
+- Efectivo entregado ahora sale de la caja abierta. Si queda pendiente, no
+  hay egreso hasta que se marca realizado.
+- Tarjeta, transferencia y billetera quedan pendientes. No hay reintegro
+  bancario externo.
+- Una caja cerrada no se reabre ni se modifica. Si hace falta efectivo, se
+  abre una sesión nueva, incluso el mismo día, con el efectivo realmente
+  disponible y el motivo de la apertura.
+- El comprobante es interno y no fiscal. Queda preparado el vínculo para
+  una factura o nota de crédito futura, sin ARCA.
+
+## Datos
+
+Migración `0018_devoluciones.sql`:
+
+- `venta_items.condicion_comercial` y `venta_items.cambio_voluntario`
+- `operaciones_devolucion`, `reintegros_devolucion`, `fotos_devolucion`
+- ampliación de `devoluciones`
+- `sesiones_caja.motivo_apertura`
+- funciones de búsqueda, confirmación, historial y reintegro
+
+Migración `0019_devoluciones_cierre.sql`:
+
+- la confirmación bloquea la venta y la clave antes de decidir si ya existía
+- el laboratorio puede retirar solo piezas cuyo nombre empieza por
+  `Prueba devolución`
+
+Las escrituras directas de devoluciones quedan revocadas. La confirmación
+es una función del servidor, con el comercio de la sesión.
+
+## Pruebas del 29/12/2026
+
+`npx tsc --noEmit` terminó sin errores.
+
+`npx playwright test tests/devoluciones.spec.ts` pasó 5 pruebas. Usan
+Tienda Beta y piezas `Prueba devolución`. Al terminar quedaron 7 ventas,
+67 piezas, 29 fotografías y las dos cajas. La sesión abierta de Tienda
+Alfa, con efectivo inicial 10000, no se tocó.
+
+Cubierto: devolución total y parcial, reingreso, merma, doble devolución,
+misma clave, dos claves a la vez, varias unidades, descuento general,
+pago combinado, precio histórico distinto del actual, cambio con
+diferencia, aislamiento de Tienda Alfa, empleado sin cambio de
+distribución, empleado que sí puede devolver, reventa y nueva devolución,
+y la pantalla en 1280, 412×915 y 915×412. Escanear seleccionó la unidad
+y no confirmó.
+
+## Pendiente
+
+- Configuración de política por comercio.
+- Promociones y rotación completas. Esta fase solo guarda la condición
+  de la venta.
+- Reportes diarios que consoliden varias sesiones de caja.
+- Factura y nota de crédito.
+- Reintegros externos con el proveedor de pago.

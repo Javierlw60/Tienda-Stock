@@ -129,6 +129,16 @@ equilibrada, faltante o sobrante.
 | reingresa_a_stock | bool | |
 | usuario_id / fecha | | auditoría |
 
+La migración 0018 no reemplaza la venta. Agrega
+`operaciones_devolucion`, `reintegros_devolucion` y `fotos_devolucion`.
+Cada renglón de `venta_items` guarda `condicion_comercial` y
+`cambio_voluntario`. Una unidad aceptada solo puede devolverse una vez
+en la misma venta. El crédito usa el importe histórico, con el descuento
+general repartido. `sesiones_caja.motivo_apertura` registra una apertura
+hecha para devolver efectivo. La migración 0019 bloquea la confirmación
+antes de reutilizar una clave y permite al laboratorio retirar solo las
+piezas de prueba. El detalle está en `DEVOLUCIONES.md`.
+
 ---
 
 ## Operación y analítica

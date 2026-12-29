@@ -2806,3 +2806,25 @@ y `http://127.0.0.1:3000`. El túnel lo reabre Codex.
 El respaldo de este cierre se crea después del commit documental, en
 `D:\Proyectos_respaldos\Tienda-Stock\`, con la fecha 2026-12-21 y la hora
 real. Los respaldos anteriores no se pisan.
+
+## Fase 4 — Devoluciones y reingreso — 29/12/2026
+
+Se reanudó el laboratorio y se implementó la Fase 4 de `PLAN.md` en
+`trabajo/04-devoluciones-reingreso`, desde `ccd569e`. No se inventó una
+fase 5.2. No se modificó `main`. No se tocaron Forma, el asistente, la
+vidriera, WhatsApp ni Etiquetas.
+
+La venta original se conserva. La devolución usa el importe histórico,
+reingresa la misma pieza o la manda a merma, y registra el reintegro.
+El cambio vincula la entrega nueva. El detalle está en `DEVOLUCIONES.md`.
+
+Migraciones aplicadas en el laboratorio: `0018` y `0019`.
+
+`npx tsc --noEmit` pasó. `tests/devoluciones.spec.ts` pasó 5 pruebas
+sobre Tienda Beta. Después quedaron 7 ventas, 67 piezas, 29 fotografías
+y dos cajas. La caja abierta de Tienda Alfa siguió con efectivo inicial
+10000.
+
+Pendiente de esta fase, sin iniciar otra: política configurable por
+comercio, promociones completas, reportes de varias sesiones, factura y
+reintegro externo. No iniciar Reportes sin autorización.
