@@ -136,8 +136,11 @@ Cada renglón de `venta_items` guarda `condicion_comercial` y
 en la misma venta. El crédito usa el importe histórico, con el descuento
 general repartido. `sesiones_caja.motivo_apertura` registra una apertura
 hecha para devolver efectivo. La migración 0019 bloquea la confirmación
-antes de reutilizar una clave y permite al laboratorio retirar solo las
-piezas de prueba. El detalle está en `DEVOLUCIONES.md`.
+antes de reutilizar una clave. Las migraciones 0020 y 0021 separan el
+crédito del canje del descuento comercial, guardan el valor reconocido de
+cada unidad y el reintegro pendiente y realizado, y deshabilitan la
+limpieza de pruebas sobre el laboratorio. El detalle está en
+`DEVOLUCIONES.md`.
 
 ---
 

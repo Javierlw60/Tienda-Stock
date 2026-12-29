@@ -17,7 +17,8 @@ interface Operacion {
   decision: string;
   fecha: string;
   ventaNumero: string;
-  reintegrado: string | number;
+  reintegroPendiente: string | number;
+  reintegroRealizado: string | number;
 }
 
 export default async function PaginaDevoluciones({
@@ -75,7 +76,7 @@ export default async function PaginaDevoluciones({
           <li key={operacion.id}>
             <a href={`/app/devoluciones/${operacion.id}`} className="flex min-h-11 items-center justify-between rounded-3xl bg-white px-4 py-3">
               <span>{operacion.numero} · venta {operacion.ventaNumero} · {operacion.tipo} · {operacion.decision}</span>
-              <span>{pesos(operacion.reintegrado)}</span>
+              <span>Pendiente {pesos(operacion.reintegroPendiente)} · realizado {pesos(operacion.reintegroRealizado)}</span>
             </a>
           </li>
         ))}

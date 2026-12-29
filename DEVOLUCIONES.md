@@ -80,6 +80,31 @@ distribución, empleado que sí puede devolver, reventa y nueva devolución,
 y la pantalla en 1280, 412×915 y 915×412. Escanear seleccionó la unidad
 y no confirmó.
 
+## Correcciones de la auditoría
+
+Migraciones `0020` y `0021`.
+
+- El canje no usa `ventas.descuento` para el crédito. Guarda valor
+  devuelto, crédito reconocido, crédito aplicado, valor nuevo, cobrado,
+  reintegro pendiente y reintegro realizado.
+- La prenda entregada conserva su valor reconocido. Un canje posterior o
+  una devolución usan ese valor, no el efectivo cobrado en la última
+  entrega.
+- Un reintegro pendiente sigue en su operación. Otro canje no lo borra ni
+  lo duplica.
+- La base reconstruye el reparto. El indicador `sugerido` del cliente no
+  autoriza una excepción. Solo el dueño puede apartarse, con motivo y
+  auditoría.
+- El reparto usa centavos y mayores restos, en la pantalla y en PostgreSQL.
+- Un reclamo rechazado deja `reingresa_a_stock` en falso. No mueve stock,
+  caja ni la venta.
+- `retirar_prueba_devolucion` ya no puede ejecutarse. Las pruebas escriben
+  solo en la base `tienda_devoluciones_prueba`, que se borra al terminar.
+- Un cambio exige caja abierta, igual que una venta nueva. El cambio de
+  igual valor no suma ingresos. Una sesión cerrada no se modifica.
+
+Las pruebas se ejecutan con `node scripts/laboratorio/probar-devoluciones.mjs`.
+
 ## Pendiente
 
 - Configuración de política por comercio.

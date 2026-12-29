@@ -16,8 +16,14 @@ export default async function ComprobanteDevolucion({ params }: { params: Promis
     decision: string;
     fundamento: string;
     fecha: string;
-    credito: number;
+    valorDevuelto: number;
+    creditoReconocido: number;
+    creditoAplicado: number;
+    valorNuevo: number;
     cobrado: number;
+    reintegroPendiente: number;
+    reintegroRealizado: number;
+    regimen: string;
     ventaNumero: string;
     ventaNuevaNumero: string | null;
     responsable: string;
@@ -47,7 +53,9 @@ export default async function ComprobanteDevolucion({ params }: { params: Promis
           ))}
         </ul>
       )}
-      <p className="mt-4 font-semibold">Reintegrado {pesos(resumen.credito)} · Cobrado {pesos(resumen.cobrado)}</p>
+      <p className="mt-4 text-sm">Valor devuelto {pesos(resumen.valorDevuelto)}. Crédito reconocido {pesos(resumen.creditoReconocido)}. Crédito aplicado {pesos(resumen.creditoAplicado)}. Valor nuevo {pesos(resumen.valorNuevo)}.</p>
+      <p className="mt-2 font-semibold">Cobrado {pesos(resumen.cobrado)}. Reintegro pendiente {pesos(resumen.reintegroPendiente)}. Reintegro realizado {pesos(resumen.reintegroRealizado)}.</p>
+      <p className="mt-1 text-sm text-muted">{resumen.regimen === 'garantia' ? 'Reclamo de garantía.' : 'Operación comercial ordinaria.'}</p>
       <ul className="mt-2 space-y-2">
         {resumen.reintegros.map((reintegro) => (
           <li key={reintegro.id} className="flex flex-wrap items-center justify-between gap-2 text-sm">

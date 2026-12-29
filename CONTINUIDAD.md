@@ -2828,3 +2828,12 @@ y dos cajas. La caja abierta de Tienda Alfa siguió con efectivo inicial
 Pendiente de esta fase, sin iniciar otra: política configurable por
 comercio, promociones completas, reportes de varias sesiones, factura y
 reintegro externo. No iniciar Reportes sin autorización.
+
+## Correcciones de auditoría de devoluciones — 29/12/2026
+
+Sobre `ca947f0`, en `trabajo/04-devoluciones-reingreso`, se corrigieron
+C-01, C-02 e I-01 a I-04. El crédito del canje ya no se registra como
+descuento. La base reconstruye el reintegro. Pendiente y realizado quedan
+separados. Las pruebas corrieron en `tienda_devoluciones_prueba` y esa
+base se borró. El laboratorio del propietario conservó 7 ventas, 67
+piezas, 29 fotografías y las dos cajas.

@@ -347,11 +347,12 @@ export function PanelDevolucion({
             </select>
           </label>
         )}
+        {tipo === 'cambio' && entrega && <p className="text-sm">Valor devuelto {pesos(credito)}. Valor de la prenda nueva {pesos(entrega.precio)}. Crédito aplicado {pesos(Math.min(credito, Number(entrega.precio)))}.</p>}
         {tipo === 'cambio' && diferencia === 0 && entrega && <p className="text-sm">El cambio no mueve dinero.</p>}
         {!dueno && <p className="text-sm text-muted">La distribución sugerida no se modifica desde un usuario empleado.</p>}
-        {((aReintegrar > 0 && entregarEfectivo && partes.some((parte) => parte.medio === 'efectivo')) || (aCobrar > 0 && medioCobro === 'efectivo')) && !cajaLista && (
+        {(tipo === 'cambio' || (aReintegrar > 0 && entregarEfectivo && partes.some((parte) => parte.medio === 'efectivo')) || (aCobrar > 0 && medioCobro === 'efectivo')) && !cajaLista && (
           <div className="rounded-2xl bg-[#F4F1FA] p-3">
-            <p className="text-sm font-medium">Hace falta una caja abierta para entregar efectivo.</p>
+            <p className="text-sm font-medium">{tipo === 'cambio' ? 'Hace falta una caja abierta para registrar la entrega del cambio.' : 'Hace falta una caja abierta para entregar efectivo.'}</p>
             <input aria-label="Efectivo disponible" className="mt-2 min-h-11 w-full rounded-xl border border-line px-3" value={efectivo} onChange={(evento) => setEfectivo(evento.target.value)} placeholder="Efectivo realmente disponible" />
             <input aria-label="Motivo de apertura" className="mt-2 min-h-11 w-full rounded-xl border border-line px-3" value={motivoCaja} onChange={(evento) => setMotivoCaja(evento.target.value)} />
             <button type="button" className="mt-2 min-h-11 rounded-full bg-[#32275F] px-4 text-sm font-semibold text-white" onClick={() => void abrirCaja()}>Abrir caja y seguir</button>
